@@ -4730,7 +4730,7 @@ public class SaleService {
                 .orElse(true);
     }
 
-    private String normalizePaymentMethod(String rawMethod) {
+    static String normalizePaymentMethod(String rawMethod) {
         if (rawMethod == null || rawMethod.isBlank()) {
             throw new ApiException("Payment method is required");
         }
@@ -4739,20 +4739,28 @@ public class SaleService {
             case "KHQR", "ABA_KHQR" -> "KHQR";
             case "ABA", "ABA_PAY" -> "ABA";
             case "WING" -> "WING";
+            case "ACLEDA" -> "ACLEDA";
+            case "TRUE_MONEY", "TRUEMONEY" -> "TRUE_MONEY";
+            case "CHECK", "CHEQUE" -> "CHECK";
             case "CARD", "CREDIT_CARD", "DEBIT_CARD" -> "CARD";
             case "BANK_TRANSFER" -> "BANK_TRANSFER";
+            case "OTHER" -> "OTHER";
             case "CASH" -> "CASH";
             default -> throw new ApiException("Unsupported payment method: " + rawMethod);
         };
     }
 
-    private Payment.PaymentMethod toPaymentEnum(String method) {
+    static Payment.PaymentMethod toPaymentEnum(String method) {
         return switch (normalizePaymentMethod(method)) {
             case "KHQR" -> Payment.PaymentMethod.KHQR;
             case "ABA" -> Payment.PaymentMethod.ABA;
             case "WING" -> Payment.PaymentMethod.WING;
+            case "ACLEDA" -> Payment.PaymentMethod.ACLEDA;
+            case "TRUE_MONEY" -> Payment.PaymentMethod.TRUE_MONEY;
+            case "CHECK" -> Payment.PaymentMethod.CHECK;
             case "CARD" -> Payment.PaymentMethod.CARD;
             case "BANK_TRANSFER" -> Payment.PaymentMethod.BANK_TRANSFER;
+            case "OTHER" -> Payment.PaymentMethod.OTHER;
             default -> Payment.PaymentMethod.CASH;
         };
     }

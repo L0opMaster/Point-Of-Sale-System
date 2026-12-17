@@ -77,7 +77,8 @@ class _FinanceEntryDialogState extends ConsumerState<_FinanceEntryDialog> {
       _refCtl.text = e.reference;
       _noteCtl.text = e.note;
       _payerCtl.text = e.payerName;
-      _method = e.paymentMethod;
+      final normalizedMethod = e.paymentMethod.trim().toUpperCase();
+      _method = normalizedMethod.isEmpty ? 'CASH' : normalizedMethod;
       _categoryId = e.categoryId;
     }
     if (e != null) {
@@ -356,11 +357,17 @@ class _FinanceEntryDialogState extends ConsumerState<_FinanceEntryDialog> {
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 key: const ValueKey('finance-method'),
-                initialValue:
-                    financePaymentMethods.contains(_method) ? _method : null,
+                initialValue: financePaymentMethods.contains(_method)
+                    ? _method
+                    : (_method.isNotEmpty ? _method : null),
                 decoration: _dec(l10n.financePaymentMethod),
                 items: [
-                  for (final m in financePaymentMethods)
+                  for (final m in [
+                    ...financePaymentMethods,
+                    if (_method.isNotEmpty &&
+                        !financePaymentMethods.contains(_method))
+                      _method,
+                  ])
                     DropdownMenuItem(
                       value: m,
                       child: Text(m.replaceAll('_', ' ')),

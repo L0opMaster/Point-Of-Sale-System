@@ -4005,5 +4005,6 @@
   "offlineServerSalePendingPayment": "Sale {invoice} was already created on the server before the connection dropped. Reconnect and tap Retry to finish payment.",
   "@offlineServerSalePendingPayment": {"placeholders": {"invoice": {"type": "String"}}},
   "offlineTableSelectionBlocked": "Table selection requires an internet connection.",
-  "offlineShiftRequiredBlocked": "An open shift is required before selling offline. Connect to open a shift."
+  "offlineShiftRequiredBlocked": "An open shift is required before selling offline. Connect to open a shift.",
+  "financeNonCash": "Non-cash"
 }

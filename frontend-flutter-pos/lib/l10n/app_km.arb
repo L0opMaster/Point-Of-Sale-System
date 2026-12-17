@@ -2950,5 +2950,9 @@
   "permUsersCredentialsManage": "ប្តូរឈ្មោះអ្នកប្រើ និងពាក្យសម្ងាត់",
   "permAuditLogsView": "មើលកំណត់ត្រាសកម្មភាព",
   "permRolesCreate": "បង្កើតតួនាទី",
-  "permDeviceSelfRegister": "ចុះឈ្មោះ និងភ្ជាប់ឧបករណ៍ផ្ទាល់ខ្លួន"
+  "permDeviceSelfRegister": "ចុះឈ្មោះ និងភ្ជាប់ឧបករណ៍ផ្ទាល់ខ្លួន",
+  "shiftCashDrawerSourceNote": "សម្រាប់តែប្រអប់សាច់ប្រាក់ប៉ុណ្ណោះ — ការលក់តាមធនាគារ / KHQR / កាត មិនប៉ះពាល់សាច់ប្រាក់ក្នុងប្រអប់ទេ ហើយបង្ហាញក្រោម មិនមែនសាច់ប្រាក់ ក្នុងរបាយការណ៍ X/Z។",
+  "shiftCloseDrawerCashOnlyHelper": "រាប់តែសាច់ប្រាក់ក្នុងប្រអប់ប៉ុណ្ណោះ (មិនរាប់ធនាគារ / KHQR / កាត)។",
+  "shiftCashOutDrawerOnlyHelper": "ដកតែសាច់ប្រាក់ពីប្រអប់ប៉ុណ្ណោះ (មិនមែនធនាគារ)។",
+  "shiftCashInDrawerOnlyHelper": "បន្ថែមតែសាច់ប្រាក់ចូលប្រអប់ប៉ុណ្ណោះ (មិនមែនធនាគារ)។"
 }

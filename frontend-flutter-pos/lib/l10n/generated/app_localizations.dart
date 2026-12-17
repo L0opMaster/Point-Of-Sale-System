@@ -15930,6 +15930,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Register & Bind Own Device'**
   String get permDeviceSelfRegister;
+
+  /// No description provided for @shiftCashDrawerSourceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Physical cash drawer only — Bank / KHQR / Card sales do not change drawer cash and appear under Non-cash in X/Z Reports.'**
+  String get shiftCashDrawerSourceNote;
+
+  /// No description provided for @shiftCloseDrawerCashOnlyHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Count physical cash in drawer only (exclude Bank / KHQR / Card).'**
+  String get shiftCloseDrawerCashOnlyHelper;
+
+  /// No description provided for @shiftCashOutDrawerOnlyHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraws physical cash from the drawer only (not Bank).'**
+  String get shiftCashOutDrawerOnlyHelper;
+
+  /// No description provided for @shiftCashInDrawerOnlyHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds physical cash into the drawer only (not Bank).'**
+  String get shiftCashInDrawerOnlyHelper;
 }
 
 class _AppLocalizationsDelegate

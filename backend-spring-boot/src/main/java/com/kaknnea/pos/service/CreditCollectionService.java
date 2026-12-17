@@ -795,8 +795,14 @@ public class CreditCollectionService {
             case "CASH" -> Payment.PaymentMethod.CASH;
             case "CARD", "CREDIT_CARD" -> Payment.PaymentMethod.CREDIT_CARD;
             case "DEBIT_CARD" -> Payment.PaymentMethod.DEBIT_CARD;
-            case "KHQR", "QR", "MOBILE_WALLET" -> Payment.PaymentMethod.MOBILE_WALLET;
+            case "KHQR", "ABA_KHQR", "QR", "MOBILE_WALLET" -> Payment.PaymentMethod.MOBILE_WALLET;
+            case "ABA", "ABA_PAY" -> Payment.PaymentMethod.ABA;
+            case "WING" -> Payment.PaymentMethod.WING;
+            case "ACLEDA" -> Payment.PaymentMethod.ACLEDA;
+            case "TRUE_MONEY", "TRUEMONEY" -> Payment.PaymentMethod.TRUE_MONEY;
+            case "CHECK", "CHEQUE" -> Payment.PaymentMethod.CHECK;
             case "TRANSFER", "BANK_TRANSFER" -> Payment.PaymentMethod.BANK_TRANSFER;
+            case "OTHER" -> Payment.PaymentMethod.OTHER;
             default -> throw new ApiException("Unsupported payment method: " + paymentMethod);
         };
     }
@@ -804,10 +810,15 @@ public class CreditCollectionService {
     private String resolveLegacyMethod(Payment.PaymentMethod method) {
         return switch (method) {
             case CASH -> "CASH";
-            case CREDIT_CARD, DEBIT_CARD -> "CREDIT_CARD";
-            case MOBILE_WALLET -> "MOBILE_WALLET";
+            case CARD, CREDIT_CARD, DEBIT_CARD -> "CREDIT_CARD";
+            case KHQR, MOBILE_WALLET -> "MOBILE_WALLET";
+            case ABA -> "ABA";
+            case WING -> "WING";
+            case ACLEDA -> "ACLEDA";
+            case TRUE_MONEY -> "TRUE_MONEY";
+            case CHECK -> "CHECK";
             case BANK_TRANSFER -> "BANK_TRANSFER";
-            default -> throw new ApiException("Unsupported payment method: " + method);
+            case OTHER -> "OTHER";
         };
     }
 

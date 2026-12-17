@@ -7088,4 +7088,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get offlineShiftRequiredBlocked =>
       'An open shift is required before selling offline. Connect to open a shift.';
+
+  @override
+  String get financeNonCash => 'Non-cash';
 }

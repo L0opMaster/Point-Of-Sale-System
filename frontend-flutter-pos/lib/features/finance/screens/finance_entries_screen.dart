@@ -253,9 +253,12 @@ class _FinanceEntriesScreenState extends ConsumerState<FinanceEntriesScreen> {
   Widget _totalCard() {
     final l10n = context.l10n;
     final cur = watchCurrency(ref);
-    final total = _rows
-        .where((r) => r.isApproved)
+    final approved = _rows.where((r) => r.isApproved).toList();
+    final total = approved.fold<double>(0, (sum, r) => sum + r.amount);
+    final cashTotal = approved
+        .where((r) => r.paymentMethod.toUpperCase() == 'CASH')
         .fold<double>(0, (sum, r) => sum + r.amount);
+    final nonCashTotal = total - cashTotal;
     final color = _isExpense ? PosTheme.errorRed : PosTheme.successGreen;
     return Container(
       padding: const EdgeInsets.all(16),
@@ -282,6 +285,12 @@ class _FinanceEntriesScreenState extends ConsumerState<FinanceEntriesScreen> {
                   l10n.financeCount(_rows.length),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
+                if (approved.isNotEmpty)
+                  Text(
+                    '${l10n.dailyReportCash}: ${formatAmount(cashTotal, cur)}  ·  ${l10n.dailyReportNonCash}: ${formatAmount(nonCashTotal, cur)}',
+                    key: const ValueKey('finance-cash-bank-split'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
               ],
             ),
           ),

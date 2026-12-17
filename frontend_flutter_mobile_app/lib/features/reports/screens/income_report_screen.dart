@@ -138,6 +138,18 @@ class IncomeReportScreen extends StatelessWidget {
               money(r.netCashFromCustomers),
               bold: true,
             ),
+            if (r.collectionByMethod.isNotEmpty ||
+                r.cashPayments > 0 ||
+                r.nonCashPayments > 0) ...[
+              const Divider(),
+              CostLine(l10n.cartCash, money(r.netPhysicalCash)),
+              CostLine(l10n.financeNonCash, money(r.netNonCash)),
+              for (final m in r.collectionByMethod)
+                CostLine(
+                  '  · ${Localizations.localeOf(context).languageCode == 'km' && m.nameKm.isNotEmpty ? m.nameKm : (m.nameEn.isNotEmpty ? m.nameEn : m.key)}',
+                  money(m.amount),
+                ),
+            ],
             CostLine(l10n.incomeCreditSales, money(r.creditSalesRevenue)),
             CostLine(
               l10n.incomeReceivableNow,
@@ -181,6 +193,8 @@ class IncomeReportScreen extends StatelessWidget {
                         : l10n.incomeChannelOther,
                     if (row.counterparty.isNotEmpty) row.counterparty,
                     if (row.category.isNotEmpty) row.category,
+                    if (row.paymentMethod.isNotEmpty)
+                      row.paymentMethod.replaceAll('_', ' '),
                     row.status,
                   ].where((e) => e.isNotEmpty).join(' · '),
                   style: Theme.of(context).textTheme.bodySmall,

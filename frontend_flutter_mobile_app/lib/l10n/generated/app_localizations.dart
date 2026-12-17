@@ -12646,6 +12646,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'An open shift is required before selling offline. Connect to open a shift.'**
   String get offlineShiftRequiredBlocked;
+
+  /// No description provided for @financeNonCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Non-cash'**
+  String get financeNonCash;
 }
 
 class _AppLocalizationsDelegate

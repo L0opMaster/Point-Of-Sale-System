@@ -4696,5 +4696,9 @@
   "permUsersCredentialsManage": "Change User Username & Password",
   "permAuditLogsView": "View Activity Audit Log",
   "permRolesCreate": "Create Roles",
-  "permDeviceSelfRegister": "Register & Bind Own Device"
+  "permDeviceSelfRegister": "Register & Bind Own Device",
+  "shiftCashDrawerSourceNote": "Physical cash drawer only — Bank / KHQR / Card sales do not change drawer cash and appear under Non-cash in X/Z Reports.",
+  "shiftCloseDrawerCashOnlyHelper": "Count physical cash in drawer only (exclude Bank / KHQR / Card).",
+  "shiftCashOutDrawerOnlyHelper": "Withdraws physical cash from the drawer only (not Bank).",
+  "shiftCashInDrawerOnlyHelper": "Adds physical cash into the drawer only (not Bank)."
 }

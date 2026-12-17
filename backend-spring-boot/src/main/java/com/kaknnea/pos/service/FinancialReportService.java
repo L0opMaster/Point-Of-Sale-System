@@ -408,8 +408,7 @@ public class FinancialReportService {
             row.setChannel(channelOf(sale));
             row.setCounterparty(sale.getCustomer() == null ? "Walk-in" : sale.getCustomer().getNameEn());
             row.setStatus(sale.getStatus());
-            row.setPaymentMethod(sale.getPayments() == null || sale.getPayments().isEmpty()
-                    ? null : sale.getPayments().get(0).getMethod());
+            row.setPaymentMethod(summarizeMethods(sale));
             row.setAmount(figures.netRevenue());
             row.setCashReceived(paid);
             row.setOutstanding(owed);
@@ -519,9 +518,19 @@ public class FinancialReportService {
 
         BigDecimal immediate = BigDecimal.ZERO;
         BigDecimal repayments = BigDecimal.ZERO;
+        BigDecimal cashPayments = BigDecimal.ZERO;
+        BigDecimal nonCashPayments = BigDecimal.ZERO;
+        Map<String, FinancialReportDtos.AmountBucket> byMethod = new LinkedHashMap<>();
         List<FinancialReportDtos.CollectionRow> rows = new ArrayList<>();
         for (Payment payment : completed) {
             BigDecimal amount = nz(payment.getAmount());
+            String method = normalizeMethod(payment.getMethod());
+            if (isCashMethod(method)) {
+                cashPayments = cashPayments.add(amount);
+            } else {
+                nonCashPayments = nonCashPayments.add(amount);
+            }
+            addBucket(byMethod, method, methodLabel(method), methodLabelKm(method), amount);
             if (settlingDebt.contains(payment.getId())) {
                 repayments = repayments.add(amount);
                 FinancialReportDtos.CollectionRow row = new FinancialReportDtos.CollectionRow();
@@ -537,13 +546,35 @@ public class FinancialReportService {
                 immediate = immediate.add(amount);
             }
         }
-        BigDecimal refunds = refunded.stream().map(p -> nz(p.getAmount()).abs()).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal refunds = BigDecimal.ZERO;
+        BigDecimal cashRefunds = BigDecimal.ZERO;
+        BigDecimal nonCashRefunds = BigDecimal.ZERO;
+        for (Payment payment : refunded) {
+            BigDecimal amount = nz(payment.getAmount()).abs();
+            refunds = refunds.add(amount);
+            String method = normalizeMethod(payment.getMethod());
+            if (isCashMethod(method)) {
+                cashRefunds = cashRefunds.add(amount);
+            } else {
+                nonCashRefunds = nonCashRefunds.add(amount);
+            }
+            addBucket(byMethod, method, methodLabel(method), methodLabelKm(method), amount.negate());
+        }
 
         FinancialReportDtos.CollectionTotals totals = new FinancialReportDtos.CollectionTotals();
         totals.setImmediatePayments(immediate);
         totals.setCreditRepayments(repayments);
         totals.setRefundsPaid(refunds);
         totals.setNetCashFromCustomers(immediate.add(repayments).subtract(refunds));
+        totals.setCashPayments(cashPayments);
+        totals.setNonCashPayments(nonCashPayments);
+        totals.setCashRefunds(cashRefunds);
+        totals.setNonCashRefunds(nonCashRefunds);
+        totals.setNetPhysicalCash(cashPayments.subtract(cashRefunds));
+        totals.setNetNonCash(nonCashPayments.subtract(nonCashRefunds));
+        totals.setByMethod(byMethod.values().stream()
+                .sorted(Comparator.comparing(FinancialReportDtos.AmountBucket::getAmount).reversed())
+                .toList());
         totals.setReceivableOutstandingNow(nz(saleRepository.sumOpenReceivableOutstanding()));
         totals.setCreditSalesRevenue(creditSalesRevenue);
         response.setCollectionTotals(totals);
@@ -861,6 +892,40 @@ public class FinancialReportService {
 
     private static String upper(String value) {
         return value == null ? "" : value.toUpperCase(Locale.ROOT);
+    }
+
+    private static String normalizeMethod(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "CASH";
+        }
+        return raw.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private static boolean isCashMethod(String method) {
+        return "CASH".equalsIgnoreCase(method);
+    }
+
+    private static String methodLabel(String method) {
+        return "CASH".equals(method) ? "Cash" : method.replace('_', ' ');
+    }
+
+    private static String methodLabelKm(String method) {
+        return "CASH".equals(method) ? "សាច់ប្រាក់" : method.replace('_', ' ');
+    }
+
+    private static String summarizeMethods(Sale sale) {
+        if (sale.getPayments() == null || sale.getPayments().isEmpty()) {
+            return null;
+        }
+        List<String> distinct = sale.getPayments().stream()
+                .filter(p -> p.getStatus() != Payment.PaymentStatus.REFUNDED)
+                .map(p -> normalizeMethod(p.getMethod()))
+                .distinct()
+                .toList();
+        if (distinct.isEmpty()) {
+            return normalizeMethod(sale.getPayments().get(0).getMethod());
+        }
+        return String.join(" + ", distinct);
     }
 
     private static BigDecimal nz(BigDecimal v) {

@@ -337,6 +337,7 @@ class PaymentScreen extends ConsumerStatefulWidget {
 
 class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   PaymentState _paymentState = PaymentState.idle;
+  PaymentMethod _selectedMethod = PaymentMethod.cash;
 
   /// The actual amount due right now — starts as [PaymentScreen.total] (the
   /// cart's total at the moment this screen was opened) but redeeming or
@@ -769,6 +770,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
 
   void _resetSplits() {
     _splitCount = 1;
+    _selectedMethod = PaymentMethod.cash;
     _splits = [SplitRow(id: 0)];
     _rebalance();
     _paymentState = PaymentState.idle;
@@ -822,6 +824,9 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   void _enterSplitMode() {
     _paymentState = PaymentState.splitting;
     _processingIndex = -1;
+    if (_splits.length == 1 && _splits[0].status != SplitStatus.authorized) {
+      _splits[0].method = _selectedMethod;
+    }
     // Clear any cash tendered on the single-payment screen so it cannot overwrite a Cash split row's amount.
     _cashReceived = null;
     _cashReceivedRaw = null;
@@ -844,7 +849,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   void _payFullAmount() {
     _cashReceived = null;
     _cashReceivedRaw = null;
-    _splits = [SplitRow(id: 0)];
+    _splits = [SplitRow(id: 0, method: _selectedMethod)];
     _splits[0].amount = _displayTotal;
     _splits[0].status = SplitStatus.authorized;
     _submitSaleToBackend();
@@ -2880,7 +2885,52 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                         color: PosTheme.textSecondaryOf(context))),
               ]),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 18),
+            // ── Payment method selector (Cash / Card / KHQR / ABA / ...) ──
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: PaymentMethod.values.map((m) {
+                  final selected = _selectedMethod == m;
+                  return ChoiceChip(
+                    key: ValueKey('payment-method-${m.code}'),
+                    avatar: Icon(
+                      m.icon,
+                      size: 16,
+                      color: selected ? Colors.white : m.color,
+                    ),
+                    label: Text(
+                      m.label(context.l10n),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: selected
+                            ? Colors.white
+                            : PosTheme.textPrimaryOf(context),
+                      ),
+                    ),
+                    selected: selected,
+                    selectedColor: m.color,
+                    showCheckmark: false,
+                    onSelected: (_) {
+                      setState(() {
+                        _selectedMethod = m;
+                        if (m != PaymentMethod.cash) {
+                          _cashReceived = null;
+                          _cashReceivedRaw = null;
+                          _cashReceivedCtl.clear();
+                        }
+                      });
+                    },
+                  );
+                }).toList(),
+              ),
+            ),
+            const SizedBox(height: 18),
+            if (_selectedMethod == PaymentMethod.cash) ...[
             // ── Cash received + change calculator ──
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -3177,6 +3227,88 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                 ),
               ),
             ),
+            ] else ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: _selectedMethod.color.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(PosTheme.radiusMedium),
+                    border: Border.all(
+                      color: _selectedMethod.color.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(_selectedMethod.icon,
+                          size: 28, color: _selectedMethod.color),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          _selectedMethod.label(context.l10n),
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: PosTheme.textPrimaryOf(context),
+                          ),
+                        ),
+                      ),
+                      _dualCurrencyAmount(
+                        _displayTotal,
+                        color: _selectedMethod.color,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 28),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: ElevatedButton.icon(
+                    key: const ValueKey('payment-charge-selected-method'),
+                    icon: Icon(_selectedMethod.icon, size: 22),
+                    label: Text(
+                      '${_selectedMethod.label(context.l10n)} · ${formatAmount(_displayTotal, _currency)}',
+                      style: const TextStyle(
+                          fontSize: 17, fontWeight: FontWeight.w700),
+                    ),
+                    onPressed: _payFullAmount,
+                    style: ElevatedButton.styleFrom(
+                        backgroundColor: _selectedMethod.color,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(PosTheme.radiusMedium))),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 28),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: ElevatedButton.icon(
+                    icon: const Icon(Icons.call_split, size: 22),
+                    label: Text(context.l10n.paymentScreenSplitPayment,
+                        style: const TextStyle(
+                            fontSize: 17, fontWeight: FontWeight.w700)),
+                    onPressed: _enterSplitMode,
+                    style: ElevatedButton.styleFrom(
+                        backgroundColor: PosTheme.accentBlue,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(PosTheme.radiusMedium))),
+                  ),
+                ),
+              ),
+            ],
             // Pay Later (sell on credit) has no manager-approval path: hidden without POS_REGISTER_PAY_LATER.
             if (PosAccess.canPayLater(ref.watch(currentUserProvider))) ...[
               const SizedBox(height: 14),

@@ -142,9 +142,13 @@ public class Payment {
             case KHQR -> "KHQR";
             case ABA -> "ABA";
             case WING -> "WING";
+            case ACLEDA -> "ACLEDA";
+            case TRUE_MONEY -> "TRUE_MONEY";
+            case CHECK -> "CHECK";
             case CARD, CREDIT_CARD, DEBIT_CARD -> "CARD";
             case BANK_TRANSFER -> "BANK_TRANSFER";
             case MOBILE_WALLET -> "KHQR";
+            case OTHER -> "OTHER";
         };
     }
 
@@ -154,10 +158,14 @@ public class Payment {
             case "KHQR", "QR" -> PaymentMethod.KHQR;
             case "ABA" -> PaymentMethod.ABA;
             case "WING" -> PaymentMethod.WING;
+            case "ACLEDA" -> PaymentMethod.ACLEDA;
+            case "TRUE_MONEY", "TRUEMONEY" -> PaymentMethod.TRUE_MONEY;
+            case "CHECK", "CHEQUE" -> PaymentMethod.CHECK;
             case "CARD", "CREDIT_CARD" -> PaymentMethod.CREDIT_CARD;
             case "DEBIT_CARD" -> PaymentMethod.DEBIT_CARD;
             case "MOBILE_WALLET" -> PaymentMethod.MOBILE_WALLET;
             case "BANK_TRANSFER", "TRANSFER" -> PaymentMethod.BANK_TRANSFER;
+            case "OTHER" -> PaymentMethod.OTHER;
             default -> PaymentMethod.CASH;
         };
     }
@@ -221,11 +229,15 @@ public class Payment {
         KHQR("KHQR"),
         ABA("ABA"),
         WING("Wing"),
+        ACLEDA("ACLEDA Bank"),
+        TRUE_MONEY("TrueMoney"),
+        CHECK("Check"),
         CARD("Card"),
         CREDIT_CARD("Credit Card"),
         DEBIT_CARD("Debit Card"),
         MOBILE_WALLET("Mobile Wallet"),
-        BANK_TRANSFER("Bank Transfer");
+        BANK_TRANSFER("Bank Transfer"),
+        OTHER("Other");
 
         private final String displayName;
     }

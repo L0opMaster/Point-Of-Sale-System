@@ -8849,4 +8849,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get permDeviceSelfRegister => 'Register & Bind Own Device';
+
+  @override
+  String get shiftCashDrawerSourceNote =>
+      'Physical cash drawer only — Bank / KHQR / Card sales do not change drawer cash and appear under Non-cash in X/Z Reports.';
+
+  @override
+  String get shiftCloseDrawerCashOnlyHelper =>
+      'Count physical cash in drawer only (exclude Bank / KHQR / Card).';
+
+  @override
+  String get shiftCashOutDrawerOnlyHelper =>
+      'Withdraws physical cash from the drawer only (not Bank).';
+
+  @override
+  String get shiftCashInDrawerOnlyHelper =>
+      'Adds physical cash into the drawer only (not Bank).';
 }

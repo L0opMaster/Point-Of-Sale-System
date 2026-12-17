@@ -1128,6 +1128,7 @@ class IncomeRow {
   final String counterparty;
   final String category;
   final String status;
+  final String paymentMethod;
   final double amount;
   final double cashReceived;
   final double outstanding;
@@ -1140,6 +1141,7 @@ class IncomeRow {
     this.counterparty = '',
     this.category = '',
     this.status = '',
+    this.paymentMethod = '',
     this.amount = 0,
     this.cashReceived = 0,
     this.outstanding = 0,
@@ -1155,6 +1157,7 @@ class IncomeRow {
         counterparty: json['counterparty'] as String? ?? '',
         category: json['category'] as String? ?? '',
         status: json['status'] as String? ?? '',
+        paymentMethod: json['paymentMethod'] as String? ?? '',
         amount: _num(json['amount']),
         cashReceived: _num(json['cashReceived']),
         outstanding: _num(json['outstanding']),
@@ -1180,6 +1183,13 @@ class IncomeReport {
   final double creditRepayments;
   final double refundsPaid;
   final double netCashFromCustomers;
+  final double cashPayments;
+  final double nonCashPayments;
+  final double cashRefunds;
+  final double nonCashRefunds;
+  final double netPhysicalCash;
+  final double netNonCash;
+  final List<AmountBucket> collectionByMethod;
   final double receivableOutstandingNow;
   final double creditSalesRevenue;
 
@@ -1190,6 +1200,13 @@ class IncomeReport {
     this.creditRepayments = 0,
     this.refundsPaid = 0,
     this.netCashFromCustomers = 0,
+    this.cashPayments = 0,
+    this.nonCashPayments = 0,
+    this.cashRefunds = 0,
+    this.nonCashRefunds = 0,
+    this.netPhysicalCash = 0,
+    this.netNonCash = 0,
+    this.collectionByMethod = const [],
     this.receivableOutstandingNow = 0,
     this.creditSalesRevenue = 0,
     this.salesRevenue = 0,
@@ -1214,6 +1231,15 @@ class IncomeReport {
       creditRepayments: _num(c['creditRepayments']),
       refundsPaid: _num(c['refundsPaid']),
       netCashFromCustomers: _num(c['netCashFromCustomers']),
+      cashPayments: _num(c['cashPayments']),
+      nonCashPayments: _num(c['nonCashPayments']),
+      cashRefunds: _num(c['cashRefunds']),
+      nonCashRefunds: _num(c['nonCashRefunds']),
+      netPhysicalCash: _num(c['netPhysicalCash']),
+      netNonCash: _num(c['netNonCash']),
+      collectionByMethod: (c['byMethod'] as List<dynamic>? ?? const [])
+          .map((e) => AmountBucket.fromJson(e as Map<String, dynamic>))
+          .toList(),
       receivableOutstandingNow: _num(c['receivableOutstandingNow']),
       creditSalesRevenue: _num(c['creditSalesRevenue']),
       salesRevenue: _num(t['salesRevenue']),

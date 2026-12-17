@@ -1102,6 +1102,21 @@ class DailyReportIntegrationTest {
         assertEquals("CARD", JsonPath.read(dailyOk(D1, "paymentMethod", "credit_card"), "$.filters.paymentMethod"));
     }
 
+    @Test
+    void extendedPosMethods_acledaCheckOther_succeedAndStayNonCash() throws Exception {
+        paidSale(john, null, "15", part("ACLEDA", "15"), at(D1, 10, 0, 0));
+        paidSale(john, null, "25", part("CHECK", "25"), at(D1, 10, 5, 0));
+        paidSale(john, null, "10", part("OTHER", "10"), at(D1, 10, 10, 0));
+
+        String report = dailyOk(D1, "shiftId", String.valueOf(shiftA));
+        assertEquals(50, jp(report, "$.financials.totals.payments.total"), 0.001);
+        assertEquals(0, jp(report, "$.financials.totals.payments.cash"), 0.001);
+        assertEquals(50, jp(report, "$.financials.totals.payments.nonCash"), 0.001);
+        assertEquals(15, jp(dailyOk(D1, "paymentMethod", "ACLEDA"), "$.financials.totals.payments.total"), 0.001);
+        assertEquals(25, jp(dailyOk(D1, "paymentMethod", "CHECK"), "$.financials.totals.payments.total"), 0.001);
+        assertEquals(10, jp(dailyOk(D1, "paymentMethod", "OTHER"), "$.financials.totals.payments.total"), 0.001);
+    }
+
     // ── validation ──────────────────────────────────────────────────────────────────────────────────────────────
 
     @Test

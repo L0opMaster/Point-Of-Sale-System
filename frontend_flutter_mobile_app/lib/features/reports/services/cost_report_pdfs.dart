@@ -118,6 +118,17 @@ Future<Uint8List> buildIncomePdf({
       MapEntry(l10n.incomeCreditRepayments, money(report.creditRepayments)),
       MapEntry(l10n.incomeRefundsPaid, money(report.refundsPaid)),
       MapEntry(l10n.incomeNetCash, money(report.netCashFromCustomers)),
+      if (report.collectionByMethod.isNotEmpty ||
+          report.cashPayments > 0 ||
+          report.nonCashPayments > 0) ...[
+        MapEntry(l10n.cartCash, money(report.netPhysicalCash)),
+        MapEntry(l10n.financeNonCash, money(report.netNonCash)),
+        for (final m in report.collectionByMethod)
+          MapEntry(
+            '  · ${l10n.localeName == 'km' && m.nameKm.isNotEmpty ? m.nameKm : (m.nameEn.isNotEmpty ? m.nameEn : m.key)}',
+            money(m.amount),
+          ),
+      ],
       MapEntry(
         l10n.incomeReceivableNow,
         money(report.receivableOutstandingNow),

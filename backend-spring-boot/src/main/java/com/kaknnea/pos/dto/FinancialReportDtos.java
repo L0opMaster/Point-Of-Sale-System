@@ -221,6 +221,20 @@ public final class FinancialReportDtos {
         private BigDecimal receivableOutstandingNow;
         /** Revenue of the credit sales made in the period (already inside sales revenue). */
         private BigDecimal creditSalesRevenue;
+        /** Total physical CASH received (immediate + credit repayments). */
+        private BigDecimal cashPayments;
+        /** Total Bank / Non-Cash received (KHQR, CARD, BANK_TRANSFER, ABA, etc.). */
+        private BigDecimal nonCashPayments;
+        /** Total physical CASH refunded out of the drawer. */
+        private BigDecimal cashRefunds;
+        /** Total Bank / Non-Cash refunded. */
+        private BigDecimal nonCashRefunds;
+        /** Net physical CASH from customers (cashPayments - cashRefunds). */
+        private BigDecimal netPhysicalCash;
+        /** Net Bank / Non-Cash from customers (nonCashPayments - nonCashRefunds). */
+        private BigDecimal netNonCash;
+        /** Net collections grouped by payment method (CASH, KHQR, CARD, ...). */
+        private List<AmountBucket> byMethod;
     }
 
     @Data

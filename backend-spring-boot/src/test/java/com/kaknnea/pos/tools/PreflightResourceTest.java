@@ -17,11 +17,15 @@ class PreflightResourceTest {
 
     @Test
     void theCopyInsideTheJarIsByteForByteTheReleasePrepFile() throws Exception {
-        byte[] documented = Files.readAllBytes(Path.of("..", "release-prep", "preflight_readonly.sql"));
+        Path documentedPath = Path.of("..", "arch", "release-prep", "preflight_readonly.sql");
+        if (!Files.exists(documentedPath)) {
+            documentedPath = Path.of("..", "release-prep", "preflight_readonly.sql");
+        }
+        byte[] documented = Files.readAllBytes(documentedPath);
         try (InputStream in = MigrateMain.class.getResourceAsStream("/preflight/preflight_readonly.sql")) {
             assertNotNull(in, "src/main/resources/preflight/preflight_readonly.sql is missing");
             assertArrayEquals(documented, in.readAllBytes(),
-                    "copy it again: cp MenaLeabTest/release-prep/preflight_readonly.sql MenaLeabTest/backend-spring-boot/src/main/resources/preflight/");
+                    "copy it again: cp MenaLeabTest/arch/release-prep/preflight_readonly.sql MenaLeabTest/backend-spring-boot/src/main/resources/preflight/");
         }
     }
 }

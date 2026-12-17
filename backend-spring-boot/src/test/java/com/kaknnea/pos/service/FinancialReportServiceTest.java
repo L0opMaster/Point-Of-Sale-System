@@ -386,7 +386,34 @@ class FinancialReportServiceTest {
 
         ArgumentCaptor<LocalDateTime> start = ArgumentCaptor.forClass(LocalDateTime.class);
         verify(payments).findReportPayments(eq(Payment.PaymentStatus.REFUNDED), start.capture(), any());
+        assertEquals(LocalDateTime.class, start.getValue().getClass());
         assertEquals(LocalDate.parse("2026-10-05"), BusinessTime.dateOf(start.getValue().plusHours(8)));
         assertMoney("3000", income.getCollectionTotals().getRefundsPaid());
+    }
+
+    @Test
+    void collectionTotalsSeparatePhysicalCashFromBankPayments() {
+        LocalDate oct5 = LocalDate.parse("2026-10-05");
+        Sale bankSale = sale("PAID", "POS", oct5, line(product(10, "Coffee", "1"), "1", "4", "1", 0));
+        Payment khqr = new Payment();
+        khqr.setSale(bankSale);
+        khqr.setMethod("KHQR");
+        khqr.setAmount(new BigDecimal("4"));
+        khqr.setStatus(Payment.PaymentStatus.COMPLETED);
+        when(payments.findReportPayments(eq(Payment.PaymentStatus.COMPLETED), any(), any())).thenReturn(List.of(khqr));
+        when(payments.findReportPayments(eq(Payment.PaymentStatus.REFUNDED), any(), any())).thenReturn(List.of());
+        saleList.clear();
+        saleList.add(bankSale);
+
+        var income = service.income(oct5, oct5, null);
+
+        var totals = income.getCollectionTotals();
+        assertMoney("0", totals.getCashPayments());
+        assertMoney("4", totals.getNonCashPayments());
+        assertMoney("0", totals.getNetPhysicalCash());
+        assertMoney("4", totals.getNetNonCash());
+        assertEquals(1, totals.getByMethod().size());
+        assertEquals("KHQR", totals.getByMethod().get(0).getKey());
+        assertMoney("4", totals.getByMethod().get(0).getAmount());
     }
 }

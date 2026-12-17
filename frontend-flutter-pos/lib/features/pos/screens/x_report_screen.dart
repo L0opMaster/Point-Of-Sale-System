@@ -323,6 +323,11 @@ class _XReportScreenState extends ConsumerState<XReportScreen> {
       note: l10n.xReportPaymentsNote,
       children: [
         if (p.byMethod.isEmpty) Text(l10n.xReportNoPayments, key: const ValueKey('x-report-no-payments')),
+        if (p.byMethod.isNotEmpty) ...[
+          _row(l10n.dailyReportCash, money(p.cash), key: 'xr-pay-cash-source'),
+          _row(l10n.dailyReportNonCash, money(p.nonCash), key: 'xr-pay-noncash-source'),
+          const Divider(),
+        ],
         ..._methodRows(p.byMethod, money, 'xr-pay'),
         if (p.byMethod.isNotEmpty) ...[
           const Divider(),

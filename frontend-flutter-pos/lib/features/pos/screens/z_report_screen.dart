@@ -426,6 +426,11 @@ class _ZReportScreenState extends ConsumerState<ZReportScreen> {
       note: l10n.xReportPaymentsNote,
       children: [
         if (p.byMethod.isEmpty) Text(l10n.xReportNoPayments, key: const ValueKey('z-report-no-payments')),
+        if (p.byMethod.isNotEmpty) ...[
+          _row(l10n.dailyReportCash, money(p.cash), key: 'zr-pay-cash-source'),
+          _row(l10n.dailyReportNonCash, money(p.nonCash), key: 'zr-pay-noncash-source'),
+          const Divider(),
+        ],
         ..._methodRows(p.byMethod, money, 'zr-pay'),
         if (p.byMethod.isNotEmpty) ...[
           const Divider(),

@@ -26,7 +26,16 @@ enum FinanceKind {
 }
 
 /// How the money was paid. The backend stores free text up to 30 characters.
-const financePaymentMethods = ['CASH', 'BANK_TRANSFER', 'CARD', 'OTHER'];
+const financePaymentMethods = [
+  'CASH',
+  'KHQR',
+  'ABA',
+  'BANK_TRANSFER',
+  'CARD',
+  'WING',
+  'ACLEDA',
+  'OTHER',
+];
 
 class FinanceCategory {
   final int id;

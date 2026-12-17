@@ -7104,4 +7104,7 @@ class AppLocalizationsKm extends AppLocalizations {
   @override
   String get offlineShiftRequiredBlocked =>
       'ត្រូវការវេនលក់ដែលកំពុងបើកមុនពេលលក់ក្រៅបណ្តាញ។ សូមភ្ជាប់អ៊ីនធឺណិតដើម្បីបើកវេន។';
+
+  @override
+  String get financeNonCash => 'មិនមែនសាច់ប្រាក់';
 }

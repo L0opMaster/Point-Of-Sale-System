@@ -289,6 +289,14 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
                             ? context.l10n.shiftScreenForceCloseShift
                             : context.l10n.shiftScreenCloseShift),
                       ),
+                      if (ShiftAccess.can(me, ShiftAccess.xReportView))
+                        OutlinedButton.icon(
+                          key: const ValueKey('shift-open-x-report'),
+                          style: _outlinedHoverStyle,
+                          onPressed: () => Navigator.of(context).pushNamed('/report-x'),
+                          icon: const Icon(Icons.receipt_long_outlined),
+                          label: Text(context.l10n.xReportTitle),
+                        ),
                     ],
                   ),
                 ],
@@ -298,6 +306,12 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
             Text(
               context.l10n.shiftScreenCashEvents,
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              context.l10n.shiftCashDrawerSourceNote,
+              key: const ValueKey('shift-cash-source-note'),
+              style: TextStyle(fontSize: 12, color: PosTheme.textSecondaryOf(context)),
             ),
             const SizedBox(height: 8),
             if (cashState.loading)
@@ -516,6 +530,8 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
                         const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
                       labelText: l10n.shiftScreenCloseCountLabel,
+                      helperText: l10n.shiftCloseDrawerCashOnlyHelper,
+                      helperMaxLines: 2,
                       border: const OutlineInputBorder(),
                     ),
                     onChanged: (_) {
@@ -783,6 +799,10 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
                   enabled: !submitting,
                   decoration: InputDecoration(
                     labelText: context.l10n.shiftScreenReasonLabel,
+                    helperText: type == CashEventType.cashOut
+                        ? context.l10n.shiftCashOutDrawerOnlyHelper
+                        : context.l10n.shiftCashInDrawerOnlyHelper,
+                    helperMaxLines: 2,
                     border: const OutlineInputBorder(),
                   ),
                 ),
