@@ -1,0 +1,170 @@
+# Phase 2B files. STATUS<TAB>INVENTORY<TAB>PATH (relative to MenaLeabTest/). MODIFIED = existed before 2B (pre-2B copy in roles-holding/_pre_2b_backups/).
+# INVENTORY: 'also has inventory changes' = the pre-2B file differs from the committed version for inventory reasons; 'roles-2a file' = created/changed by roles 2A; 'no other changes' = identical to the committed version.
+MODIFIED	roles-2a file (roles-only)	backend-spring-boot/src/main/java/com/kaknnea/pos/service/CashEventService.java
+MODIFIED	roles-2a file (new in 2A)	backend-spring-boot/src/main/java/com/kaknnea/pos/service/ApprovalService.java
+MODIFIED	roles-2a file (roles-only)	backend-spring-boot/src/main/java/com/kaknnea/pos/controller/RoleController.java
+MODIFIED	roles-2a file (new in 2A)	release-prep/roles_approvals_report_readonly.sql
+MODIFIED	roles-2a file (new in 2A)	backend-spring-boot/src/test/java/com/kaknnea/pos/controller/ApprovalAndPolicyIntegrationTest.java
+MODIFIED	roles-2a file (new in 2A)	backend-spring-boot/src/test/java/com/kaknnea/pos/controller/AuthRevocationAndRolesIntegrationTest.java
+MODIFIED	also has inventory changes	frontend-flutter-pos/lib/core/services/api_service.dart
+MODIFIED	no other changes	frontend-flutter-pos/lib/core/providers/auth_provider.dart
+MODIFIED	no other changes	frontend-flutter-pos/lib/core/services/auth_service.dart
+MODIFIED	also has inventory changes	frontend-flutter-pos/lib/main.dart
+MODIFIED	no other changes	frontend-flutter-pos/lib/features/auth/screens/login_screen.dart
+MODIFIED	roles-2a file (new in 2A)	backend-spring-boot/src/main/java/com/kaknnea/pos/exception/ApprovalRequiredException.java
+MODIFIED	roles-2a file (new in 2A)	backend-spring-boot/src/main/java/com/kaknnea/pos/service/PolicyGate.java
+MODIFIED	roles-2a file (inventory-overlap)	backend-spring-boot/src/main/java/com/kaknnea/pos/exception/GlobalExceptionHandler.java
+MODIFIED	also has inventory changes (backup reconstructed: rebuilt by removing the 2B keys and regenerating, because it was edited before it was backed up)	frontend-flutter-pos/lib/l10n/app_en.arb
+MODIFIED	also has inventory changes (backup reconstructed: rebuilt by removing the 2B keys and regenerating, because it was edited before it was backed up)	frontend-flutter-pos/lib/l10n/app_km.arb
+MODIFIED	also has inventory changes (backup reconstructed: rebuilt by removing the 2B keys and regenerating, because it was edited before it was backed up)	frontend-flutter-pos/lib/l10n/generated/app_localizations.dart
+MODIFIED	also has inventory changes (backup reconstructed: rebuilt by removing the 2B keys and regenerating, because it was edited before it was backed up)	frontend-flutter-pos/lib/l10n/generated/app_localizations_en.dart
+MODIFIED	also has inventory changes (backup reconstructed: rebuilt by removing the 2B keys and regenerating, because it was edited before it was backed up)	frontend-flutter-pos/lib/l10n/generated/app_localizations_km.dart
+MODIFIED	no other changes	frontend-flutter-pos/lib/core/utils/financial_access.dart
+MODIFIED	also has inventory changes	frontend-flutter-pos/lib/core/utils/register_access.dart
+MODIFIED	no other changes	frontend-flutter-pos/lib/core/utils/shift_access.dart
+MODIFIED	also has inventory changes	frontend-flutter-pos/lib/features/pos/screens/_pos_drawer.dart
+MODIFIED	no other changes	frontend-flutter-pos/lib/features/pos/screens/open_ticket_page.dart
+MODIFIED	no other changes	frontend-flutter-pos/test/financial_access_test.dart
+MODIFIED	also has inventory changes	frontend-flutter-pos/lib/features/pos/screens/item_management_screen.dart
+MODIFIED	also has inventory changes	frontend-flutter-pos/lib/features/reports/screens/reports_hub_screen.dart
+MODIFIED	no other changes	frontend-flutter-pos/lib/features/pos/services/sale_service.dart
+MODIFIED	also has inventory changes	frontend-flutter-pos/lib/features/pos/screens/payment_screen.dart
+MODIFIED	no other changes	frontend-flutter-pos/lib/features/pos/screens/receipts_screen.dart
+MODIFIED	no other changes	frontend-flutter-pos/lib/features/pos/screens/shift_screen.dart
+MODIFIED	no other changes	frontend-flutter-pos/lib/features/pos/services/cash_event_service.dart
+MODIFIED	no other changes	frontend-flutter-pos/lib/features/pos/providers/cash_event_provider.dart
+MODIFIED	no other changes	frontend-flutter-pos/lib/features/pos/screens/pos_settings_screen.dart
+MODIFIED	no other changes	frontend-flutter-pos/lib/features/pos/screens/role_management_screen.dart
+MODIFIED	no other changes	frontend-flutter-pos/lib/features/pos/services/role_service.dart
+MODIFIED	no other changes	frontend-flutter-pos/lib/features/pos/providers/role_provider.dart
+MODIFIED	no other changes	frontend-flutter-pos/lib/features/pos/models/role_model.dart
+MODIFIED	no other changes	frontend-flutter-pos/lib/features/pos/screens/user_account_screen.dart
+MODIFIED	no other changes	frontend-flutter-pos/lib/features/pos/services/user_account_service.dart
+MODIFIED	no other changes	frontend-flutter-pos/lib/features/pos/providers/user_account_provider.dart
+NEW	-	frontend-flutter-pos/test/fixtures/role_permissions.dart
+MODIFIED	no other changes	frontend-flutter-pos/test/cost_reports_test.dart
+MODIFIED	no other changes	frontend-flutter-pos/test/drawer_shell_flow_test.dart
+MODIFIED	no other changes	frontend-flutter-pos/test/finance_entries_test.dart
+MODIFIED	also has inventory changes	frontend-flutter-pos/test/item_management_screen_test.dart
+MODIFIED	no other changes	frontend-flutter-pos/test/open_ticket_page_release_test.dart
+MODIFIED	no other changes	frontend-flutter-pos/test/register_device_screen_test.dart
+MODIFIED	no other changes	frontend-flutter-pos/test/shift_force_close_test.dart
+MODIFIED	also has inventory changes	frontend-flutter-pos/test/shift_history_force_close_test.dart
+MODIFIED	no other changes	frontend-flutter-pos/test/shift_management_test.dart
+MODIFIED	no other changes	frontend-flutter-pos/test/shift_screen_test.dart
+MODIFIED	also has inventory changes	frontend-flutter-pos/test/stores_registers_screen_test.dart
+NEW	-	frontend-flutter-pos/test/drawer_permissions_test.dart
+NEW	-	frontend-flutter-pos/test/approval_flow_test.dart
+NEW	-	frontend-flutter-pos/test/session_and_permission_sync_test.dart
+NEW	-	frontend-flutter-pos/test/role_management_2b_test.dart
+NEW	-	frontend-flutter-pos/test/key_buttons_by_permission_test.dart
+NEW	-	frontend-flutter-pos/test/approval_limits_settings_test.dart
+MODIFIED	also has inventory changes	frontend_flutter_mobile_app/lib/l10n/app_en.arb
+MODIFIED	also has inventory changes	frontend_flutter_mobile_app/lib/l10n/app_km.arb
+MODIFIED	also has inventory changes	frontend_flutter_mobile_app/lib/l10n/generated/app_localizations.dart
+MODIFIED	also has inventory changes	frontend_flutter_mobile_app/lib/l10n/generated/app_localizations_en.dart
+MODIFIED	also has inventory changes	frontend_flutter_mobile_app/lib/l10n/generated/app_localizations_km.dart
+MODIFIED	also has inventory changes	frontend_flutter_mobile_app/lib/core/services/api_service.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/core/providers/auth_provider.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/core/services/auth_service.dart
+MODIFIED	also has inventory changes	frontend_flutter_mobile_app/lib/main.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/features/auth/screens/login_screen.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/features/shell/more_page.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/features/pos/models/role_model.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/features/pos/services/role_service.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/features/pos/providers/role_provider.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/features/pos/services/user_account_service.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/features/pos/providers/user_account_provider.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/features/pos/services/cash_event_service.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/features/pos/providers/cash_event_provider.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/features/pos/screens/role_management_screen.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/features/pos/screens/user_account_screen.dart
+MODIFIED	also has inventory changes	frontend_flutter_mobile_app/lib/features/pos/screens/shift_screen.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/features/pos/screens/pos_settings_screen.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/features/pos/services/sale_service.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/features/pos/screens/payment_page.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/features/pos/screens/receipt_detail_page.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/core/utils/financial_access.dart
+NEW	-	frontend_flutter_mobile_app/lib/core/utils/permissions.dart
+NEW	-	frontend_flutter_mobile_app/lib/core/providers/me_provider.dart
+NEW	-	frontend_flutter_mobile_app/lib/core/services/approval_coordinator.dart
+NEW	-	frontend_flutter_mobile_app/lib/core/widgets/approval_dialog.dart
+NEW	-	frontend_flutter_mobile_app/lib/core/utils/api_error_text.dart
+NEW	-	frontend_flutter_mobile_app/lib/features/pos/models/permission_groups.dart
+NEW	-	frontend_flutter_mobile_app/lib/features/pos/screens/role_audit_screen.dart
+NEW	-	frontend_flutter_mobile_app/lib/features/pos/services/sale_approvals.dart
+NEW	-	frontend_flutter_mobile_app/lib/features/pos/screens/drawer_permissions.dart
+MODIFIED	also has inventory changes (backup reconstructed by reversing the 2B edit: it was edited before it was backed up)	frontend_flutter_mobile_app/lib/features/reports/screens/reports_hub_screen.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/test/cost_reports_test.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/test/finance_entries_test.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/test/financial_access_test.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/test/more_page_test.dart
+NEW	-	frontend_flutter_mobile_app/test/fixtures/role_permissions.dart
+MODIFIED	also has inventory changes	frontend_flutter_mobile_app/test/support/store_context_support.dart
+NEW	-	frontend_flutter_mobile_app/test/approval_flow_test.dart
+NEW	-	frontend_flutter_mobile_app/test/session_and_permission_sync_test.dart
+NEW	-	frontend_flutter_mobile_app/test/role_management_2b_test.dart
+NEW	-	frontend_flutter_mobile_app/test/key_buttons_by_permission_test.dart
+NEW	-	frontend_flutter_mobile_app/test/approval_limits_settings_test.dart
+MODIFIED	also has inventory changes	release-prep/KHMER_STRINGS_REVIEW.md
+MODIFIED	roles-2a file (new in 2A)	release-prep/ROLES_RELEASE_PLAN.md
+MODIFIED	roles-2a file (new in 2A)	release-prep/ROLES_ROLLBACK_PLAN.md
+MODIFIED	roles-2a file (new in 2A)	release-prep/ROLES_COMMIT_PLAN.md
+MODIFIED	roles-2a file (new in 2A)	release-prep/ROLES_PERMISSIONS_DESIGN.md
+NEW	-	backend-spring-boot/src/main/resources/db/migration/V173__approval_token_cash_event_link.sql
+NEW	-	frontend-flutter-pos/lib/core/providers/me_provider.dart
+NEW	-	frontend-flutter-pos/lib/core/services/approval_coordinator.dart
+NEW	-	frontend-flutter-pos/lib/core/utils/api_error_text.dart
+NEW	-	frontend-flutter-pos/lib/core/utils/permissions.dart
+NEW	-	frontend-flutter-pos/lib/core/widgets/approval_dialog.dart
+NEW	-	frontend-flutter-pos/lib/features/pos/models/permission_groups.dart
+NEW	-	frontend-flutter-pos/lib/features/pos/screens/drawer_permissions.dart
+NEW	-	frontend-flutter-pos/lib/features/pos/screens/role_audit_screen.dart
+NEW	-	frontend-flutter-pos/lib/features/pos/services/sale_approvals.dart
+NEW	-	local-release-reports/ROLES_STAGE_2B_REPORT.md
+NEW	-	release-prep/roles-commit-plan/roles-2b-files.txt
+NEW	-	backend-spring-boot/src/main/resources/db/migration/V174__refund_approval_limit.sql
+NEW	-	backend-spring-boot/src/main/resources/db/migration/V175__sale_void_approver.sql
+MODIFIED	roles-2a file (roles-only)	backend-spring-boot/src/main/java/com/kaknnea/pos/domain/BusinessSettings.java
+MODIFIED	roles-2a file (roles-only)	backend-spring-boot/src/main/java/com/kaknnea/pos/dto/SettingsDtos.java
+MODIFIED	roles-2a file (roles-only)	backend-spring-boot/src/main/java/com/kaknnea/pos/service/SettingsService.java
+MODIFIED	roles-2a file (roles-only)	backend-spring-boot/src/main/java/com/kaknnea/pos/dto/AuthDtos.java
+MODIFIED	roles-2a file (new in 2A)	backend-spring-boot/src/main/java/com/kaknnea/pos/service/SecurityPolicyService.java
+MODIFIED	roles-2a file (new in 2A)	backend-spring-boot/src/main/java/com/kaknnea/pos/controller/MeController.java
+MODIFIED	roles-2a file (inventory-overlap)	backend-spring-boot/src/main/java/com/kaknnea/pos/service/SaleService.java
+MODIFIED	also has inventory changes	backend-spring-boot/src/main/java/com/kaknnea/pos/domain/Sale.java
+MODIFIED	also has inventory changes	backend-spring-boot/src/main/java/com/kaknnea/pos/service/HeldTicketService.java
+MODIFIED	roles-2a file (roles-only)	backend-spring-boot/src/main/java/com/kaknnea/pos/controller/HeldTicketController.java
+MODIFIED	no other changes	backend-spring-boot/src/main/java/com/kaknnea/pos/dto/HeldTicketDtos.java
+MODIFIED	roles-2a file (new in 2A)	release-prep/roles_preflight_readonly.sql
+NEW	-	backend-spring-boot/src/test/java/com/kaknnea/pos/controller/VoidHoldRefundPolicyIntegrationTest.java
+MODIFIED	roles-2a file (new in 2A)	backend-spring-boot/src/test/java/com/kaknnea/pos/controller/RolesMigrationsLegacyDataIntegrationTest.java
+MODIFIED	also has inventory changes	frontend-flutter-pos/lib/features/pos/screens/settings_modules_screen.dart
+MODIFIED	no other changes	frontend-flutter-pos/lib/features/pos/services/held_ticket_service.dart
+MODIFIED	no other changes	frontend-flutter-pos/lib/features/pos/providers/held_ticket_provider.dart
+MODIFIED	no other changes	frontend-flutter-pos/lib/features/pos/models/cart_models.dart
+NEW	-	frontend-flutter-pos/lib/features/pos/widgets/void_reason_dialog.dart
+MODIFIED	no other changes	frontend-flutter-pos/lib/features/pos/widgets/held_tickets_dialog.dart
+NEW	-	frontend-flutter-pos/test/void_and_hold_flows_test.dart
+NEW	-	frontend-flutter-pos/test/refund_limit_flow_test.dart
+NEW	-	frontend-flutter-pos/test/my_account_device_test.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/features/pos/services/held_ticket_service.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/features/pos/providers/held_ticket_provider.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/features/pos/models/cart_models.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/features/pos/screens/held_tickets_page.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/features/shell/app_shell.dart
+NEW	-	frontend_flutter_mobile_app/lib/features/pos/widgets/void_reason_dialog.dart
+NEW	-	frontend_flutter_mobile_app/test/stage_2b1_mobile_test.dart
+MODIFIED	also has inventory changes	backend-spring-boot/src/test/java/com/kaknnea/pos/service/SaleServiceCreditTest.java
+MODIFIED	roles-2a file (inventory-overlap)	backend-spring-boot/src/test/java/com/kaknnea/pos/controller/CustomerCreditFinancialIntegrationTest.java
+MODIFIED	roles-2a file (inventory-overlap)	backend-spring-boot/src/test/java/com/kaknnea/pos/controller/SaleLifecycleProtectionIntegrationTest.java
+MODIFIED	roles-2a file (inventory-overlap)	backend-spring-boot/src/test/java/com/kaknnea/pos/controller/ShiftCashEventIntegrationTest.java
+MODIFIED	roles-2a file (new in 2A)	backend-spring-boot/src/test/java/com/kaknnea/pos/controller/RolesPreflightReadonlySqlIntegrationTest.java
+MODIFIED	no other changes	frontend_flutter_mobile_app/test/login_flow_test.dart
+NEW	-	backend-spring-boot/src/test/java/com/kaknnea/pos/controller/Stage2b2PolicyIntegrationTest.java
+MODIFIED	no other changes	backend-spring-boot/src/main/java/com/kaknnea/pos/dto/ReceiptDtos.java
+MODIFIED	no other changes	frontend-flutter-pos/lib/features/pos/models/receipt_models.dart
+MODIFIED	no other changes	frontend_flutter_mobile_app/lib/features/pos/models/receipt_models.dart
+NEW	-	frontend-flutter-pos/test/stage_2b2_held_ticket_and_receipt_void_test.dart
+NEW	-	frontend_flutter_mobile_app/test/stage_2b2_held_ticket_and_receipt_void_test.dart
+NEW	-	local-release-reports/ROLES_STAGE_2B2_REPORT.md

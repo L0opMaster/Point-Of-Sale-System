@@ -1,0 +1,767 @@
+<title>KAKNNEA Deployment Playbook</title>
+<style>
+  :root {
+    --bg: #f5faf8;
+    --surface: #ffffff;
+    --surface-2: #edf4f0;
+    --surface-3: #e3ede8;
+    --text: #10241e;
+    --text-muted: #52685f;
+    --text-faint: #7c8f86;
+    --border: #d7e6de;
+    --border-strong: #b9d1c6;
+
+    --accent: #0e8a6d;
+    --accent-strong: #0a6c55;
+    --accent-tint: #e3f4ee;
+
+    --topo-cloud: #2c5aa0;
+    --topo-cloud-solid: #2c5aa0;
+    --topo-cloud-tint: #e8eefb;
+    --topo-hybrid: #0e8a6d;
+    --topo-hybrid-solid: #0e8a6d;
+    --topo-local-solid: #b4790c;
+    --topo-hybrid-tint: #e3f4ee;
+    --topo-local: #b4790c;
+    --topo-local-tint: #faf0dd;
+
+    --warn: #a9660a;
+    --warn-tint: #fbf0dd;
+    --danger: #b3403a;
+    --danger-tint: #fbe9e7;
+
+    --code-bg: #10241e;
+    --code-text: #dff2ea;
+    --code-muted: #7fa596;
+    --code-border: #21403a;
+
+    --shadow: 0 1px 2px rgba(16,36,30,0.04), 0 6px 20px rgba(16,36,30,0.06);
+    --radius: 10px;
+    --font-display: "Archivo", "Segoe UI", sans-serif;
+    --font-body: "Source Sans 3", "Segoe UI", sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0c1613;
+      --surface: #12211d;
+      --surface-2: #172b25;
+      --surface-3: #1d332c;
+      --text: #e6f2ed;
+      --text-muted: #9fb8ad;
+      --text-faint: #728a80;
+      --border: #24413a;
+      --border-strong: #315a4f;
+
+      --accent: #2fd6ab;
+      --accent-strong: #55e3c1;
+      --accent-tint: #133a30;
+
+      --topo-cloud: #7ba6e8;
+      --topo-cloud-tint: #172a45;
+      --topo-hybrid: #2fd6ab;
+      --topo-hybrid-tint: #133a30;
+      --topo-local: #e3ab52;
+      --topo-local-tint: #3a2c11;
+
+      --warn: #e3ab52;
+      --warn-tint: #3a2c11;
+      --danger: #e2857e;
+      --danger-tint: #3d1f1c;
+
+      --code-bg: #071310;
+      --code-text: #d6ece3;
+      --code-muted: #6f9384;
+      --code-border: #1c332c;
+
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 10px 30px rgba(0,0,0,0.35);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #0c1613;
+    --surface: #12211d;
+    --surface-2: #172b25;
+    --surface-3: #1d332c;
+    --text: #e6f2ed;
+    --text-muted: #9fb8ad;
+    --text-faint: #728a80;
+    --border: #24413a;
+    --border-strong: #315a4f;
+
+    --accent: #2fd6ab;
+    --accent-strong: #55e3c1;
+    --accent-tint: #133a30;
+
+    --topo-cloud: #7ba6e8;
+    --topo-cloud-tint: #172a45;
+    --topo-hybrid: #2fd6ab;
+    --topo-hybrid-tint: #133a30;
+    --topo-local: #e3ab52;
+    --topo-local-tint: #3a2c11;
+
+    --warn: #e3ab52;
+    --warn-tint: #3a2c11;
+    --danger: #e2857e;
+    --danger-tint: #3d1f1c;
+
+    --code-bg: #071310;
+    --code-text: #d6ece3;
+    --code-muted: #6f9384;
+    --code-border: #1c332c;
+
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 10px 30px rgba(0,0,0,0.35);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    color: var(--text);
+    text-wrap: balance;
+    line-height: 1.15;
+    margin: 0;
+  }
+  a { color: var(--accent-strong); }
+  code, kbd {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Layout shell ---------- */
+  .shell {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 24px 96px;
+    display: grid;
+    grid-template-columns: 220px minmax(0, 760px);
+    gap: 56px;
+    justify-content: center;
+  }
+  @media (max-width: 980px) {
+    .shell { grid-template-columns: minmax(0, 1fr); }
+    .toc { display: none; }
+  }
+
+  /* ---------- Header ---------- */
+  header.hero {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 52px 24px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--accent-strong);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: inline-block;
+  }
+  header.hero h1 {
+    font-size: clamp(28px, 4vw, 40px);
+    font-weight: 800;
+    max-width: 14ch;
+  }
+  header.hero p.lede {
+    max-width: 62ch;
+    color: var(--text-muted);
+    font-size: 17px;
+    margin: 0;
+  }
+
+  /* ---------- TOC ---------- */
+  .toc {
+    position: sticky;
+    top: 28px;
+    align-self: start;
+    padding-top: 4px;
+    max-height: calc(100vh - 56px);
+    overflow-y: auto;
+  }
+  .toc-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 10px;
+  }
+  .toc ol {
+    list-style: none;
+    margin: 0; padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .toc a {
+    display: block;
+    padding: 6px 10px;
+    border-radius: 7px;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 13.5px;
+    border-left: 2px solid transparent;
+  }
+  .toc a:hover { background: var(--surface-2); color: var(--text); }
+  .toc a.active {
+    color: var(--accent-strong);
+    background: var(--accent-tint);
+    border-left-color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* ---------- Article ---------- */
+  main { min-width: 0; display: flex; flex-direction: column; gap: 52px; }
+  section { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 24px; }
+  section h2 {
+    font-size: 23px;
+    font-weight: 800;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  section h3 {
+    font-size: 17.5px;
+    font-weight: 700;
+    margin-top: 6px;
+  }
+  p { margin: 0; }
+  ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+  .step-list { counter-reset: step; list-style: none; padding-left: 0; gap: 14px; }
+  .step-list > li {
+    counter-increment: step;
+    position: relative;
+    padding-left: 40px;
+  }
+  .step-list > li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0; top: 0;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ---------- Topology badges & callouts ---------- */
+  .badge-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    letter-spacing: 0.02em;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .badge-cloud { color: var(--topo-cloud); background: var(--topo-cloud-tint); }
+  .badge-hybrid { color: var(--topo-hybrid); background: var(--topo-hybrid-tint); }
+  .badge-local { color: var(--topo-local); background: var(--topo-local-tint); }
+  .badge-all { color: var(--text-muted); background: var(--surface-2); border-color: var(--border); }
+
+  .topo-panel {
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--panel-color, var(--accent));
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    box-shadow: var(--shadow);
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .topo-panel.cloud { --panel-color: var(--topo-cloud); --panel-solid: var(--topo-cloud-solid); }
+  .topo-panel.hybrid { --panel-color: var(--topo-hybrid); --panel-solid: var(--topo-hybrid-solid); }
+  .topo-panel.local { --panel-color: var(--topo-local); --panel-solid: var(--topo-local-solid); }
+  .topo-panel h3 { display: flex; align-items: center; gap: 10px; font-size: 18px; }
+  .topo-letter {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 13px;
+    width: 24px; height: 24px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    /* Deliberately a fixed dark fill (not the theme-adaptive --panel-color,
+       which brightens for dark mode) so white text stays legible in both
+       themes. */
+    color: white;
+    background: var(--panel-solid, var(--accent-strong));
+    flex: none;
+  }
+
+  .callout {
+    display: flex; gap: 12px;
+    padding: 14px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    font-size: 14.5px;
+  }
+  .callout .tag {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+    flex: none;
+    padding-top: 2px;
+  }
+  .callout.note { border-color: var(--border-strong); }
+  .callout.note .tag { color: var(--accent-strong); }
+  .callout.warn { background: var(--warn-tint); border-color: color-mix(in srgb, var(--warn) 35%, var(--border)); }
+  .callout.warn .tag { color: var(--warn); }
+  .callout.danger { background: var(--danger-tint); border-color: color-mix(in srgb, var(--danger) 35%, var(--border)); }
+  .callout.danger .tag { color: var(--danger); }
+  .callout p { color: var(--text); }
+
+  /* ---------- Comparison table ---------- */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+  table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 14.5px; }
+  th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  thead th { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-faint); background: var(--surface-2); }
+  tbody tr:last-child td { border-bottom: none; }
+  td.who { font-weight: 700; }
+
+  /* ---------- Code blocks ---------- */
+  .code-block { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--code-border); box-shadow: var(--shadow); }
+  .code-head {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--code-border);
+    padding: 7px 14px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--code-muted);
+  }
+  .code-head button {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--code-text);
+    background: transparent;
+    border: 1px solid var(--code-muted);
+    border-radius: 5px;
+    padding: 2px 9px;
+    cursor: pointer;
+  }
+  .code-head button:hover { border-color: var(--code-text); }
+  pre {
+    margin: 0;
+    background: var(--code-bg);
+    color: var(--code-text);
+    padding: 16px 18px;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  pre .c { color: var(--code-muted); }
+
+  /* ---------- Cards / grid ---------- */
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  @media (max-width: 720px) { .grid-3, .grid-2 { grid-template-columns: 1fr; } }
+  .card {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .card h4 { font-size: 14.5px; display: flex; align-items: center; gap: 8px; }
+  .card p, .card ul { color: var(--text-muted); font-size: 14px; }
+  .os-chip {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    color: var(--text-muted);
+  }
+
+  /* project reference table */
+  .proj-name { font-family: var(--font-mono); font-size: 13px; color: var(--accent-strong); }
+
+  footer {
+    max-width: 1180px;
+    margin: 40px auto 0;
+    padding: 20px 24px 0;
+    border-top: 1px solid var(--border);
+    color: var(--text-faint);
+    font-size: 13px;
+    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+</style>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Source+Sans+3:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<header class="hero">
+  <span class="eyebrow">KAKNNEA POS &middot; Operations</span>
+  <h1>The Deployment Playbook</h1>
+  <p class="lede">Every way to get KAKNNEA running for a customer — fully in the cloud, split between the cloud and their computer, or entirely on their own hardware — with the exact commands for Windows, macOS, and Ubuntu.</p>
+</header>
+
+<div class="shell">
+  <nav class="toc" aria-label="Table of contents">
+    <div class="toc-title">On this page</div>
+    <ol id="toc-list">
+      <li><a href="#overview">01 &nbsp;The pieces</a></li>
+      <li><a href="#topologies">02 &nbsp;Pick a topology</a></li>
+      <li><a href="#topo-a">03 &nbsp;A · All on the VPS</a></li>
+      <li><a href="#topo-b">04 &nbsp;B · Hybrid</a></li>
+      <li><a href="#topo-c">05 &nbsp;C · Fully local</a></li>
+      <li><a href="#multi-app">06 &nbsp;Running several apps</a></li>
+      <li><a href="#autostart">07 &nbsp;Start on boot</a></li>
+      <li><a href="#mobile">08 &nbsp;POS on a phone</a></li>
+      <li><a href="#reference">09 &nbsp;Command reference</a></li>
+      <li><a href="#troubleshooting">10 &nbsp;Troubleshooting</a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+    <section id="overview">
+      <h2>01 &middot; The pieces</h2>
+      <p>KAKNNEA is one backend and several independent frontends. Every frontend reads where the backend lives from a single build-time setting — <code>--dart-define=API_BASE_URL=...</code> — so any frontend can point at the VPS or at a computer on the local network without a code change.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Component</th><th>Folder</th><th>What it's for</th></tr></thead>
+          <tbody>
+            <tr><td class="who">Backend</td><td class="proj-name">backend-spring-boot</td><td>Java/Spring Boot API + MySQL. Everything else talks to this. Listens on port <strong>8081</strong>.</td></tr>
+            <tr><td class="who">POS register</td><td class="proj-name">frontend-flutter-pos</td><td>The cashier's till — cart, payments, tables, inventory, reports.</td></tr>
+            <tr><td class="who">QR ordering menu</td><td class="proj-name">frontend_flutter_qr_menu</td><td>What a customer's phone opens when they scan a table's QR code.</td></tr>
+            <tr><td class="who">Mobile POS</td><td class="proj-name">frontend_flutter_mobile</td><td>Phone-sized version of the register.</td></tr>
+            <tr><td class="who">Waiter ordering</td><td class="proj-name">frontend_flutter_waiter_order</td><td>Staff-carried order-taking app.</td></tr>
+            <tr><td class="who">Customer screen</td><td class="proj-name">frontend_flutter_customer_screen</td><td>Second-screen order/total display facing the customer.</td></tr>
+            <tr><td class="who">Kitchen display</td><td class="proj-name">frontend_flutter_displayscreen_kitchen</td><td>Ticket board for the kitchen.</td></tr>
+            <tr><td class="who">Barcode scanner</td><td class="proj-name">frontend_flutter_barcode_scanner</td><td>Turns a spare phone into a barcode gun for the register.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout note">
+        <span class="tag">Note</span>
+        <p>Only <span class="proj-name">frontend_flutter_qr_menu</span> uses clean URLs like <code>/table/abc123</code> for its ordering links. Serving it with a plain static file server 404s on every one of those — see <a href="#troubleshooting">Troubleshooting</a>. Every script in this guide already accounts for it.</p>
+      </div>
+    </section>
+
+    <section id="topologies">
+      <h2>02 &middot; Pick a topology</h2>
+      <p>Three ways to arrange the pieces for a customer. They can be mixed — e.g. the POS on the VPS while the QR menu runs locally — but pick one starting point.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Topology</th><th>Backend runs on</th><th>Frontends run on</th><th>Needs internet at the venue?</th><th>Setup weight</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="badge badge-cloud">A &middot; All on VPS</span></td>
+              <td>Your VPS</td><td>Your VPS</td><td>Yes, always</td><td>Lightest — mostly already done</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-hybrid">B &middot; Hybrid</span></td>
+              <td>Your VPS</td><td>Customer's computer</td><td>Yes, always</td><td>Light</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-local">C &middot; Fully local</span></td>
+              <td>Customer's computer</td><td>Customer's computer</td><td>No — works offline</td><td>Medium (Docker)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="color:var(--text-muted); font-size:14.5px;">If the venue's internet is unreliable, choose <strong style="color:var(--topo-local)">C</strong>. Otherwise <strong style="color:var(--topo-hybrid)">B</strong> is the least to maintain — one database, on your VPS, for every customer.</p>
+    </section>
+
+    <section id="topo-a">
+      <div class="topo-panel cloud">
+        <h3><span class="topo-letter">A</span> All on the VPS</h3>
+        <p>The customer's computer runs nothing at all — they just open a browser. This is what you already have running at <code>meanleap.kaknnea.com</code>.</p>
+        <ol class="step-list">
+          <li>Backend runs on the VPS (already live).</li>
+          <li>Build each frontend the customer needs with the VPS address baked in, and deploy the <code>build/web</code> output to the VPS's web server (e.g. nginx), each on its own path or subdomain.</li>
+          <li>The customer visits the URL you give them from any device with a browser — no install, nothing to keep running on their side.</li>
+        </ol>
+        <div class="callout note">
+          <span class="tag">Ask me</span>
+          <p>Setting up nginx + subdomains on the VPS for multiple frontends is its own task — tell me which apps the customer needs public and I'll wire it up.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="topo-b">
+      <div class="topo-panel hybrid">
+        <h3><span class="topo-letter">B</span> Backend on the VPS, frontends on their computer</h3>
+        <p>The database stays on your VPS — one place to back up, one place to update. Their computer only serves static files.</p>
+
+        <h4 style="font-size:14.5px; color:var(--text-muted); font-weight:700; margin-top:4px;">Step 1 — Build each frontend against the VPS</h4>
+        <div class="code-block">
+          <div class="code-head"><span>bash / cmd &middot; any OS</span><button data-copy>Copy</button></div>
+          <pre><span class="c"># run inside each frontend project's folder, e.g. frontend_flutter_qr_menu</span>
+flutter build web --release --dart-define=API_BASE_URL=https://meanleap.kaknnea.com</pre>
+        </div>
+
+        <h4 style="font-size:14.5px; color:var(--text-muted); font-weight:700;">Step 2 — Serve the builds locally</h4>
+        <p>Continue at <a href="#multi-app">Running several apps</a> below — same steps for B and C from here on.</p>
+      </div>
+    </section>
+
+    <section id="topo-c">
+      <div class="topo-panel local">
+        <h3><span class="topo-letter">C</span> Fully local — no internet needed</h3>
+        <p>Backend and frontends both run on the customer's one computer. The only thing to install is Docker — no Java, Maven, or MySQL by hand.</p>
+
+        <h4 style="font-size:14.5px; color:var(--text-muted); font-weight:700; margin-top:4px;">Step 1 — Install Docker</h4>
+        <div class="grid-3">
+          <div class="card"><h4><span class="os-chip">Windows</span></h4><p>Install <em>Docker Desktop</em>, then start it once (it needs WSL2, which the installer sets up).</p></div>
+          <div class="card"><h4><span class="os-chip">macOS</span></h4><p>Install <em>Docker Desktop</em> from docker.com, then start it once.</p></div>
+          <div class="card"><h4><span class="os-chip">Ubuntu</span></h4><p><code>sudo apt install docker.io docker-compose-plugin</code>, then log out/in once.</p></div>
+        </div>
+
+        <h4 style="font-size:14.5px; color:var(--text-muted); font-weight:700;">Step 2 — Start the backend + database together</h4>
+        <div class="code-block">
+          <div class="code-head"><span>bash / cmd &middot; any OS, once Docker is installed</span><button data-copy>Copy</button></div>
+          <pre>cd backend-spring-boot
+docker compose up -d</pre>
+        </div>
+        <p style="font-size:14px; color:var(--text-muted);">First run builds the backend image and downloads MySQL — a few minutes. After that, <code>docker compose up -d</code> starts in seconds. The API is now reachable at <code>http://&lt;this-computer's-LAN-IP&gt;:8081</code>.</p>
+
+        <h4 style="font-size:14.5px; color:var(--text-muted); font-weight:700;">Step 3 — Find this computer's LAN IP</h4>
+        <div class="grid-2">
+          <div class="card"><h4><span class="os-chip">Windows</span></h4><pre style="background:none;color:var(--text);padding:0;font-size:13px;">ipconfig</pre><p>Look for "IPv4 Address" under your Wi-Fi/Ethernet adapter.</p></div>
+          <div class="card"><h4><span class="os-chip">macOS / Ubuntu</span></h4><pre style="background:none;color:var(--text);padding:0;font-size:13px;">ip addr   <span class="c" style="color:var(--text-faint)"># or: ifconfig</span></pre><p>Look for "inet" under your Wi-Fi/Ethernet interface — usually starts with 192.168 or 10.</p></div>
+        </div>
+        <div class="callout warn">
+          <span class="tag">Watch for this</span>
+          <p>Wi-Fi routers often hand out a <em>different</em> IP after a reboot. If everything suddenly stops connecting, re-check the IP first — see <a href="#troubleshooting">Troubleshooting</a>. Setting a fixed/reserved IP for this computer on the router avoids it entirely.</p>
+        </div>
+
+        <h4 style="font-size:14.5px; color:var(--text-muted); font-weight:700;">Step 4 — Build each frontend against this computer</h4>
+        <div class="code-block">
+          <div class="code-head"><span>bash / cmd &middot; replace 192.168.1.50 with the IP from Step 3</span><button data-copy>Copy</button></div>
+          <pre>flutter build web --release --dart-define=API_BASE_URL=http://192.168.1.50:8081</pre>
+        </div>
+        <p>Continue at <a href="#multi-app">Running several apps</a> below.</p>
+      </div>
+    </section>
+
+    <section id="multi-app">
+      <h2>06 &middot; Running several apps at once</h2>
+      <div class="badge-row"><span class="badge badge-hybrid">Topology B</span><span class="badge badge-local">Topology C</span></div>
+      <p>One small toolkit — <code>deploy/</code> — serves any number of the built web apps, each on its own port, from a single command. Add a frontend later by adding one line to a config file, not writing new scripts.</p>
+
+      <h3>Configure which apps to serve</h3>
+      <p>Edit <code>deploy/apps.json</code>. One entry per app:</p>
+      <div class="code-block">
+        <div class="code-head"><span>deploy/apps.json</span><button data-copy>Copy</button></div>
+        <pre>[
+  { "name": "qr_menu", "port": 5050, "path": "../frontend_flutter_qr_menu/build/web" },
+  { "name": "pos",     "port": 5051, "path": "../frontend-flutter-pos/build/web" }
+]</pre>
+      </div>
+      <p style="font-size:14.5px;color:var(--text-muted)">To add a third app (say, the customer screen), append another <code>{ "name": ..., "port": ..., "path": ... }</code> entry pointing at its <code>build/web</code> folder and pick a port nothing else is using.</p>
+
+      <h3>Start it</h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4><span class="os-chip">Windows</span></h4>
+          <p>Double-click <code>deploy/Start Web Apps.bat</code>. Uses only PowerShell, built into Windows — nothing to install. If a one-time permission prompt appears the first time, click <em>Yes</em>.</p>
+        </div>
+        <div class="card">
+          <h4><span class="os-chip">macOS / Ubuntu</span></h4>
+          <div class="code-block" style="box-shadow:none;">
+            <pre style="font-size:12.5px;">cd deploy
+python3 serve_apps.py</pre>
+          </div>
+        </div>
+      </div>
+
+      <h3>Point the POS at the QR menu</h3>
+      <p>In the POS app: <strong>Settings → Company Profile → Menu URL</strong>, enter <code>http://&lt;this-computer's-LAN-IP&gt;:5050/</code> (the port from <code>apps.json</code>) and save. This is what gets encoded into every table's QR code.</p>
+    </section>
+
+    <section id="autostart">
+      <h2>07 &middot; Start automatically on boot</h2>
+      <div class="badge-row"><span class="badge badge-hybrid">Topology B</span><span class="badge badge-local">Topology C</span></div>
+      <p>So the customer never has to run a command manually — everything comes back after a power cut or restart.</p>
+
+      <h3>Backend (Docker) — Topology C only</h3>
+      <p>Already handled: <code>docker-compose.yml</code> sets <code>restart: unless-stopped</code>, so the containers relaunch whenever the Docker daemon starts. The only remaining step is making Docker itself start at boot:</p>
+      <div class="grid-3">
+        <div class="card"><h4><span class="os-chip">Windows</span></h4><p>Docker Desktop → Settings → General → "Start Docker Desktop when you log in" (on by default).</p></div>
+        <div class="card"><h4><span class="os-chip">macOS</span></h4><p>Docker Desktop → Settings → General → "Start Docker Desktop when you log in".</p></div>
+        <div class="card"><h4><span class="os-chip">Ubuntu</span></h4><p>Already enabled by the package installer. Confirm with <code>systemctl is-enabled docker</code>.</p></div>
+      </div>
+
+      <h3>Web apps (<code>deploy/serve_apps</code>)</h3>
+      <div class="grid-3">
+        <div class="card">
+          <h4><span class="os-chip">Windows</span></h4>
+          <p>Run <code>deploy/windows/install_autostart.bat</code> once. It adds a shortcut to your Startup folder — undo by deleting it from <code>shell:startup</code>.</p>
+        </div>
+        <div class="card">
+          <h4><span class="os-chip">macOS</span></h4>
+          <div class="code-block" style="box-shadow:none;">
+            <pre style="font-size:12px;">cp deploy/macos/com.kaknnea.webapps.plist \
+  ~/Library/LaunchAgents/
+launchctl load ~/Library/LaunchAgents/\
+  com.kaknnea.webapps.plist</pre>
+          </div>
+          <p style="font-size:13px;">Edit the file's path first to match where the project lives on that Mac.</p>
+        </div>
+        <div class="card">
+          <h4><span class="os-chip">Ubuntu</span></h4>
+          <div class="code-block" style="box-shadow:none;">
+            <pre style="font-size:12px;">mkdir -p ~/.config/systemd/user
+cp deploy/linux/kaknnea-webapps.service \
+  ~/.config/systemd/user/
+systemctl --user enable --now \
+  kaknnea-webapps</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="mobile">
+      <h2>08 &middot; POS on a phone or tablet</h2>
+      <div class="badge-row"><span class="badge badge-all">Any topology</span></div>
+      <p>Staff-carried devices (the register, waiter app, barcode scanner) install as a real Android app rather than opening a browser.</p>
+      <ol class="step-list">
+        <li>Build the APK with the same address used for that topology:
+          <div class="code-block" style="margin-top:8px;">
+            <pre style="font-size:13px;">flutter build apk --release --dart-define=API_BASE_URL=&lt;same URL as the web builds&gt;</pre>
+          </div>
+        </li>
+        <li>Find it at <code>build/app/outputs/flutter-apk/app-release.apk</code>.</li>
+        <li>Copy it to the phone (USB cable, or a link/file share) and tap it to install — Android will prompt to allow installing from that source once.</li>
+      </ol>
+      <div class="callout note">
+        <span class="tag">Already connected?</span>
+        <p>If the phone is plugged in with USB debugging on, skip the copy step: <code>adb install -r app-release.apk</code> installs it directly.</p>
+      </div>
+    </section>
+
+    <section id="reference">
+      <h2>09 &middot; Command reference</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h4>Backend (Topology C)</h4>
+          <div class="code-block" style="box-shadow:none;">
+            <pre style="font-size:12.5px;">docker compose up -d      <span class="c">start</span>
+docker compose down       <span class="c">stop</span>
+docker compose restart    <span class="c">restart</span>
+docker compose logs -f api<span class="c"> watch logs</span></pre>
+          </div>
+        </div>
+        <div class="card">
+          <h4>Web apps &mdash; macOS / Ubuntu</h4>
+          <div class="code-block" style="box-shadow:none;">
+            <pre style="font-size:12.5px;">cd deploy && python3 serve_apps.py   <span class="c">start</span>
+pkill -f serve_apps.py               <span class="c">stop</span></pre>
+          </div>
+        </div>
+        <div class="card">
+          <h4>Web apps &mdash; Windows</h4>
+          <p style="font-size:14px;">Double-click <code>deploy/Start Web Apps.bat</code> to start. Close its console window (or Ctrl+C inside it) to stop.</p>
+        </div>
+        <div class="card">
+          <h4>Check if something's already running</h4>
+          <div class="code-block" style="box-shadow:none;">
+            <pre style="font-size:12.5px;">curl -s -o /dev/null -w "%{http_code}\n" \
+  http://localhost:5050/</pre>
+          </div>
+          <p style="font-size:13px;">A <code>200</code> means it's already up — don't start a second copy.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="troubleshooting">
+      <h2>10 &middot; Troubleshooting</h2>
+
+      <div class="callout danger">
+        <span class="tag">404 on scanning a QR code</span>
+        <p>The QR menu uses clean URLs like <code>/table/abc123</code>. A plain static file server (e.g. <code>python -m http.server</code>) only knows real files and 404s on that path. Always serve it with <code>deploy/serve_apps.py</code>/<code>.ps1</code> — both fall back to <code>index.html</code> for any unknown path, which is what makes client-side routing work.</p>
+      </div>
+
+      <div class="callout warn">
+        <span class="tag">Everything stopped connecting after a restart</span>
+        <p>The computer's LAN IP most likely changed (routers commonly hand out a new one on reconnect). Re-check it (Step 3 under Topology C) and update wherever it's used: the frontend builds' <code>API_BASE_URL</code> and the POS's Menu URL setting. Ask your router to reserve a fixed IP for this computer to stop this recurring.</p>
+      </div>
+
+      <div class="callout warn">
+        <span class="tag">"Address already in use"</span>
+        <p>Something is already serving that port — almost always an earlier copy of the same server still running. Check first (see the reference card above) before starting a new one; stop the old one rather than running two at once.</p>
+      </div>
+
+      <div class="callout note">
+        <span class="tag">Windows asks for permission the first time</span>
+        <p>Opening a network port sometimes needs administrator rights depending on that PC's settings. <code>serve_apps.ps1</code> detects this and shows a one-time Windows permission (UAC) prompt automatically — click <em>Yes</em>. It only asks once per computer.</p>
+      </div>
+
+      <div class="callout note">
+        <span class="tag">Browser console shows a CORS error</span>
+        <p>The backend already allows any <code>localhost</code>/<code>127.0.0.1</code> port and any private Wi-Fi address (<code>192.168.*</code>, <code>10.*</code>, <code>172.16&ndash;31.*</code>) by default — this should only come up with an unusual network setup. Check <code>backend-spring-boot/src/main/java/.../SecurityConfig.java</code>'s <code>corsConfigurationSource</code>, or ask me to widen it for the specific address in question.</p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer>
+  <span>KAKNNEA Deployment Playbook</span>
+  <span>Covers Windows, macOS, Ubuntu &middot; Topologies A/B/C</span>
+</footer>
+
+<script>
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var pre = btn.closest('.code-block').querySelector('pre');
+      var text = pre.innerText;
+      navigator.clipboard.writeText(text).then(function () {
+        var old = btn.textContent;
+        btn.textContent = 'Copied';
+        setTimeout(function () { btn.textContent = old; }, 1400);
+      }).catch(function () {});
+    });
+  });
+
+  var sections = Array.from(document.querySelectorAll('main section[id]'));
+  var links = Array.from(document.querySelectorAll('.toc a'));
+  function onScroll() {
+    var pos = window.scrollY + 120;
+    var current = sections[0];
+    sections.forEach(function (s) { if (s.offsetTop <= pos) current = s; });
+    links.forEach(function (l) {
+      l.classList.toggle('active', l.getAttribute('href') === '#' + current.id);
+    });
+  }
+  document.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+</script>

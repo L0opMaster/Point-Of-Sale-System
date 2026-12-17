@@ -1,0 +1,136 @@
+import '../providers/language_provider.dart';
+
+/// Hand-rolled English/Khmer string lookup for this app's handful of
+/// user-facing strings. Deliberately not ARB/flutter_localizations-based —
+/// see `pairing_qr_scan_screen.dart`'s doc comment on why this app skips
+/// that infrastructure.
+class AppStrings {
+  const AppStrings(this.language);
+
+  final AppLanguage language;
+
+  String _t(String en, String km) => language.isKhmer ? km : en;
+
+  // ── App bar actions ──
+  String get languageTooltip => _t('Language', 'ភាសា');
+  String get colorTooltip => _t('Theme Color', 'ពណ៌រូបរាង');
+  String get disconnectTooltip => _t('Disconnect', 'ផ្តាច់ការតភ្ជាប់');
+  String get chooseColorTitle => _t('Choose a color', 'ជ្រើសរើសពណ៌');
+
+  // ── Connect screen ──
+  String get connectTitle => _t('Connect to Register', 'ភ្ជាប់ទៅកាន់ម៉ាស៊ីនគិតលុយ');
+  String get connectSubtitle => _t(
+        'Enter this store\'s server address and the pairing code '
+            'shown on the register\'s Customer Display button.',
+        'បញ្ចូលអាសយដ្ឋានម៉ាស៊ីនមេនៃហាងនេះ និងលេខកូដភ្ជាប់'
+            'ដែលបង្ហាញនៅលើប៊ូតុងអេក្រង់អតិថិជននៃម៉ាស៊ីនគិតលុយ។',
+      );
+  String get scanQrCode => _t('Scan QR Code', 'ស្កេនកូដ QR');
+  String get orDivider => _t('OR', 'ឬ');
+  String get serverAddressLabel => _t('Server address', 'អាសយដ្ឋានម៉ាស៊ីនមេ');
+  String get pairingCodeLabel => _t('Pairing code', 'លេខកូដភ្ជាប់');
+  String get connect => _t('Connect', 'ភ្ជាប់');
+  String get connecting => _t('Connecting...', 'កំពុងភ្ជាប់...');
+  String get enterServerAddress =>
+      _t('Enter the store server address', 'សូមបញ្ចូលអាសយដ្ឋានម៉ាស៊ីនមេរបស់ហាង');
+  String get enterPairingCode => _t(
+        'Enter the 8-character code shown on the register',
+        'សូមបញ្ចូលលេខកូដ ៨ តួដែលបង្ហាញនៅលើម៉ាស៊ីនគិតលុយ',
+      );
+  String get connectFailed => _t(
+        'Could not connect — check the address and code',
+        'មិនអាចភ្ជាប់បានទេ — សូមពិនិត្យអាសយដ្ឋាន និងលេខកូដ',
+      );
+
+  // ── Display screen ──
+  String get displayTitle => _t('Customer Display', 'អេក្រង់អតិថិជន');
+  String get waitingForRegister =>
+      _t('Waiting for the register to connect...', 'កំពុងរង់ចាំម៉ាស៊ីនគិតលុយភ្ជាប់...');
+  String get disconnectConfirmTitle =>
+      _t('Disconnect display?', 'ផ្តាច់អេក្រង់អតិថិជន?');
+  String get disconnectConfirmBody => _t(
+        'This will return the screen to the pairing form.',
+        'សកម្មភាពនេះនឹងត្រឡប់អេក្រង់ទៅទម្រង់ភ្ជាប់វិញ។',
+      );
+  String get cancel => _t('Cancel', 'បោះបង់');
+  String get disconnect => _t('Disconnect', 'ផ្តាច់');
+
+  // ── Idle view ──
+  String get idleTitle => _t('No Order Yet', 'មិនទាន់មានការបញ្ជាទិញ');
+  String get idleSubtitle => _t(
+        'Your order will appear here\nwhen items are added.',
+        'ការបញ្ជាទិញរបស់អ្នកនឹងបង្ហាញនៅទីនេះ\nនៅពេលបន្ថែមទំនិញ។',
+      );
+  String get idleMarquee => _t(
+        'Welcome to our store!   •   '
+            'Your order will appear here once items are added.   •   ',
+        'សូមស្វាគមន៍មកកាន់ហាងរបស់យើង!   •   '
+            'ការបញ្ជាទិញរបស់អ្នកនឹងបង្ហាញនៅទីនេះពេលបន្ថែមទំនិញ។   •   ',
+      );
+
+  // ── Cart view ──
+  String get yourOrder => _t('YOUR ORDER', 'ការបញ្ជាទិញរបស់អ្នក');
+  String get notYetPaid => _t(
+        'Not yet paid — please review your items below.',
+        'មិនទាន់ទូទាត់ — សូមពិនិត្យទំនិញរបស់អ្នកខាងក្រោម។',
+      );
+  String get waitingForItems => _t('Waiting for items…', 'កំពុងរង់ចាំទំនិញ…');
+  String get subtotal => _t('Subtotal', 'សរុបរង');
+  String get discount => _t('Discount', 'បញ្ចុះតម្លៃ');
+  String get rewardApplied => _t('Reward Applied', 'បានប្រើរង្វាន់');
+  String get rewardAppliedInline => _t('Reward applied', 'បានប្រើរង្វាន់');
+  String rewardWithName(String name) => _t('Reward: $name', 'រង្វាន់៖ $name');
+  String get tax => _t('Tax', 'ពន្ធ');
+  String get total => _t('Total', 'សរុប');
+  String get unpaid => _t('UNPAID', 'មិនទាន់ទូទាត់');
+  String orderModeLabel(String raw) {
+    switch (raw) {
+      case 'dineIn':
+        return _t('Dine In', 'ញ៉ាំនៅហាង');
+      case 'takeaway':
+        return _t('Takeaway', 'ខ្ចប់យកទៅ');
+      case 'delivery':
+        return _t('Delivery', 'ដឹកជញ្ជូន');
+      default:
+        return raw;
+    }
+  }
+
+  // ── Payment pending view ──
+  String get amountDue => _t('Amount Due', 'ទឹកប្រាក់ត្រូវទូទាត់');
+  String get remaining => _t('Remaining', 'នៅសល់');
+
+  // ── Thank you view ──
+  String get thankYou => _t('Thank You!', 'សូមអរគុណ!');
+  String get change => _t('Change', 'ប្រាក់អាប់');
+  String receiptLabel(String number) => _t('Receipt $number', 'វិក្កយបត្រ $number');
+
+  // ── QR Scanner ──
+  String get scanPairingQrTitle => _t('Scan Pairing QR Code', 'ស្កេនកូដ QR ភ្ជាប់');
+  String get flashlightTooltip => _t('Flashlight', 'ពិល');
+  String get invalidPairingQr => _t('Invalid pairing QR code.', 'កូដ QR ភ្ជាប់មិនត្រឹមត្រូវទេ។');
+  String get pointCameraAtQr => _t(
+        'Point the camera at the QR code shown on the register',
+        'តម្រង់កាមេរ៉ាទៅកាន់កូដ QR ដែលបង្ហាញលើម៉ាស៊ីនគិតលុយ',
+      );
+  String get cameraUnavailable => _t(
+        'Camera unavailable — check camera permissions.',
+        'មិនអាចប្រើកាមេរ៉ាបានទេ — សូមពិនិត្យសិទ្ធិកាមេរ៉ា។',
+      );
+}
+
+/// Formats a display amount: 0 decimals + thousands separators for KHR (`៛`),
+/// 2 decimals + thousands separators for USD and other decimal currencies.
+String formatDisplayMoney(String symbol, double amount) {
+  final bool isKhr = symbol.contains('៛') || symbol.toUpperCase().contains('KHR');
+  final bool negative = amount < 0;
+  final double absVal = amount.abs();
+  final String fixed = isKhr ? absVal.round().toString() : absVal.toStringAsFixed(2);
+  final List<String> parts = fixed.split('.');
+  final String intPart = parts[0].replaceAllMapped(
+    RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+    (m) => '${m[1]},',
+  );
+  final String formatted = parts.length > 1 ? '$intPart.${parts[1]}' : intPart;
+  return '${negative ? '-' : ''}$symbol$formatted';
+}

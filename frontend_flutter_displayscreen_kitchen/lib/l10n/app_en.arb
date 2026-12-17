@@ -1,0 +1,77 @@
+{
+  "@@locale": "en",
+
+  "appTitle": "Kitchen Display",
+
+  "commonRequired": "Required",
+
+  "loginTitle": "Kitchen Display",
+  "loginSubtitle": "Sign in with your staff account to continue.",
+  "loginEmailLabel": "Email",
+  "loginPasswordLabel": "Password",
+  "loginButton": "Log In",
+  "loginFailedPrefix": "Login failed",
+
+  "kitchenLogout": "Log out",
+  "kitchenPrinterSettings": "Kitchen printer settings",
+  "kitchenPrintTicket": "Print Ticket",
+  "kitchenAccountSettings": "Account settings",
+
+  "commonCancel": "Cancel",
+
+  "accountSettingsTitle": "Account",
+  "myAccountNameLabel": "Name",
+  "myAccountEmailLabel": "Email",
+  "myAccountRoleLabel": "Role",
+  "changePasswordSectionTitle": "Change Password",
+  "changePasswordCurrentLabel": "Current Password",
+  "changePasswordNewLabel": "New Password",
+  "changePasswordConfirmLabel": "Confirm New Password",
+  "changePasswordMismatch": "New passwords do not match",
+  "changePasswordSuccess": "Password changed successfully",
+  "changePasswordSubmitButton": "Update Password",
+
+  "statusWaiting": "Waiting",
+  "statusCooking": "Cooking",
+  "statusFinished": "Finished",
+
+  "actionStartCooking": "Start Cooking",
+  "actionFinish": "Finish",
+
+  "ticketNoTickets": "No tickets",
+  "ticketTable": "Table {table}",
+  "@ticketTable": {
+    "placeholders": { "table": { "type": "String" } }
+  },
+  "ticketTakeaway": "Takeaway",
+  "ticketNote": "Note",
+  "ticketQuantityShort": "{qty}x",
+  "@ticketQuantityShort": {
+    "placeholders": { "qty": { "type": "String" } }
+  },
+
+  "languageEnglish": "English",
+  "languageKhmer": "Khmer",
+  "deviceGateAwaitingTitle": "Waiting for assignment",
+  "deviceGateAwaitingBody": "Waiting for a system administrator to assign this device to a branch.",
+  "deviceGateDeviceId": "Device ID: {id}",
+  "@deviceGateDeviceId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceGateLoadFailedTitle": "Could not check this device",
+  "deviceGateLoadFailedBody": "Check the connection and try again.",
+  "deviceGateRefresh": "Refresh",
+  "deviceGateLogout": "Sign out",
+  "deviceRevokedTitle": "Device Revoked",
+  "deviceRevokedBody": "This device was removed, so it can no longer sign in. Ask a system administrator to reinstate it.",
+  "enrollPromptTitle": "Enroll this device",
+  "enrollPromptNotEnrolled": "This device must be enrolled before anyone can sign in on it. Ask a system administrator for an enrollment code (on the POS: Register & POS Device, Code for another device) and type it here.",
+  "enrollPromptSecretInvalid": "This device could not prove its identity: its device secret is missing or no longer valid. Ask a system administrator for a new enrollment code and type it here.",
+  "enrollCodeLabel": "Enrollment code",
+  "enrollSubmit": "Enroll and sign in",
+  "enrollCodeInvalid": "That code is not valid (unknown, already used or expired)."
+}

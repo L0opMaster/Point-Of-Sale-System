@@ -1,0 +1,7 @@
+.dart_tool/
+build/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+# a package path-depended on by the apps: their own pubspec.lock pins its dependencies
+pubspec.lock

@@ -1,0 +1,14 @@
+[Unit]
+Description=KAKNNEA local web apps (QR menu, POS web, etc.)
+After=network-online.target
+
+[Service]
+Type=simple
+# EDIT THIS PATH to match where you placed the project on this computer.
+WorkingDirectory=%h/KAKNNEA/MeanLeab/MenaLeabTest/deploy
+ExecStart=/usr/bin/python3 %h/KAKNNEA/MeanLeab/MenaLeabTest/deploy/serve_apps.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

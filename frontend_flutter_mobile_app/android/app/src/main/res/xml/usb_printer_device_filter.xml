@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- USB Printer class (7). Lets Android offer to open the app when a thermal
+     printer is plugged in, with a "use by default" option that persists the
+     USB permission across replugs. Printers that report a vendor-specific
+     class (255) are still found by UsbPrinterHandler's own scan. -->
+<resources>
+    <usb-device class="7" />
+</resources>

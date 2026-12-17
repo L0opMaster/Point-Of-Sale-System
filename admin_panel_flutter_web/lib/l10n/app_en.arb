@@ -1,0 +1,23 @@
+{
+  "@@locale": "en",
+  "appTitle": "KAKNNEA Admin",
+  "navDashboard": "Dashboard",
+  "navProducts": "Products",
+  "navInventory": "Inventory",
+  "navCustomers": "Customers",
+  "navReports": "Reports",
+  "navShifts": "Shifts & EOD",
+  "navStoresRegisters": "Stores & Registers",
+  "navDevices": "Devices",
+  "navEmployees": "Employees",
+  "navRoles": "Roles & Permissions",
+  "navAuditLogs": "Audit Logs",
+  "navPlatformModules": "Platform Modules",
+  "languageEnglish": "English",
+  "languageKhmer": "ខ្មែរ",
+  "commonRefresh": "Refresh",
+  "commonSearch": "Search",
+  "commonCancel": "Cancel",
+  "commonSave": "Save",
+  "commonLogout": "Log out"
+}

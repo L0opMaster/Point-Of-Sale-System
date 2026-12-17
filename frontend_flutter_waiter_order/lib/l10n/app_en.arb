@@ -1,0 +1,170 @@
+{
+  "@@locale": "en",
+
+  "appTitle": "Waiter",
+
+  "commonCancel": "Cancel",
+  "commonClose": "Close",
+  "commonOk": "OK",
+  "commonRetry": "Retry",
+  "commonBack": "Back",
+  "commonLoading": "Loading...",
+  "commonNote": "Note",
+  "commonRequired": "Required",
+  "commonOptional": "Optional",
+
+  "loginTitle": "Waiter Login",
+  "loginEmailLabel": "Email",
+  "loginPasswordLabel": "Password",
+  "loginButton": "Log In",
+  "loginFailed": "Login failed. Please check your credentials.",
+
+  "homeTitle": "Waiter",
+  "homeWelcome": "Welcome, {name}",
+  "@homeWelcome": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "homeLogout": "Log out",
+  "homeAccountSettings": "Account settings",
+  "homeCreateNewOrder": "Create New Order",
+  "homeCreateNewOrderSubtitle": "Pick a table and start an order",
+  "homeTables": "Tables",
+  "homeTablesSubtitle": "View table status",
+  "homeOrderTickets": "Order Tickets",
+  "homeOrderTicketsSubtitle": "See all active orders",
+  "homeOrdersByStatus": "Orders by Status",
+  "homeOrdersByStatusSubtitle": "Filter orders by kitchen status",
+
+  "tableSelectionTitle": "Select Table",
+  "tableSelectionEmpty": "No tables found",
+  "tableStatusAvailable": "Available",
+  "tableStatusOccupied": "Occupied",
+  "tableStatusReserved": "Reserved",
+  "tableStatusOutOfOrder": "Out of order",
+  "tableActiveSessionTitle": "Table already has an open order",
+  "tableActiveSessionMessage": "{table} has {count} order(s) already placed for this ticket ({ticketNumber}), totaling {total}. Your new order will be added to the same ticket.",
+  "@tableActiveSessionMessage": {
+    "placeholders": {
+      "table": {
+        "type": "Object"
+      },
+      "count": {
+        "type": "Object"
+      },
+      "ticketNumber": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "tableActiveSessionContinue": "Add Order",
+
+  "categoryAll": "All",
+  "productSelectionTitle": "Table {table}",
+  "@productSelectionTitle": {
+    "placeholders": { "table": { "type": "String" } }
+  },
+  "productSearchHint": "Search products",
+  "productSelectionEmpty": "No products found",
+  "productViewCart": "View Cart",
+
+  "modifierSheetTitle": "Choose Options",
+  "modifierQuantity": "Quantity",
+  "modifierNoteHint": "Add a note (optional)",
+  "modifierAddToCart": "Add to Cart",
+  "modifierSheetApplyToAll": "Apply to all",
+  "modifierSheetCustomizeEach": "Customize each",
+  "modifierSheetUnitNumber": "Unit {number}",
+  "@modifierSheetUnitNumber": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "modifierSheetLineTotal": "Line Total",
+
+  "cartTitle": "Cart",
+  "cartEmpty": "Your cart is empty",
+  "cartTotal": "Total",
+  "cartSubtotal": "Subtotal",
+  "cartTax": "Tax",
+  "cartSubmitOrder": "Submit Order",
+  "cartOrderSubmittedTitle": "Order Submitted",
+  "cartOrderSubmittedMessage": "Order {number} sent to the kitchen for review.",
+  "@cartOrderSubmittedMessage": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+
+  "orderStatusTitle": "Order Status",
+  "orderStatusBackToTables": "Back to Table Selection",
+  "orderStatusWaitingForAcceptance": "Submitted — waiting for staff to accept",
+  "statusSubmitted": "Submitted",
+  "statusAccepted": "Accepted",
+  "statusWaiting": "Waiting",
+  "statusCooking": "Cooking",
+  "statusFinished": "Ready",
+  "statusCustomerReceived": "Delivered",
+  "statusCancelled": "Cancelled",
+  "statusRejected": "Rejected",
+  "orderStatusRejectedHint": "The kitchen could not accept this order. Please try submitting it again.",
+  "statusUnknown": "Unknown",
+  "customerReceivedButton": "Customer Received",
+  "customerReceivedConfirmed": "Marked as delivered to the customer.",
+
+  "ticketListTitle": "Order Tickets",
+  "ticketListEmpty": "No orders in this status",
+  "ticketFilterAll": "All",
+  "ticketOrderNumber": "Order {number}",
+  "@ticketOrderNumber": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "ticketTable": "Table {table}",
+  "@ticketTable": {
+    "placeholders": { "table": { "type": "String" } }
+  },
+  "ticketNoTable": "Takeaway",
+  "ticketQuantityShort": "x{qty}",
+  "@ticketQuantityShort": {
+    "placeholders": { "qty": { "type": "String" } }
+  },
+
+  "languageEnglish": "English",
+  "languageKhmer": "Khmer",
+
+  "accountSettingsTitle": "Account",
+  "myAccountNameLabel": "Name",
+  "myAccountEmailLabel": "Email",
+  "myAccountRoleLabel": "Role",
+  "changePasswordSectionTitle": "Change Password",
+  "changePasswordCurrentLabel": "Current Password",
+  "changePasswordNewLabel": "New Password",
+  "changePasswordConfirmLabel": "Confirm New Password",
+  "changePasswordMismatch": "New passwords do not match",
+  "changePasswordSuccess": "Password changed successfully",
+  "changePasswordSubmitButton": "Update Password",
+  "deviceGateAwaitingTitle": "Waiting for assignment",
+  "deviceGateAwaitingBody": "Waiting for a system administrator to assign this device to a branch.",
+  "deviceGateDeviceId": "Device ID: {id}",
+  "@deviceGateDeviceId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceGateLoadFailedTitle": "Could not check this device",
+  "deviceGateLoadFailedBody": "Check the connection and try again.",
+  "deviceGateRefresh": "Refresh",
+  "deviceGateLogout": "Sign out",
+  "deviceRevokedTitle": "Device Revoked",
+  "deviceRevokedBody": "This device was removed, so it can no longer sign in. Ask a system administrator to reinstate it.",
+  "enrollPromptTitle": "Enroll this device",
+  "enrollPromptNotEnrolled": "This device must be enrolled before anyone can sign in on it. Ask a system administrator for an enrollment code (on the POS: Register & POS Device, Code for another device) and type it here.",
+  "enrollPromptSecretInvalid": "This device could not prove its identity: its device secret is missing or no longer valid. Ask a system administrator for a new enrollment code and type it here.",
+  "enrollCodeLabel": "Enrollment code",
+  "enrollSubmit": "Enroll and sign in",
+  "enrollCodeInvalid": "That code is not valid (unknown, already used or expired)."
+}

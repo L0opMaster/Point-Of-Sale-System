@@ -1,0 +1,13 @@
+app:
+  cors:
+    allowed-origins: "*"
+  security:
+    permit-all: false
+  dev:
+    disable-auth: false
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

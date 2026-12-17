@@ -1,0 +1,61 @@
+# One-command local backend: MySQL + the Spring Boot API together.
+#
+# Works identically on Windows, macOS, and Ubuntu — the only prerequisite
+# is Docker Desktop (Windows/Mac) or Docker Engine (Ubuntu). Nothing else
+# (no Java, no Maven, no MySQL) needs to be installed on the host at all.
+#
+# Usage:
+#   cd backend-spring-boot
+#   docker compose up -d        # start (builds the backend image on first run)
+#   docker compose logs -f api  # watch startup logs
+#   docker compose down         # stop (add -v to also wipe the database)
+#
+# The API is then reachable at http://<this-computer's-LAN-IP>:8081
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: mypassword
+      MYSQL_DATABASE: meanleap
+    ports:
+      - "3306:3306"
+    volumes:
+      - meanleap_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot", "-pmypassword"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/meanleap?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USER: root
+      DB_PASSWORD: mypassword
+      # Required, no built-in default: set JWT_SECRET in .env (see .env.example). docker compose refuses to start without it.
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in .env - see .env.example}
+      # Same wildcard the app already trusts for any device on the local
+      # network (see SecurityConfig.java) — safe to leave as-is for an
+      # on-premises deployment with no public internet exposure.
+      CORS_ALLOWED_ORIGINS: "*"
+      # Optional: fill these in (or pass via `docker compose --env-file`)
+      # if you need the Purchase Order "send email" feature. Everything
+      # else works fine with these left blank.
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+    ports:
+      - "8081:8081"
+    volumes:
+      - meanleap_uploads:/app/uploads
+
+volumes:
+  meanleap_mysql_data:
+  meanleap_uploads:

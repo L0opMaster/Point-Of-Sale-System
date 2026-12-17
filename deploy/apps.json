@@ -1,0 +1,12 @@
+[
+  {
+    "name": "qr_menu",
+    "port": 5050,
+    "path": "../frontend_flutter_qr_menu/build/web"
+  },
+  {
+    "name": "pos",
+    "port": 5051,
+    "path": "../frontend-flutter-pos/build/web"
+  }
+]

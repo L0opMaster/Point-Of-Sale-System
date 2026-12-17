@@ -1,0 +1,357 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/config/currency_utils.dart';
+import '../../../core/config/pos_theme.dart';
+import '../../../core/providers/auth_provider.dart';
+import '../../../core/providers/store_context_provider.dart';
+import '../../../core/utils/financial_access.dart';
+import '../../../core/utils/l10n_extensions.dart';
+import '../../reports/models/report_models.dart';
+import '../../reports/widgets/report_filter_bar.dart';
+import '../../reports/widgets/report_skeleton.dart';
+import '../models/finance_models.dart';
+import '../services/finance_service.dart';
+import 'finance_entry_dialog.dart';
+
+/// Expenses, or other income: pick a period, see the total and the entries,
+/// add / edit / delete. Both are the same screen over different endpoints.
+///
+/// Entries are saved already approved (the backend decides that), so they count
+/// in the Profit & Loss straight away. Who may add, edit or delete is also the
+/// backend's call; a refusal is shown as the error.
+class FinanceEntriesScreen extends ConsumerStatefulWidget {
+  const FinanceEntriesScreen({super.key, required this.kind});
+
+  final FinanceKind kind;
+
+  @override
+  ConsumerState<FinanceEntriesScreen> createState() =>
+      _FinanceEntriesScreenState();
+}
+
+class _FinanceEntriesScreenState extends ConsumerState<FinanceEntriesScreen> {
+  ReportFilterState _filter = ReportFilterState.resolvePeriod(
+    ReportFilterState.initial(),
+    ReportPeriod.thisMonth,
+  );
+  List<FinanceEntry> _rows = const [];
+  bool _loading = true;
+  String? _error;
+
+  /// Only the newest request may write its result.
+  int _requestId = 0;
+
+  bool get _isExpense => widget.kind == FinanceKind.expense;
+
+  /// Seeing the list is the section's view right; changing it is separate, and "All stores" is read-only (a new entry needs one store).
+  bool get _canManage {
+    if (ref.watch(allStoresViewProvider)) return false;
+    final user = ref.watch(currentUserProvider);
+    return _isExpense
+        ? FinancialAccess.canManageExpenses(user)
+        : FinancialAccess.canManageOtherIncome(user);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final requestId = ++_requestId;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await ref
+          .read(financeServiceProvider)
+          .list(widget.kind, from: _filter.fromStr, to: _filter.toStr);
+      if (!mounted || requestId != _requestId) return;
+      setState(() {
+        _rows = rows;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted || requestId != _requestId) return;
+      setState(() {
+        _error = e.toString();
+        _loading = false;
+      });
+    }
+  }
+
+  void _applyFilter(ReportFilterState filter) {
+    setState(() => _filter = filter);
+    _load();
+  }
+
+  void _toast(String message, {bool error = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: error ? PosTheme.errorRed : PosTheme.successGreen,
+      ),
+    );
+  }
+
+  Future<void> _add() async {
+    final entry = await showFinanceEntryDialog(
+      context,
+      kind: widget.kind,
+      initialDate: _filter.toStr,
+    );
+    if (entry == null || !mounted) return;
+    await _save(
+      () => ref.read(financeServiceProvider).create(widget.kind, entry),
+    );
+  }
+
+  Future<void> _edit(FinanceEntry existing) async {
+    final entry = await showFinanceEntryDialog(
+      context,
+      kind: widget.kind,
+      existing: existing,
+    );
+    if (entry == null || !mounted) return;
+    await _save(
+      () => ref.read(financeServiceProvider).update(widget.kind, entry),
+    );
+  }
+
+  Future<void> _save(Future<FinanceEntry> Function() action) async {
+    try {
+      await action();
+      if (!mounted) return;
+      _toast(context.l10n.financeSaved);
+      await _load();
+    } catch (e) {
+      if (mounted) _toast('$e', error: true);
+    }
+  }
+
+  Future<void> _delete(FinanceEntry row) async {
+    final l10n = context.l10n;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.financeDeleteTitle),
+        content: Text(l10n.financeDeleteMessage(row.description)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(
+              l10n.commonDelete,
+              style: const TextStyle(color: PosTheme.errorRed),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await ref.read(financeServiceProvider).delete(widget.kind, row.id!);
+      if (!mounted) return;
+      _toast(context.l10n.financeDeleted);
+      await _load();
+    } catch (e) {
+      if (mounted) _toast('$e', error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen<bool>(allStoresViewProvider, (_, __) {
+      Future.microtask(() {
+        if (mounted) _load();
+      });
+    });
+    final l10n = context.l10n;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          _isExpense ? l10n.financeExpensesTitle : l10n.financeOtherIncomeTitle,
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: l10n.commonRetry,
+            onPressed: _load,
+          ),
+        ],
+      ),
+      floatingActionButton: !_canManage
+          ? null
+          : FloatingActionButton.extended(
+              key: const ValueKey('finance-add'),
+              onPressed: _add,
+              icon: const Icon(Icons.add),
+              label: Text(
+                _isExpense ? l10n.financeAddExpense : l10n.financeAddIncome,
+              ),
+            ),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+          children: [
+            ReportFilterBar(
+              value: _filter,
+              onChanged: _applyFilter,
+              showEmployeeFilter: false,
+              showHourFilter: false,
+            ),
+            if (_loading)
+              const ReportSkeleton()
+            else if (_error != null)
+              _errorView()
+            else ...[
+              const SizedBox(height: 16),
+              _totalCard(),
+              const SizedBox(height: 12),
+              if (_rows.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 48),
+                  child: Center(child: Text(l10n.financeNoEntries)),
+                )
+              else
+                for (final r in _rows) _rowCard(r),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _errorView() => Padding(
+    padding: const EdgeInsets.all(24),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.error_outline, size: 48, color: PosTheme.errorRed),
+        const SizedBox(height: 12),
+        Text(
+          _error!,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: PosTheme.errorRed),
+        ),
+        const SizedBox(height: 16),
+        ElevatedButton(onPressed: _load, child: Text(context.l10n.commonRetry)),
+      ],
+    ),
+  );
+
+  /// The total counts approved entries only — the ones the reports count.
+  Widget _totalCard() {
+    final l10n = context.l10n;
+    final cur = watchCurrency(ref);
+    final total = _rows
+        .where((r) => r.isApproved)
+        .fold<double>(0, (sum, r) => sum + r.amount);
+    final color = _isExpense ? PosTheme.errorRed : PosTheme.successGreen;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(PosTheme.radiusMedium),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            _isExpense ? Icons.receipt_long_outlined : Icons.savings_outlined,
+            color: color,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.financeTotal,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  l10n.financeCount(_rows.length),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          Text(
+            formatAmount(total, cur),
+            key: const ValueKey('finance-total'),
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _rowCard(FinanceEntry r) {
+    final l10n = context.l10n;
+    final cur = watchCurrency(ref);
+    final khmer = Localizations.localeOf(context).languageCode == 'km';
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: PosTheme.borderColorOf(context)),
+      ),
+      child: ListTile(
+        isThreeLine: true,
+        onTap: _canManage ? () => _edit(r) : null,
+        title: Text(
+          r.description,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          [
+            r.categoryName(khmer: khmer),
+            r.date,
+            r.paymentMethod.replaceAll('_', ' '),
+            if (r.companyWide) l10n.financeCompanyWideOption else if (r.storeName.isNotEmpty) r.storeName,
+            if (r.payerName.isNotEmpty) r.payerName,
+            if (r.reference.isNotEmpty) r.reference,
+            if (!r.isApproved) l10n.financeStatusDraft,
+          ].where((e) => e.isNotEmpty).join('  ·  '),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              formatAmount(r.amount, cur),
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+            ),
+            if (_canManage)
+              PopupMenuButton<String>(
+                onSelected: (a) => a == 'edit' ? _edit(r) : _delete(r),
+                itemBuilder: (_) => [
+                  PopupMenuItem(value: 'edit', child: Text(l10n.commonEdit)),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Text(
+                      l10n.commonDelete,
+                      style: const TextStyle(color: PosTheme.errorRed),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

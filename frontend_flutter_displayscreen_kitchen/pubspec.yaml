@@ -1,0 +1,149 @@
+name: frontend_flutter_displayscreen_kitchen
+description: "Kitchen Display Screen — shows kitchen tickets by status (WAITING, COOKING, FINISHED)."
+# The following line prevents the package from being accidentally published to
+# pub.dev using `flutter pub publish`. This is preferred for private packages.
+publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+
+# The following defines the version and build number for your application.
+# A version number is three numbers separated by dots, like 1.2.43
+# followed by an optional build number separated by a +.
+# Both the version and the builder number may be overridden in flutter
+# build by specifying --build-name and --build-number, respectively.
+# In Android, build-name is used as versionName while build-number used as versionCode.
+# Read more about Android versioning at https://developer.android.com/studio/publish/versioning
+# In iOS, build-name is used as CFBundleShortVersionString while build-number is used as CFBundleVersion.
+# Read more about iOS versioning at
+# https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
+# In Windows, build-name is used as the major, minor, and patch parts
+# of the product and file versions while build-number is used as the build suffix.
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.1
+
+# Dependencies specify other packages that your package needs in order to work.
+# To automatically upgrade your package dependencies to the latest versions
+# consider running `flutter pub upgrade --major-versions`. Alternatively,
+# dependencies can be manually updated by changing the version numbers below to
+# the latest version available on pub.dev. To see which dependencies have newer
+# versions available, run `flutter pub outdated`.
+dependencies:
+  flutter:
+    sdk: flutter
+  # the helpers the staff apps share (terminal id, JWT expiry, permission names, store scope): ../packages/pos_core_commons
+  pos_core_commons:
+    path: ../packages/pos_core_commons
+  flutter_localizations:
+    sdk: flutter
+
+  # The following adds the Cupertino Icons font to your application.
+  # Use with the CupertinoIcons class for iOS style icons.
+  cupertino_icons: ^1.0.8
+
+  # Khmer/English localization — same `flutter gen-l10n` + ARB setup as
+  # frontend-flutter-pos / frontend_flutter_waiter_order (see l10n.yaml,
+  # lib/l10n/*.arb).
+  intl: ^0.20.2
+
+  # State management — same choice as the POS/mobile/customer-display apps.
+  flutter_riverpod: ^2.4.9
+
+  # Networking — talks to the same backend (backend-spring-boot) the POS
+  # app does, reusing its core/services/api_service.dart Dio-wrapper shape.
+  dio: ^5.3.3
+
+  # Real-time — connects to the backend's existing /ws/qr-orders feed (see
+  # frontend-flutter-pos's qr_order_events_client.dart) to receive
+  # KITCHEN_TICKET_CREATED events.
+  web_socket_channel: ^3.0.3
+
+  # Printing (direct thermal printers: Bluetooth / USB / Network) — same
+  # packages and pinned versions as frontend-flutter-pos's
+  # lib/features/pos/services/printing/, ported here for the kitchen ticket
+  # printer (see lib/features/kitchen/services/printing/).
+  esc_pos_utils_plus: ^2.0.4
+  print_bluetooth_thermal: ^1.2.1
+  flutter_pos_printer_platform_image_3: ^1.2.4
+  permission_handler: ^11.2.0
+
+  # Printing (Khmer-safe kitchen ticket PDF): Widget -> RepaintBoundary ->
+  # PNG -> pw.MemoryImage -> pw.Image -> PDF (see
+  # services/printing/kitchen_ticket_pdf_service.dart) — same packages/
+  # versions as frontend-flutter-pos's own PDF path.
+  pdf: ^3.10.4
+  printing: ^5.12.0
+  # Pixel-level quantization (pure black/white, no grey/anti-aliased edges)
+  # of the captured ticket bitmap before it's PNG-encoded — same package/
+  # version frontend-flutter-pos uses for the identical purpose.
+  image: ^4.3.0
+
+  # Local storage — caches the auth token/user so login survives restarts.
+  shared_preferences: ^2.2.2
+  # the device secret of an enrolled device (anti-spoofing): Android Keystore / iOS keychain / Windows Credential Manager
+  flutter_secure_storage: ^10.0.0
+
+  # Value equality for models (auth_models.dart), same as frontend-flutter-pos.
+  equatable: ^2.0.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+
+  # The "flutter_lints" package below contains a set of recommended lints to
+  # encourage good coding practices. The lint set provided by the package is
+  # activated in the `analysis_options.yaml` file located at the root of your
+  # package. See that file for information about deactivating specific lint
+  # rules and activating additional ones.
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+# For information on the generic Dart part of this file, see the
+# following page: https://dart.dev/tools/pub/pubspec
+
+# The following section is specific to Flutter packages.
+flutter:
+
+  # The following line ensures that the Material Icons font is
+  # included with your application, so that you can use the icons in
+  # the material Icons class.
+  uses-material-design: true
+
+  # Generates AppLocalizations from lib/l10n/*.arb (see l10n.yaml) — same
+  # `flutter gen-l10n` setup as frontend-flutter-pos.
+  generate: true
+
+  assets:
+    - assets/icons/
+    - assets/fonts/
+
+  # Khmer fonts: NotoSansKhmer is the UI fallback font (see main.dart's
+  # `fontFamilyFallback`); it's also the printed-ticket font for the
+  # Widget -> RepaintBoundary -> PNG -> pw.MemoryImage -> PDF path (see
+  # kitchen_ticket_pdf_service.dart) — one font, one rendering path, for
+  # both screen and paper.
+  fonts:
+    - family: NotoSans
+      fonts:
+        - asset: assets/fonts/NotoSans-Regular.ttf
+        - asset: assets/fonts/NotoSans-Bold.ttf
+          weight: 700
+    - family: NotoSansKhmer
+      fonts:
+        - asset: assets/fonts/NotoSansKhmer-Regular.ttf
+        - asset: assets/fonts/NotoSansKhmer-Bold.ttf
+          weight: 700
+
+# Same app icon as frontend-flutter-pos (assets/icons/app_icon.png), run via
+# `dart run flutter_launcher_icons`.
+flutter_launcher_icons:
+  image_path: "assets/icons/app_icon.png"
+  android: true
+  ios: true
+  web:
+    generate: true
+    background_color: "#0175C2"
+    theme_color: "#0175C2"
+  macos:
+    generate: true

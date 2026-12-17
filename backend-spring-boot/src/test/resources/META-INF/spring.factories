@@ -1,0 +1,4 @@
+# Test-classpath registration of the global endpoint guard for Spring test contexts (Phase 2B-3b.21, Batch 1).
+# Exactly one entry. It does not replace Spring's own registrations: all spring.factories files on the classpath are merged.
+org.springframework.test.context.ContextCustomizerFactory=\
+com.kaknnea.pos.controller.DisposableTestContextGuard

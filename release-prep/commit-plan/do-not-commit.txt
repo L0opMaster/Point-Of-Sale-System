@@ -1,0 +1,7 @@
+.vscode/settings.json
+MenaLeabTest/backend-spring-boot/.classpath
+admin-panel-angular/src/app/features/inventory/inventory-page.component.ts
+admin-panel-angular/src/app/features/products/products-page.component.ts
+admin-panel-angular/src/app/features/reports/inventory-reports-page.component.ts
+admin-panel-angular/src/assets/i18n/en.json
+admin-panel-angular/src/assets/i18n/km.json

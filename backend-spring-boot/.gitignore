@@ -1,0 +1,15 @@
+# Maven build output — never commit compiled classes, test reports, or bundled
+# source trees. The root .gitignore only ignores /backend-spring-boot/target/
+# (root-level), which does NOT cover this QR_MENU/backend-spring-boot path, so
+# these were accidentally committed (target.zip ~68MB + 720 .class files) and
+# must be ignored + untracked from here.
+target/
+target.zip
+
+# Local-only secrets (SMTP creds, etc.) — never commit, see .env.example
+.env
+
+# OS / IDE
+.DS_Store
+.idea/
+*.iml

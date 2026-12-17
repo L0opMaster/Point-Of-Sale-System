@@ -1,0 +1,119 @@
+{
+  "@@locale": "en",
+  "appName": "QR Menu",
+
+  "commonRetry": "Retry",
+  "commonCancel": "Cancel",
+  "commonClose": "Close",
+  "commonConfirm": "Confirm",
+  "commonBack": "Back",
+  "commonLoading": "Loading...",
+  "commonSearch": "Search menu",
+  "commonDone": "Done",
+  "commonRequired": "Required",
+  "commonOptional": "Optional",
+  "commonAdd": "Add",
+  "commonRemove": "Remove",
+  "commonNote": "Note",
+
+  "languageEnglish": "English",
+  "languageKhmer": "ខ្មែរ",
+
+  "tableLoadingTitle": "Finding your table...",
+  "tableLoadingSubtitle": "Please wait a moment.",
+  "tableInvalidTitle": "This QR code isn't recognized",
+  "tableInvalidSubtitle": "This QR may be outdated or already replaced. Please ask a staff member for the current QR code for your table.",
+  "tableInactiveTitle": "This table isn't available",
+  "tableInactiveSubtitle": "Please ask a staff member for assistance.",
+  "tableNetworkErrorTitle": "Can't connect right now",
+  "tableNetworkErrorSubtitle": "Check your internet connection and try again.",
+  "tableCannotOrderBanner": "This table isn't accepting orders right now. Please ask a staff member for assistance.",
+  "tableHeaderFallback": "Table",
+  "branchLabel": "Branch: {name}",
+  "@branchLabel": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "tableSection": "{section}",
+  "@tableSection": {
+    "placeholders": { "section": { "type": "String" } }
+  },
+
+  "menuTitle": "Menu",
+  "menuSearchHint": "Search for a dish...",
+  "menuCategoryAll": "All",
+  "menuNoResults": "No items match your search.",
+  "menuEmpty": "The menu is empty right now.",
+  "menuViewCart": "View Cart",
+  "menuItemsInCart": "{count, plural, =0{Cart} =1{1 item} other{{count} items}}",
+  "@menuItemsInCart": {
+    "placeholders": { "count": { "type": "num" } }
+  },
+
+  "productAddToOrder": "Add to Order",
+  "productQuantity": "Quantity",
+  "productSelectOne": "Select 1",
+  "productSelectMultiple": "Select any",
+  "productDescriptionEmpty": "",
+  "modifierSheetApplyToAll": "Apply to all",
+  "modifierSheetCustomizeEach": "Customize each",
+  "modifierSheetUnitNumber": "Unit {number}",
+  "@modifierSheetUnitNumber": {
+    "placeholders": { "number": { "type": "num" } }
+  },
+  "productCardOutOfStock": "Out of Stock",
+  "cartOnlyStockAvailable": "Only {count} available",
+  "@cartOnlyStockAvailable": {
+    "placeholders": { "count": { "type": "num" } }
+  },
+
+  "cartTitle": "Your Order",
+  "cartEmptyTitle": "Your cart is empty",
+  "cartEmptySubtitle": "Add some delicious items from the menu to get started.",
+  "cartContinueOrdering": "Continue Ordering",
+  "cartConfirmOrder": "Confirm Order",
+  "cartSubtotal": "Subtotal",
+  "cartTotal": "Total",
+  "cartTax": "Tax",
+  "cartRemoveItem": "Remove item",
+  "cartClearAll": "Clear cart",
+
+  "confirmTitle": "Review Your Order",
+  "confirmTableLabel": "Table",
+  "confirmItemCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "@confirmItemCount": {
+    "placeholders": { "count": { "type": "num" } }
+  },
+  "confirmTotalLabel": "Total",
+  "confirmButton": "Confirm Order",
+  "confirmSubmitting": "Sending your order...",
+  "confirmSubmitError": "Unable to send your order. Please check your connection and try again.",
+  "confirmProductUnavailable": "One or more items are no longer available. Please review your cart.",
+
+  "orderSentTitleNew": "Order Sent!",
+  "orderSentTitleUpdated": "Order Updated!",
+  "orderSentSubtitleNew": "The restaurant has received your order.",
+  "orderSentSubtitleUpdated": "Your new items have been added to your order.",
+  "orderSentNumberLabel": "Order Number",
+  "orderSentTableLabel": "Table",
+  "orderSentTotalLabel": "Total",
+  "orderSentAddMore": "Add More Items",
+  "orderSentViewStatus": "View Order Status",
+
+  "orderStatusTitle": "Order Status",
+  "orderStatusSent": "Order Sent",
+  "orderStatusSentDesc": "The restaurant has received your order and is preparing it.",
+  "orderStatusCompleted": "Completed",
+  "orderStatusCompletedDesc": "This order has been completed. Thank you!",
+  "orderStatusCancelled": "Cancelled",
+  "orderStatusCancelledDesc": "This order was cancelled.",
+  "orderStatusRejected": "Order Rejected",
+  "orderStatusRejectedDesc": "The restaurant was unable to accept this order. Please try again.",
+  "orderStatusRefresh": "Refresh Status",
+  "orderStatusBackToMenu": "Back to Menu",
+
+  "errorGeneric": "Something went wrong. Please try again.",
+  "errorNetwork": "Unable to connect. Please check your internet connection and try again.",
+  "errorTryAgain": "Try Again",
+  "noTableTitle": "No table selected",
+  "noTableSubtitle": "Please scan the QR code on your table to start ordering."
+}

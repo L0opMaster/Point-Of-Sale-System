@@ -1,0 +1,57 @@
+name: frontend_flutter_qr_menu
+description: "Customer-facing QR table-ordering web app for KAKNNEA restaurants."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+
+  # State management (matches frontend-flutter-pos / frontend_flutter_mobile)
+  flutter_riverpod: ^2.6.1
+
+  # HTTP client for the public /api/public/qr/** endpoints (no auth token
+  # needed here, unlike the staff apps' ApiService, but same Dio wrapper
+  # shape for consistency).
+  dio: ^5.3.3
+
+  # Path-based routing so /table/:token is a real, shareable, refreshable
+  # URL — this app is opened directly from a scanned QR code, not from
+  # in-app navigation.
+  go_router: ^14.6.2
+
+  # Persists the resolved table token + draft cart locally so a phone
+  # browser refresh/reopen doesn't lose context. The backend stays the
+  # source of truth for anything already submitted.
+  shared_preferences: ^2.5.3
+
+  # Pinned explicitly (matches frontend-flutter-pos / frontend_flutter_mobile).
+  intl: ^0.20.2
+
+  # Idempotency-key generation for Confirm-Order (roundId) — same package
+  # frontend-flutter-pos already depends on.
+  uuid: ^4.2.1
+
+  # Live "menu changed, please refetch" push over the public /ws/catalog
+  # feed — same package/pinned version frontend-flutter-pos and
+  # frontend_flutter_waiter_order already use for their own (staff-only)
+  # WebSocket connections; confirmed WASM-compatible for `flutter build web`.
+  web_socket_channel: ^3.0.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  generate: true

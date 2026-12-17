@@ -1,0 +1,64 @@
+{
+  "@@locale": "km",
+
+  "appTitle": "ផ្ទាំងបង្ហាញផ្ទះបាយ",
+
+  "commonRequired": "ចាំបាច់",
+
+  "loginTitle": "ផ្ទាំងបង្ហាញផ្ទះបាយ",
+  "loginSubtitle": "ចូលប្រើដោយប្រើគណនីបុគ្គលិករបស់អ្នក។",
+  "loginEmailLabel": "អ៊ីមែល",
+  "loginPasswordLabel": "ពាក្យសម្ងាត់",
+  "loginButton": "ចូលប្រើ",
+  "loginFailedPrefix": "ចូលប្រើមិនជោគជ័យ",
+
+  "kitchenLogout": "ចាកចេញ",
+  "kitchenPrinterSettings": "ការកំណត់ម៉ាស៊ីនបោះពុម្ពផ្ទះបាយ",
+  "kitchenPrintTicket": "បោះពុម្ពសំបុត្រ",
+  "kitchenAccountSettings": "ការកំណត់គណនី",
+
+  "commonCancel": "បោះបង់",
+
+  "accountSettingsTitle": "គណនី",
+  "myAccountNameLabel": "ឈ្មោះ",
+  "myAccountEmailLabel": "អ៊ីមែល",
+  "myAccountRoleLabel": "តួនាទី",
+  "changePasswordSectionTitle": "ប្តូរពាក្យសម្ងាត់",
+  "changePasswordCurrentLabel": "ពាក្យសម្ងាត់បច្ចុប្បន្ន",
+  "changePasswordNewLabel": "ពាក្យសម្ងាត់ថ្មី",
+  "changePasswordConfirmLabel": "បញ្ជាក់ពាក្យសម្ងាត់ថ្មី",
+  "changePasswordMismatch": "ពាក្យសម្ងាត់ថ្មីមិនត្រូវគ្នាទេ",
+  "changePasswordSuccess": "ប្តូរពាក្យសម្ងាត់បានជោគជ័យ",
+  "changePasswordSubmitButton": "កែប្រែពាក្យសម្ងាត់",
+
+  "statusWaiting": "កំពុងរង់ចាំ",
+  "statusCooking": "កំពុងចម្អិន",
+  "statusFinished": "រួចរាល់",
+
+  "actionStartCooking": "ចាប់ផ្តើមចម្អិន",
+  "actionFinish": "រួចរាល់",
+
+  "ticketNoTickets": "គ្មានសំបុត្រទេ",
+  "ticketTable": "តុ {table}",
+  "ticketTakeaway": "យកទៅ",
+  "ticketNote": "ចំណាំ",
+  "ticketQuantityShort": "{qty}x",
+
+  "languageEnglish": "English",
+  "languageKhmer": "ខ្មែរ",
+  "deviceGateAwaitingTitle": "កំពុងរង់ចាំការកំណត់ទៅសាខា",
+  "deviceGateAwaitingBody": "កំពុងរង់ចាំអ្នកគ្រប់គ្រងកំណត់ឧបករណ៍នេះទៅសាខាមួយ។",
+  "deviceGateDeviceId": "លេខសម្គាល់ឧបករណ៍៖ {id}",
+  "deviceGateLoadFailedTitle": "មិនអាចពិនិត្យឧបករណ៍នេះបានទេ",
+  "deviceGateLoadFailedBody": "សូមពិនិត្យការតភ្ជាប់ រួចព្យាយាមម្តងទៀត។",
+  "deviceGateRefresh": "ផ្ទុកឡើងវិញ",
+  "deviceGateLogout": "ចាកចេញ",
+  "deviceRevokedTitle": "ឧបករណ៍ត្រូវបានដកសិទ្ធិ",
+  "deviceRevokedBody": "អ្នកគ្រប់គ្រងបានដកឧបករណ៍នេះចេញ ដូច្នេះវាមិនអាចចូលប្រើបានទៀតទេ។ សូមសុំអ្នកគ្រប់គ្រងឱ្យបើកវាឡើងវិញ។",
+  "enrollPromptTitle": "ចុះឈ្មោះឧបករណ៍នេះ",
+  "enrollPromptNotEnrolled": "ឧបករណ៍នេះត្រូវតែចុះឈ្មោះ មុនពេលនរណាម្នាក់អាចចូលប្រើវាបាន។ សូមសុំលេខកូដចុះឈ្មោះពីអ្នកគ្រប់គ្រង (នៅលើ POS៖ កន្លែងគិតលុយ និងឧបករណ៍ POS, លេខកូដសម្រាប់ឧបករណ៍ផ្សេង) ហើយវាយវានៅទីនេះ។",
+  "enrollPromptSecretInvalid": "ឧបករណ៍នេះមិនអាចបញ្ជាក់អត្តសញ្ញាណរបស់វាបានទេ៖ សោសម្ងាត់ឧបករណ៍របស់វាបាត់ ឬលែងមានសុពលភាព។ សូមសុំលេខកូដចុះឈ្មោះថ្មីពីអ្នកគ្រប់គ្រង ហើយវាយវានៅទីនេះ។",
+  "enrollCodeLabel": "លេខកូដចុះឈ្មោះ",
+  "enrollSubmit": "ចុះឈ្មោះ និងចូល",
+  "enrollCodeInvalid": "លេខកូដនោះមិនត្រឹមត្រូវទេ (មិនស្គាល់ ប្រើរួចហើយ ឬផុតកំណត់)។"
+}

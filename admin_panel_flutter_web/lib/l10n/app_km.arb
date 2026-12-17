@@ -1,0 +1,23 @@
+{
+  "@@locale": "km",
+  "appTitle": "KAKNNEA គ្រប់គ្រងប្រព័ន្ធ",
+  "navDashboard": "ផ្ទាំងគ្រប់គ្រង",
+  "navProducts": "ផលិតផល",
+  "navInventory": "ស្តុកទំនិញ",
+  "navCustomers": "អតិថិជន",
+  "navReports": "របាយការណ៍",
+  "navShifts": "វេន និងបិទបញ្ជីប្រចាំថ្ងៃ",
+  "navStoresRegisters": "សាខា និងកន្លែងគិតលុយ",
+  "navDevices": "ឧបករណ៍",
+  "navEmployees": "បុគ្គលិក",
+  "navRoles": "តួនាទី និងសិទ្ធិ",
+  "navAuditLogs": "កំណត់ត្រាសកម្មភាព",
+  "navPlatformModules": "ម៉ូឌុលប្រព័ន្ធ",
+  "languageEnglish": "English",
+  "languageKhmer": "ខ្មែរ",
+  "commonRefresh": "ផ្ទុកឡើងវិញ",
+  "commonSearch": "ស្វែងរក",
+  "commonCancel": "បោះបង់",
+  "commonSave": "រក្សាទុក",
+  "commonLogout": "ចាកចេញ"
+}

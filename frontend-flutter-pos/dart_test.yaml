@@ -1,0 +1,7 @@
+# Tags used by the test suite.
+#   slow        - debugging tools under test/tools/ (render receipts to PNG / dump geometry; they can run for minutes and
+#                 skip themselves unless RUN_SLOW_TESTS=1 is set).
+#   integration - tests that need a real server.
+tags:
+  slow:
+  integration:

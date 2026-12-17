@@ -1,0 +1,17 @@
+name: pos_core_commons
+description: "The helpers every KAKNNEA staff app shares (POS, mobile, waiter, kitchen): the device's terminal id, JWT expiry, permission names and the store scope of read requests."
+version: 1.0.0
+publish_to: 'none'
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  shared_preferences: ^2.2.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

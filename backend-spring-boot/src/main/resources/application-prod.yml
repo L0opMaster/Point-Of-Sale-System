@@ -1,0 +1,4 @@
+# Production security profile overrides (H-04)
+app:
+  security:
+    require-device-placement: true

@@ -1,0 +1,16 @@
+MenaLeabTest/local-release-reports/KAKNNEA_LOCAL_RELEASE_AND_INVENTORY_SUMMARY.md
+MenaLeabTest/local-release-reports/LOCAL_INVENTORY_STAGE4_AUDIT_REPORT.md
+MenaLeabTest/local-release-reports/LOCAL_INVENTORY_STAGE5_IMPLEMENTATION_REPORT.md
+MenaLeabTest/local-release-reports/LOCAL_INVENTORY_STAGE6_REVIEW_REPORT.md
+MenaLeabTest/local-release-reports/LOCAL_INVENTORY_STAGE7_REPORT.md
+MenaLeabTest/local-release-reports/LOCAL_RELEASE_STAGE1_AUDIT_REPORT.md
+MenaLeabTest/local-release-reports/LOCAL_RELEASE_STAGE2_FIX_REPORT.md
+MenaLeabTest/local-release-reports/LOCAL_RELEASE_STAGE3_VERIFICATION_REPORT.md
+MenaLeabTest/local-release-reports/LOCAL_STAGE10_REPORT.md
+MenaLeabTest/local-release-reports/LOCAL_STAGE11_REPORT.md
+MenaLeabTest/local-release-reports/LOCAL_STAGE12_REPORT.md
+MenaLeabTest/local-release-reports/LOCAL_STAGE13_REPORT.md
+MenaLeabTest/local-release-reports/LOCAL_STAGE14_REPORT.md
+MenaLeabTest/local-release-reports/LOCAL_STAGE15_REPORT.md
+MenaLeabTest/local-release-reports/LOCAL_STAGE8_REPORT.md
+MenaLeabTest/local-release-reports/LOCAL_STAGE9_REPORT.md

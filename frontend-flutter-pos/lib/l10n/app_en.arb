@@ -1,0 +1,4700 @@
+{
+  "@@locale": "en",
+  "appName": "KAKNNEA",
+  "commonName": "Name",
+  "commonSave": "Save",
+  "commonCancel": "Cancel",
+  "commonDelete": "Delete",
+  "commonEdit": "Edit",
+  "commonAdd": "Add",
+  "commonSearch": "Search",
+  "commonConfirm": "Confirm",
+  "commonClose": "Close",
+  "commonOk": "OK",
+  "commonYes": "Yes",
+  "commonNo": "No",
+  "commonBack": "Back",
+  "commonNext": "Next",
+  "commonDone": "Done",
+  "commonLoading": "Loading...",
+  "commonRetry": "Retry",
+  "commonRefresh": "Refresh",
+  "commonPrint": "Print",
+  "commonSavePdf": "Save PDF",
+  "commonGeneratingPdf": "Generating PDF...",
+  "commonSubmit": "Submit",
+  "commonApply": "Apply",
+  "commonClear": "Clear",
+  "commonReset": "Reset",
+  "commonSelect": "Select",
+  "commonSelectAll": "Select All",
+  "commonRequired": "Required",
+  "commonOptional": "Optional",
+  "commonNone": "None",
+  "commonAll": "All",
+  "commonSeeAll": "See all",
+  "commonHide": "Hide",
+  "commonBackToTop": "Back to top",
+  "commonActive": "Active",
+  "commonInactive": "Inactive",
+  "commonEnabled": "Enabled",
+  "commonDisabled": "Disabled",
+  "commonError": "Error",
+  "commonSuccess": "Success",
+  "commonWarning": "Warning",
+  "commonInfo": "Info",
+  "errorGeneric": "An error occurred",
+  "errorNetwork": "Network error",
+  "errorUnauthorized": "You are not authorized",
+  "errorNotFound": "Not found",
+  "errorValidation": "Please check the highlighted fields",
+  "errorSomethingWentWrong": "Something went wrong",
+  "errorTryAgain": "Please try again",
+  "navPos": "POS",
+  "navSettings": "Settings",
+  "navInventory": "Inventory",
+  "navReports": "Reports",
+  "navCustomers": "Customers",
+  "navItems": "Items",
+  "navCategories": "Categories",
+  "navTables": "Tables",
+  "navShifts": "Shifts",
+  "navReceipts": "Receipts",
+  "languageLabel": "Language",
+  "languageEnglish": "English",
+  "languageKhmer": "Khmer",
+  "languageSwitchTo": "Switch to {language}",
+  "@languageSwitchTo": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTitle": "Settings",
+  "settingsGeneral": "General",
+  "settingsCompanyProfile": "Company Profile",
+  "settingsTax": "Tax",
+  "settingsPrinters": "Printers",
+  "settingsPaymentMethods": "Payment Methods",
+  "settingsPosSettings": "POS Settings",
+  "settingsCurrencies": "Currencies",
+  "settingsCurrencySymbol": "Symbol",
+  "settingsExchangeRatePerUsd": "Exchange rate (per 1 USD)",
+  "settingsDisplayExchangeRate": "Display Exchange Rate (KHR)",
+  "settingsDisplayExchangeRateHelp": "Shown as an informational USD amount on KHR receipts and bills. Saved on this device only — does not affect payment totals.",
+  "settingsDarkMode": "Dark mode",
+  "settingsLanguage": "App language",
+  "settingsMainColor": "Main Color",
+  "settingsMainColorGreen": "Green",
+  "settingsMainColorBlue": "Blue",
+  "settingsMainColorPurple": "Purple",
+  "settingsMainColorOrange": "Orange",
+  "settingsMainColorRed": "Red",
+  "settingsMainColorTeal": "Teal",
+  "settingsSave": "Save",
+  "settingsSaveGeneral": "Save General",
+  "settingsSaveCompany": "Save Company",
+  "settingsSaveTax": "Save Tax",
+  "settingsSavePrinters": "Save Printers",
+  "settingsPairing": "Pairing",
+  "settingsPairingServerAddress": "Server Address (LAN)",
+  "settingsPairingServerAddressHint": "e.g. http://192.168.1.10:8081 — leave blank to auto-detect",
+  "settingsPairingServerAddressHelp": "Overrides the auto-detected LAN address used in the Phone Scanner and Customer Display pairing QR codes. Leave blank to auto-detect.",
+  "settingsSavePairing": "Save Pairing",
+  "settingsTaxRateLabel": "Tax rate",
+  "itemManagementTaxable": "Taxable",
+  "itemManagementTaxableHint": "Charge tax on this item at the rate below. Turn off to keep the rate on file but never tax this item.",
+  "settingsGlobalTaxTitle": "Charge tax",
+  "settingsItemTaxTitle": "Item Tax",
+  "settingsItemTaxHint": "Each product is taxed at its own Taxable switch and rate (set on the product). Turning this on turns Global Tax off.",
+  "settingsGlobalTaxRateTitle": "Global Tax",
+  "settingsGlobalTaxRateHint": "Every product is taxed at ONE flat rate below, ignoring each product's own Taxable switch and rate. Turning this on turns Item Tax off.",
+  "settingsGlobalTaxRateLabel": "Global tax rate",
+  "settingsTaxModeBothOffHint": "Both off: no tax is charged anywhere. It only affects new sales — completed sales keep the tax they were made with.",
+  "settingsGlobalTaxHint": "Master switch. When off, no tax is charged anywhere, whatever each item's own settings say. It only affects new sales — completed sales keep the tax they were made with.",
+  "settingsDefaultLanguage": "Default language",
+  "settingsReceiptFooter": "Receipt footer",
+  "settingsRequireShiftForSales": "Require shift for sales",
+  "settingsKitchenSendTitle": "Send order to kitchen",
+  "settingsKitchenSendHint": "Off: an order can still be accepted/held, but nothing reaches the kitchen display. On: orders are sent as usual. Turning it back on doesn't resend what was held back — press Send to Kitchen for that.",
+  "settingsShowKhqrOnReceipts": "Show KHQR on receipts",
+  "printerTransportType": "Connection type",
+  "printerPdfDriver": "PDF / Driver printer",
+  "printerBluetoothUnsupportedWindows": "Bluetooth printing is not supported on Windows. Please use Windows printer, Network or USB.",
+  "printerBluetooth": "Bluetooth",
+  "printerUsb": "USB",
+  "printerNetwork": "Network",
+  "printerPaperSize": "Paper size",
+  "printerPaper58mm": "58mm",
+  "printerPaper80mm": "80mm",
+  "printerIpAddress": "IP address",
+  "printerPort": "Port",
+  "printerSelectDevice": "Select device",
+  "printerTestPrint": "Test print",
+  "printerConnect": "Connect",
+  "printerDisconnect": "Disconnect",
+  "printerConnected": "Connected",
+  "printerNotConnected": "Not connected",
+  "printerScanDevices": "Scan devices",
+  "printerPrintSuccess": "Print succeeded",
+  "printerPrintFailed": "Print failed",
+  "posTitle": "POS",
+  "posSearchProducts": "Search products",
+  "posSearchHint": "Search by name or SKU",
+  "posBarcodeHint": "Scan or enter barcode",
+  "posCategories": "Categories",
+  "posCart": "Cart",
+  "posEmptyCart": "Cart is empty",
+  "posCheckout": "Checkout",
+  "posHoldTicket": "Hold ticket",
+  "posOpenTickets": "Open tickets",
+  "posCustomer": "Customer",
+  "posTable": "Table",
+  "posNotifications": "Notifications",
+  "posScannerReady": "Scanner ready — scan a code or type it and press Enter",
+  "posConnectScanner": "Connect / focus barcode scanner",
+  "posNotificationsComingSoon": "Notifications coming soon",
+  "orderNotificationsEmpty": "No new orders yet",
+  "orderNotificationsTableLabel": "Table",
+  "orderNotificationsOrderLabel": "Order",
+  "orderNotificationsItemsCount": "{count} item(s)",
+  "@orderNotificationsItemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "orderNotificationsSourceCustomer": "Customer",
+  "orderNotificationsSourceWaiter": "Waiter",
+  "orderNotificationsSourcePos": "POS",
+  "orderNotificationsClose": "Close",
+  "orderNotificationsAccept": "Accept",
+  "orderNotificationsReject": "Reject",
+  "orderNotificationsRejectConfirmTitle": "Reject this order?",
+  "orderNotificationsRejectConfirmBody": "The customer's order will be marked as rejected. This cannot be undone.",
+  "orderNotificationsAccepted": "Order accepted",
+  "orderNotificationsRejected": "Order rejected",
+  "orderNotificationsActionFailed": "Couldn't update this order. Please try again.",
+  "cartSubtotal": "Subtotal",
+  "cartDiscount": "Discount",
+  "cartTax": "Tax",
+  "cartTotal": "Total",
+  "cartQty": "Qty",
+  "cartPrice": "Price",
+  "cartRemove": "Remove",
+  "cartClear": "Clear",
+  "cartAddNote": "Add note",
+  "cartSelectCustomer": "Select customer",
+  "combinedBillCustomerScreenTitle": "Who is paying?",
+  "combinedBillCustomerScreenSubtitle": "These tables don't already share one customer — pick who this combined bill is charged to, or continue as walk-in.",
+  "cartSelectTable": "Select table",
+  "cartPayment": "Payment",
+  "cartCash": "Cash",
+  "cartCard": "Card",
+  "cartKhqr": "KHQR",
+  "cartAmountPaid": "Amount paid",
+  "cartChange": "Change",
+  "cartCompleteSale": "Complete sale",
+  "receiptTitle": "Receipt",
+  "receiptSaleReceipt": "Sale Receipt",
+  "receiptInvoiceNumber": "Invoice No.",
+  "receiptDate": "Date",
+  "receiptTime": "Time",
+  "receiptCashier": "Cashier",
+  "receiptCustomer": "Customer",
+  "receiptTable": "Table",
+  "receiptItem": "Item",
+  "receiptQty": "Qty",
+  "receiptPrice": "Price",
+  "receiptAmount": "Amount",
+  "receiptSubtotal": "Subtotal",
+  "receiptDiscount": "Discount",
+  "receiptDelivery": "Delivery",
+  "receiptOtherCharge": "Other Charge",
+  "receiptTax": "Tax",
+  "receiptTotal": "Total",
+  "receiptTotalUsd": "Total $",
+  "@receiptTotalUsd": {
+    "description": "Label for the USD equivalent of a KHR sale, printed directly under the Paid row on a receipt."
+  },
+  "receiptPaid": "Paid",
+  "receiptChange": "Change",
+  "receiptPaymentMethod": "Payment Method",
+  "receiptThankYou": "Thank you for your purchase!",
+  "receiptPrint": "Print",
+  "receiptReprint": "Reprint",
+  "receiptExchangeRate": "Exchange rate",
+  "receiptTicketNumber": "Ticket",
+  "receiptBillHeaderTitle": "*** PRE-PAYMENT BILL ***",
+  "receiptPaymentStatus": "Payment Status",
+  "receiptUnpaid": "UNPAID",
+  "receiptBillDisclaimer": "This is a bill for payment. It is NOT a payment receipt.",
+  "receiptBillCashierNotice": "Please present this bill at the cashier.",
+  "receiptDineIn": "Dine In",
+  "receiptTakeaway": "Takeaway",
+  "receiptOrderType": "Order Type",
+  "receiptOrderRound": "Order {roundNumber}",
+  "@receiptOrderRound": {
+    "placeholders": {
+      "roundNumber": {
+        "type": "Object"
+      }
+    }
+  },
+  "navReservations": "Reservations",
+  "reservationsTitle": "Reservations",
+  "reservationsEmpty": "No reservations found",
+  "reservationNew": "New Reservation",
+  "reservationCreate": "Create Reservation",
+  "reservationCustomerName": "Customer Name",
+  "reservationPhone": "Phone Number",
+  "reservationDate": "Date",
+  "reservationTime": "Time",
+  "reservationGuests": "Guests",
+  "reservationGuestsCount": "{count} guests",
+  "@reservationGuestsCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "reservationTable": "Table",
+  "reservationNotes": "Notes",
+  "reservationCreatedBy": "Created By",
+  "reservationCreatedAt": "Created At",
+  "reservationDetailTitle": "Reservation Details",
+  "reservationNotFound": "Reservation not found",
+  "reservationFormIncomplete": "Please fill in date, time, and table",
+  "reservationStatusPending": "Pending",
+  "reservationStatusConfirmed": "Confirmed",
+  "reservationStatusArrived": "Arrived",
+  "reservationStatusSeated": "Seated",
+  "reservationStatusCompleted": "Completed",
+  "reservationStatusCancelled": "Cancelled",
+  "reservationStatusNoShow": "No-show",
+  "reservationStatusExpired": "Expired",
+  "reservationMarkArrived": "Mark Arrived",
+  "reservationSeatCustomer": "Seat Customer",
+  "reservationComplete": "Complete",
+  "reservationCancel": "Cancel Reservation",
+  "reservationCancelConfirmTitle": "Cancel reservation?",
+  "reservationCancelConfirmMessage": "Are you sure you want to cancel the reservation for {table} at {time}?",
+  "@reservationCancelConfirmMessage": {
+    "placeholders": {
+      "table": {
+        "type": "Object"
+      },
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "reservationKeepReservation": "Keep Reservation",
+  "reservationMarkNoShow": "Mark No-show",
+  "reservationBadgeLabel": "Reserved {time}",
+  "@reservationBadgeLabel": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "reservationGracePeriodExpired": "Grace period has expired. The table may be released.",
+  "reservationArriveBefore": "Please arrive before {time} to keep this reservation.",
+  "@reservationArriveBefore": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "reservationFilterToday": "Today",
+  "reservationFilterUpcoming": "Upcoming",
+  "reservationFilterAll": "All",
+  "reservationSearchHint": "Search by name or phone",
+  "dialogConfirmTitle": "Confirm",
+  "dialogConfirmDeleteTitle": "Confirm Delete",
+  "dialogConfirmDeleteMessage": "Are you sure you want to delete this item? This action cannot be undone.",
+  "dialogUnsavedChangesTitle": "Unsaved changes",
+  "dialogUnsavedChangesMessage": "You have unsaved changes. Discard them?",
+  "formName": "Name",
+  "formNameEn": "Name (English)",
+  "formNameKm": "Name (Khmer)",
+  "formPrice": "Price",
+  "formCost": "Cost",
+  "formSku": "SKU",
+  "formBarcode": "Barcode",
+  "formCategory": "Category",
+  "formPhone": "Phone",
+  "formEmail": "Email",
+  "formAddress": "Address",
+  "formWebsite": "Website",
+  "formMenuUrl": "Menu URL",
+  "formMenuUrlHint": "e.g. https://menu.example.com — used to build each table's QR code",
+  "formPleaseEnterValue": "Please enter a value",
+  "formInvalidValue": "Invalid value",
+  "reportsTitle": "Reports",
+  "reportsSalesSummary": "Sales Summary",
+  "reportsSalesByItem": "Sales by Item",
+  "reportsSalesByCategory": "Sales by Category",
+  "reportsSalesByEmployee": "Sales by Employee",
+  "reportsSalesByPaymentType": "Sales by Payment Type",
+  "reportsDiscounts": "Discounts",
+  "reportsTaxes": "Taxes",
+  "reportsDateRange": "Date range",
+  "reportsExport": "Export",
+  "authLogin": "Login",
+  "authUsername": "Username",
+  "authPassword": "Password",
+  "authLoginFailed": "Login failed",
+  "authLogout": "Logout",
+  "loginScreenBadge": "Smart Restaurant POS",
+  "loginScreenHeadline": "Modern POS\nFor Fast Business",
+  "loginScreenDescription": "Manage restaurant orders, inventory, kitchen workflow,\ncustomer management, payments, and business reports\nfrom one complete POS platform.",
+  "loginScreenFeatureRestaurant": "Restaurant",
+  "loginScreenFeatureMultiBranch": "Multi Branch",
+  "loginScreenCopyright": "© 2026 KAKNNEA Technologies",
+  "loginScreenWelcomeBack": "Welcome Back",
+  "loginScreenSubtitle": "Login to access your dashboard and manage\nyour restaurant or retail business operations.",
+  "loginScreenEnterUsernameHint": "Enter username",
+  "loginScreenEmailRequired": "Please enter your email",
+  "loginScreenEnterPasswordHint": "Enter password",
+  "loginScreenPasswordRequired": "Please enter your password",
+  "loginScreenPasswordMinLength": "Min 6 characters",
+  "loginScreenRememberMe": "Remember me",
+  "loginScreenForgotPassword": "Forgot Password?",
+  "loginScreenNoAccount": "Don't have an account?",
+  "loginScreenRegisterLink": "Register",
+  "createEmployeeSelectExistingAccountError": "Select an existing user account to link",
+  "createEmployeeAccountFieldsRequiredError": "Email, password, and role are required to create a user account",
+  "createEmployeeUpdatedMessage": "Employee updated",
+  "createEmployeeCreatedMessage": "Employee created",
+  "createEmployeeSaveFailedPrefix": "Failed to save",
+  "createEmployeeHasUserAccountTitle": "Has User Account",
+  "createEmployeeHasUserAccountSubtitle": "Allow this employee to log into the POS with a role",
+  "createEmployeeLinkedAccountPrefix": "Linked to user account:",
+  "createEmployeeLinkedAccountManageHint": "Manage its role or password from User Accounts.",
+  "createEmployeeCreateNewOption": "Create New",
+  "createEmployeeLinkExistingOption": "Link Existing",
+  "createEmployeeLoginEmailLabel": "Login Email *",
+  "createEmployeeAccountPasswordLabel": "Password *",
+  "createEmployeeSelectRoleHint": "Select role",
+  "createEmployeeRoleLabel": "Role *",
+  "createEmployeeExistingUserAccountLabel": "Existing User Account *",
+  "createEmployeeSelectUserHint": "Select user",
+  "createEmployeeNoUnlinkedAccountsMessage": "No unlinked user accounts available. Create one instead.",
+  "createEmployeeEditTitle": "Edit Employee",
+  "createEmployeeNewTitle": "New Employee",
+  "createEmployeeFullNameLabel": "Full Name *",
+  "createEmployeeCodeLabel": "Employee Code",
+  "createEmployeeCodeHint": "Leave blank to auto-generate",
+  "createEmployeePositionLabel": "Position",
+  "createEmployeePositionHint": "Cashier, Chef, Manager...",
+  "createEmployeeDepartmentLabel": "Department",
+  "createEmployeeHireDateLabel": "Hire Date",
+  "createEmployeeNotSetLabel": "Not set",
+  "createEmployeeBaseSalaryLabel": "Base Salary *",
+  "createEmployeeInvalidAmountError": "Enter a valid amount",
+  "createEmployeeNegativeAmountError": "Cannot be negative",
+  "createEmployeePayTypeLabel": "Pay Type",
+  "createEmployeeStatusLabel": "Status",
+  "createEmployeeNotesLabel": "Notes",
+  "createEmployeeSavingLabel": "Saving...",
+  "createEmployeeSaveChangesLabel": "Save Changes",
+  "createEmployeeCreateButtonLabel": "Create Employee",
+  "createModifierMinOneOptionError": "A modifier must have at least one option.",
+  "createModifierDiscardChangesMessage": "Are you sure you want to leave this page and discard changes?",
+  "createModifierContinueEditingButton": "CONTINUE EDITING",
+  "createModifierDiscardChangesButton": "DISCARD CHANGES",
+  "createModifierEditTitle": "Edit Modifier",
+  "createModifierCreateTitle": "Create Modifier",
+  "createModifierAddOptionButton": "ADD OPTION",
+  "createModifierRequiredSubtitle": "Customer must select an option.",
+  "createModifierMultiSelectTitle": "Allow multiple selections",
+  "createModifierMultiSelectSubtitle": "Customer can select more than one option.",
+  "createModifierNameLabel": "Modifier name",
+  "createModifierNameRequiredError": "Modifier name cannot be blank",
+  "createModifierDeleteOptionTooltip": "Delete option",
+  "createModifierOptionNameLabel": "Option name",
+  "createModifierOptionNameRequiredError": "Option name is required",
+  "createModifierPriceRequiredError": "Price is required",
+  "createModifierInvalidPriceError": "Enter a valid price",
+  "createModifierNegativePriceError": "Price cannot be negative",
+  "createModifierDeleteTitle": "Delete modifier",
+  "createModifierDeleteConfirmPrefix": "Are you sure you want to delete",
+  "createModifierUpdatedMessage": "Modifier updated successfully.",
+  "createModifierCreatedMessage": "Modifier created successfully.",
+  "createModifierSaveFailedFallback": "Failed to save modifier.",
+  "createModifierDeletedMessage": "Modifier deleted successfully.",
+  "createModifierDeleteFailedFallback": "Failed to delete modifier.",
+  "createTableUpdatedMessage": "Table updated",
+  "createTableCreatedMessage": "Table created",
+  "createTableSaveFailedPrefix": "Failed to save",
+  "createTableEditTitle": "Edit Table",
+  "createTableNewTitle": "New Table",
+  "createTableNumberLabel": "Table Number *",
+  "createTableNumberHint": "A1, B2, T-01...",
+  "createTableNumberLockedHint": "Table number cannot be changed",
+  "createTableDisplayNameLabel": "Display Name",
+  "createTableDisplayNameHint": "Leave blank to use the table number",
+  "createTableCapacityLabel": "Capacity (seats) *",
+  "createTableInvalidNumberError": "Enter a valid number",
+  "createTableMinCapacityError": "Must be at least 1",
+  "createTableSectionLabel": "Section",
+  "createTableSectionHint": "Main Hall, Patio, VIP...",
+  "createTableStatusLabel": "Status",
+  "createTableActiveSubtitle": "Table is available for use in the POS",
+  "createTableNotesLabel": "Notes",
+  "createTableSavingLabel": "Saving...",
+  "createTableSaveChangesLabel": "Save Changes",
+  "createTableCreateButtonLabel": "Create Table",
+  "categoryManagementUpdateFailedPrefix": "Failed to update",
+  "categoryManagementEmptyTitle": "No categories yet",
+  "categoryManagementEmptyHint": "Tap + to add a category",
+  "categoryManagementAddButton": "Add Category",
+  "categoryManagementEditTitle": "Edit Category",
+  "categoryManagementNewTitle": "New Category",
+  "categoryManagementColorLabel": "Color",
+  "categoryManagementActiveSubtitle": "Show in POS category filter",
+  "categoryManagementPreviewNamePlaceholder": "Category Name",
+  "categoryManagementUpdatedSuffix": "updated",
+  "categoryManagementCreatedSuffix": "created",
+  "categoryManagementSaveFailedPrefix": "Failed to save",
+  "unitManagementUpdateFailedPrefix": "Failed to update",
+  "unitManagementSaveFailedPrefix": "Failed to save",
+  "unitManagementEmptyTitle": "No units yet",
+  "unitManagementEmptyHint": "Tap + to add a unit",
+  "unitManagementAddButton": "Add Unit",
+  "unitManagementEditTitle": "Edit Unit",
+  "unitManagementNewTitle": "New Unit",
+  "unitManagementUpdatedSuffix": "updated",
+  "unitManagementCreatedSuffix": "created",
+  "unitManagementCodeLabel": "Code",
+  "unitManagementSymbolLabel": "Symbol",
+  "unitManagementGroupLabel": "Unit group",
+  "unitManagementGroupHelper": "Units that convert to each other share the same group, e.g. \"weight\"",
+  "unitManagementBaseUnitGroupLabel": "Group",
+  "unitManagementBaseUnitLabel": "Base unit",
+  "unitManagementBaseUnitSubtitle": "The reference unit other units in this group convert against",
+  "unitManagementBaseUnitPickerLabel": "Convert to",
+  "unitManagementNoCandidatesHelper": "No other units in this group yet — add the base unit first",
+  "unitManagementConversionFactorLabel": "Conversion factor",
+  "unitManagementConversionFactorHelper": "How many {symbol} equal 1 of the base unit",
+  "@unitManagementConversionFactorHelper": {
+    "placeholders": {
+      "symbol": {
+        "type": "Object"
+      }
+    }
+  },
+  "unitManagementPickBaseUnitError": "Choose which unit this converts to",
+  "customerManagementDeleteTitle": "Delete customers",
+  "customerManagementDeleteConfirmPrefix": "Are you sure you want to delete",
+  "customerManagementDeleteConfirmSuffix": "selected customer(s)?",
+  "customerManagementDeletedSuffix": "customer(s) deleted successfully.",
+  "customerManagementDeleteFailedPrefix": "Failed to delete customers",
+  "customerManagementAddButton": "ADD CUSTOMER",
+  "customerManagementDeleteSelectedTooltip": "Delete selected customers",
+  "customerManagementSelectedSuffix": "selected",
+  "customerManagementSearchHint": "Search by name, phone or email...",
+  "customerManagementSortAll": "Sort: All",
+  "customerManagementSortPoints": "Sort: Points",
+  "customerManagementSortName": "Sort: Name",
+  "customerManagementSortCredit": "Sort: Credit",
+  "customerManagementShowingPrefix": "Showing",
+  "customerManagementOfLabel": "of",
+  "customerManagementNoResultsTitle": "No customers found",
+  "customerManagementNoContactInfo": "No contact info",
+  "customerManagementPagePrefix": "Page",
+  "customerManagementFirstPageTooltip": "First page",
+  "customerManagementPreviousPageTooltip": "Previous page",
+  "customerManagementNextPageTooltip": "Next page",
+  "customerManagementLastPageTooltip": "Last page",
+  "customerManagementEmptyDescription": "Keep track of customers and their credit balances.",
+  "customerManagementEditTitle": "Edit Customer",
+  "customerManagementNewTitle": "New Customer",
+  "customerManagementNameLabel": "Customer Name *",
+  "customerManagementCreditLimitLabel": "Credit Limit (៛)",
+  "customerManagementNotesLabel": "Notes",
+  "customerManagementSavingLabel": "Saving...",
+  "customerManagementUpdateButtonLabel": "Update Customer",
+  "customerManagementCreateButtonLabel": "Create Customer",
+  "customerManagementCreatedMessage": "Customer created",
+  "customerManagementUpdatedMessage": "Customer updated",
+  "customerManagementSaveFailedPrefix": "Failed to save",
+  "customerManagementDetailFallbackTitle": "Customer",
+  "customerManagementCreditAccountTitle": "Credit Account",
+  "customerManagementBalanceLabel": "Balance",
+  "customerManagementLoyaltyTitle": "Loyalty Points",
+  "customerManagementLoyaltyBalanceLabel": "Points Balance",
+  "customerManagementLoyaltyNoActivity": "No point activity yet",
+  "customerManagementLoyaltyRecentActivity": "Recent Activity",
+  "customerManagementLoyaltyViewHistory": "View history",
+  "customerManagementLoyaltyHistoryTitle": "Points History",
+  "customerManagementLoyaltyRewardsSection": "Rewards",
+  "customerManagementLoyaltyHistorySection": "History",
+  "customerManagementLoyaltyBalanceAfter": "Balance {points}",
+  "@customerManagementLoyaltyBalanceAfter": {
+    "placeholders": {
+      "points": {
+        "type": "Object"
+      }
+    }
+  },
+  "customerManagementLoyaltyRewardProgressTotal": "/{cost} Points",
+  "@customerManagementLoyaltyRewardProgressTotal": {
+    "placeholders": {
+      "cost": {
+        "type": "Object"
+      }
+    }
+  },
+  "customerManagementLoyaltyRewardPointsMore": "{remaining} points more to reach {reward}",
+  "@customerManagementLoyaltyRewardPointsMore": {
+    "placeholders": {
+      "remaining": {
+        "type": "Object"
+      },
+      "reward": {
+        "type": "Object"
+      }
+    }
+  },
+  "customerManagementLoyaltyRewardReady": "Enough points to redeem {reward}",
+  "@customerManagementLoyaltyRewardReady": {
+    "placeholders": {
+      "reward": {
+        "type": "Object"
+      }
+    }
+  },
+  "customerManagementLoyaltyRewardDiscountOff": "{value} off",
+  "@customerManagementLoyaltyRewardDiscountOff": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "customerManagementLoyaltyTxEarned": "Earned",
+  "customerManagementLoyaltyTxRedeemed": "Redeemed",
+  "customerManagementLoyaltyTxAdjusted": "Manual adjustment",
+  "customerManagementLoyaltyTxEarnReverse": "Refund reversal",
+  "customerManagementLoyaltyTxRedeemReverse": "Reward restored",
+  "customerManagementLimitPrefix": "Limit:",
+  "customerManagementUsedSuffix": "used",
+  "customerManagementNoPurchaseHistory": "No purchase history",
+  "customerManagementPurchaseHistoryTitle": "Purchase History",
+  "customerManagementSalePrefix": "Sale #",
+  "debugSettingsUpdatedMessage": "Settings updated",
+  "debugSettingsUnavailableMessage": "Unavailable in release mode",
+  "debugSettingsTitle": "Debug Settings",
+  "debugSettingsUseApiCartLabel": "Use API cart service",
+  "debugSettingsHeldTicketSyncLabel": "Enable held-ticket sync",
+  "createPurchaseOrderSelectSupplier": "Select a supplier",
+  "inventoryLinesAddAtLeastOne": "Add at least one line",
+  "createPurchaseOrderCreated": "Purchase order created",
+  "inventoryFailedToSave": "Failed to save: {error}",
+  "@inventoryFailedToSave": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "createPurchaseOrderTitle": "New Purchase Order",
+  "createPurchaseOrderSupplierLabel": "Supplier *",
+  "createPurchaseOrderDeliverToStore": "Deliver to Store",
+  "inventoryNotSet": "Not set",
+  "createPurchaseOrderOrderDeadline": "Order Deadline",
+  "createPurchaseOrderExpectedArrival": "Expected Arrival",
+  "createPurchaseOrderTaxRate": "Tax Rate (%)",
+  "inventoryNotesLabel": "Notes",
+  "inventoryLinesLabel": "Lines",
+  "inventoryAddLine": "Add Line",
+  "inventoryProductLabel": "Product",
+  "createPurchaseOrderUnitCost": "Unit Cost",
+  "createRecipeEnterName": "Enter a recipe name",
+  "createRecipeSelectOutputProduct": "Select an output product",
+  "createRecipeEnterValidQuantity": "Enter a valid output quantity",
+  "createRecipeAddAtLeastOneComponent": "Add at least one component",
+  "createRecipeUpdated": "Recipe updated",
+  "createRecipeCreated": "Recipe created",
+  "createRecipeEditTitle": "Edit Recipe",
+  "createRecipeNewTitle": "New Recipe",
+  "createRecipeNameLabel": "Recipe Name *",
+  "createRecipeOutputProductLabel": "Output Product",
+  "createRecipeProductNumber": "Product #{id}",
+  "@createRecipeProductNumber": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "createRecipeOutputProductRequiredLabel": "Output Product *",
+  "createRecipeOutputQtyLabel": "Output Quantity *",
+  "createRecipeComponentsLabel": "Components",
+  "createRecipeAddComponent": "Add Component",
+  "createRecipeComponentLabel": "Component",
+  "createSupplierUpdated": "Supplier updated",
+  "createSupplierCreated": "Supplier created",
+  "createSupplierEditTitle": "Edit Supplier",
+  "createSupplierNewTitle": "New Supplier",
+  "createSupplierNameLabel": "Supplier Name *",
+  "createSupplierContactPerson": "Contact Person",
+  "createSupplierPaymentTerms": "Payment Terms",
+  "createSupplierPaymentTermsHint": "Net 30, COD...",
+  "createSupplierLeadTime": "Lead Time (days)",
+  "createSupplierTaxId": "Tax ID",
+  "createSupplierDefaultCurrency": "Default Currency",
+  "createSupplierActiveSubtitle": "Available when creating purchase orders",
+  "createSupplierSaving": "Saving...",
+  "createSupplierSaveChanges": "Save Changes",
+  "createSupplierCreateButton": "Create Supplier",
+  "createTransferOrderSelectBothStores": "Select both stores",
+  "createTransferOrderStoresMustDiffer": "From and To store must be different",
+  "createTransferOrderCreated": "Transfer created",
+  "createTransferOrderTitle": "New Transfer",
+  "createTransferOrderFromStore": "From Store *",
+  "createTransferOrderToStore": "To Store *",
+  "inventoryCountsFailedToStart": "Failed to start count: {error}",
+  "@inventoryCountsFailedToStart": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "inventoryCountsEnterValidQuantity": "Enter a valid quantity",
+  "inventoryCountsExpectedPrefix": "Expected",
+  "inventoryCountsCountedQtyLabel": "Counted quantity *",
+  "inventoryCountsPostDialogTitle": "Post count",
+  "inventoryCountsPostDialogMessage": "This applies every counted variance to stock on hand and cannot be undone. Continue?",
+  "inventoryCountsPostAction": "Post",
+  "inventoryCountsPostedSuccess": "Count posted successfully",
+  "inventoryCountsFailedToPost": "Failed to post count: {error}",
+  "@inventoryCountsFailedToPost": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "inventoryCountsTitle": "Inventory Counts",
+  "inventoryCountsForDate": "Count for {date}",
+  "@inventoryCountsForDate": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "inventoryCountsStartCount": "Start Count",
+  "inventoryCountsPostCountButton": "Post Count",
+  "inventoryCountsEmptyTitle": "No count started for today",
+  "inventoryCountsEmptySubtitle": "Tap Start Count to snapshot expected quantities",
+  "inventoryCountsProductsCount": "{count} products",
+  "@inventoryCountsProductsCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "inventoryCountsEnterCountTooltip": "Enter count",
+  "inventoryHistoryTitle": "Inventory History",
+  "inventoryHistoryFilterByProduct": "Filter by product",
+  "inventoryHistoryAllProducts": "All products",
+  "inventoryHistoryMovementsLabel": "Movements",
+  "inventoryHistoryShowingCount": "Showing {shown} of {total}",
+  "@inventoryHistoryShowingCount": {
+    "placeholders": {
+      "shown": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "inventoryHistoryNoMovements": "No movements found",
+  "inventoryHistoryPaginationRange": "{first}–{last} of {total}",
+  "@inventoryHistoryPaginationRange": {
+    "placeholders": {
+      "first": {
+        "type": "Object"
+      },
+      "last": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "inventoryHistoryFirstPage": "First page",
+  "inventoryHistoryPrevPage": "Previous page",
+  "inventoryHistoryPageOf": "Page {page} of {total}",
+  "@inventoryHistoryPageOf": {
+    "placeholders": {
+      "page": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "inventoryHistoryNextPage": "Next page",
+  "inventoryHistoryLastPage": "Last page",
+  "inventoryActionFailed": "Failed: {error}",
+  "@inventoryActionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "inventoryCancelOrderButton": "CANCEL ORDER",
+  "inventoryFirstPageTooltip": "First page",
+  "inventoryHubLowStockLabel": "Low Stock",
+  "inventoryHubOutOfStockLabel": "Out",
+  "inventoryHubTitle": "Stock Lookup",
+  "inventoryHubTotalLabel": "Total",
+  "inventoryKeepButton": "KEEP",
+  "inventoryLastPageTooltip": "Last page",
+  "inventoryLineCount": "{count} line(s)",
+  "@inventoryLineCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "inventoryNextPageTooltip": "Next page",
+  "inventoryNoProductsFound": "No products found",
+  "inventoryOrderCount": "{count} order(s)",
+  "@inventoryOrderCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "inventoryPaginationPage": "Page {page} of {total}",
+  "@inventoryPaginationPage": {
+    "placeholders": {
+      "page": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "inventoryPaginationRange": "{start}–{end} of {total}",
+  "@inventoryPaginationRange": {
+    "placeholders": {
+      "start": {
+        "type": "Object"
+      },
+      "end": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "inventoryPreviousPageTooltip": "Previous page",
+  "inventoryShowingCount": "Showing {shown} of {total}",
+  "@inventoryShowingCount": {
+    "placeholders": {
+      "shown": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "inventoryValuationAsOf": "As of {date}",
+  "@inventoryValuationAsOf": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "inventoryValuationColProduct": "Product",
+  "inventoryValuationColStock": "Stock",
+  "inventoryValuationColValue": "Value",
+  "inventoryValuationProductsLabel": "Products",
+  "inventoryValuationStockByProduct": "Stock Value by Product",
+  "inventoryValuationTitle": "Inventory Valuation",
+  "inventoryValuationTotalValue": "Total Inventory Value",
+  "productionsActionComplete": "Complete",
+  "productionsActionStart": "Start",
+  "productionsAllComponentsAvailable": "All components available",
+  "productionsCancelOrderConfirm": "Cancel {name}?",
+  "@productionsCancelOrderConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "productionsCancelOrderTitle": "Cancel production order",
+  "productionsCheckAvailabilityButton": "Check Component Availability",
+  "productionsCheckAvailabilityFailed": "Failed to check availability: {error}",
+  "@productionsCheckAvailabilityFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "productionsCompleteButton": "COMPLETE",
+  "productionsCompleteOrderTitle": "Complete Production Order",
+  "productionsComponentCount": "{count} component(s)",
+  "@productionsComponentCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "productionsComponentNeedHave": "need {required}, have {onHand}",
+  "@productionsComponentNeedHave": {
+    "placeholders": {
+      "required": {
+        "type": "Object"
+      },
+      "onHand": {
+        "type": "Object"
+      }
+    }
+  },
+  "productionsCreateButton": "CREATE",
+  "productionsDeactivateButton": "DEACTIVATE",
+  "productionsDeactivateRecipeConfirm": "Deactivate \"{name}\"? It will no longer be usable for new production orders.",
+  "@productionsDeactivateRecipeConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "productionsDeactivateRecipeTitle": "Deactivate recipe",
+  "productionsDeactivateTooltip": "Deactivate",
+  "productionsInsufficientStock": "Insufficient stock",
+  "productionsInvalidProducedQtyError": "Enter a valid produced quantity",
+  "productionsMakesLabel": "Makes",
+  "productionsNewOrderButton": "NEW ORDER",
+  "productionsNewOrderTitle": "New Production Order",
+  "productionsNewRecipeButton": "NEW RECIPE",
+  "productionsNoOrdersFound": "No production orders found",
+  "productionsNoRecipesFound": "No recipes found",
+  "productionsNotesLabel": "Notes",
+  "productionsOrderFallback": "Order #{id}",
+  "@productionsOrderFallback": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "productionsOrdersTab": "Orders",
+  "productionsPickRecipeQtyError": "Pick a recipe and enter a valid quantity",
+  "productionsPlannedLabel": "Planned",
+  "productionsPlannedQuantityLabel": "Planned Quantity *",
+  "productionsProducedLabel": "Produced",
+  "productionsProducedQuantityLabel": "Produced Quantity *",
+  "productionsProductFallback": "Product #{id}",
+  "@productionsProductFallback": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "productionsRecipeCount": "{count} recipe(s)",
+  "@productionsRecipeCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "productionsRecipeFallback": "Recipe #{id}",
+  "@productionsRecipeFallback": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "productionsRecipeLabel": "Recipe *",
+  "productionsRecipesTab": "Recipes",
+  "productionsTitle": "Productions",
+  "productionsWasteQuantityLabel": "Waste Quantity",
+  "purchaseOrdersActionApprove": "Approve",
+  "purchaseOrdersActionReceive": "Receive Goods",
+  "receiveGoodsTitle": "Receive Goods — {po}",
+  "@receiveGoodsTitle": {
+    "placeholders": {
+      "po": {
+        "type": "String"
+      }
+    }
+  },
+  "receiveGoodsColItem": "Item",
+  "receiveGoodsColOrdered": "Ordered",
+  "receiveGoodsColReceived": "Received",
+  "receiveGoodsColRemaining": "Remaining",
+  "receiveGoodsColReceiveNow": "Receive now",
+  "receiveGoodsNotesLabel": "Notes (optional)",
+  "receiveGoodsFillRemaining": "Fill all remaining",
+  "receiveGoodsConfirm": "Receive",
+  "receiveGoodsNothingToReceive": "Enter a quantity for at least one item.",
+  "receiveGoodsTooMany": "You cannot receive more than is still open on an item.",
+  "receiveGoodsDone": "Goods received ({ref})",
+  "@receiveGoodsDone": {
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      }
+    }
+  },
+  "purchaseOrdersActionDoneSnackbar": "{action} done",
+  "@purchaseOrdersActionDoneSnackbar": {
+    "placeholders": {
+      "action": {
+        "type": "Object"
+      }
+    }
+  },
+  "purchaseOrdersActionSendToSupplier": "Send to Supplier",
+  "purchaseOrdersCancelConfirm": "Cancel {name}?",
+  "@purchaseOrdersCancelConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "purchaseOrdersCancelTitle": "Cancel purchase order",
+  "purchaseOrdersEmptySubtitle": "Order stock from your suppliers.",
+  "purchaseOrdersNewButton": "NEW PURCHASE ORDER",
+  "purchaseOrdersNoOrdersFound": "No purchase orders found",
+  "purchaseOrdersPoFallback": "PO #{id}",
+  "@purchaseOrdersPoFallback": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "purchaseOrdersSupplierFallback": "Supplier #{id}",
+  "@purchaseOrdersSupplierFallback": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "purchaseOrdersTitle": "Purchase Orders",
+  "stockAdjustmentReasonDamaged": "Damaged",
+  "stockAdjustmentReasonFound": "Found",
+  "stockAdjustmentReasonLost": "Lost",
+  "stockAdjustmentReasonManualCount": "Manual Count",
+  "stockAdjustmentReasonOther": "Other",
+  "stockAdjustmentReasonReceived": "Received",
+  "stockAdjustmentReasonReturned": "Returned",
+  "stockAdjustmentsEmptySubtitle": "Record manual stock corrections — damaged, lost, found, or recounted items.",
+  "stockAdjustmentsMovementsHeader": "Movements",
+  "stockAdjustmentsNewButton": "NEW ADJUSTMENT",
+  "stockAdjustmentsNewTitle": "New Stock Adjustment",
+  "stockAdjustmentsNoMatchingMovements": "No matching movements found",
+  "stockAdjustmentsNoMovements": "No movements found",
+  "stockAdjustmentsPickProductError": "Pick a product and enter a non-zero quantity",
+  "stockAdjustmentsProductLabel": "Product *",
+  "stockAdjustmentsQuantityChangeLabel": "Quantity change *",
+  "stockAdjustmentsQuantityHint": "e.g. 10 or -5",
+  "stockAdjustmentsReasonLabel": "Reason",
+  "stockAdjustmentsSearchHint": "Search by product or reason...",
+  "stockAdjustmentsTitle": "Stock Adjustments",
+  "suppliersAddButton": "ADD SUPPLIER",
+  "suppliersDeleteConfirm": "Are you sure you want to delete {count} selected supplier(s)?",
+  "@suppliersDeleteConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "suppliersDeleteFailed": "Failed to delete suppliers: {error}",
+  "@suppliersDeleteFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "suppliersDeleteSelectedTooltip": "Delete selected suppliers",
+  "suppliersDeleteSuccess": "{count} supplier(s) deleted successfully.",
+  "@suppliersDeleteSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "suppliersDeleteTitle": "Delete suppliers",
+  "suppliersEmptySubtitle": "Keep track of who you buy stock from.",
+  "suppliersNoContactSet": "No contact set",
+  "suppliersNoMatchingSuppliersFound": "No matching suppliers found",
+  "suppliersNoSuppliersFound": "No suppliers found",
+  "suppliersOwedAmount": "Owed {amount}",
+  "@suppliersOwedAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "suppliersSearchHint": "Search suppliers...",
+  "suppliersSelectedCount": "{count} selected",
+  "@suppliersSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "suppliersTitle": "Suppliers",
+  "transferOrdersCancelConfirm": "Cancel transfer {name}?",
+  "@transferOrdersCancelConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "transferOrdersCancelTitle": "Cancel transfer",
+  "transferOrdersCancelTransferButton": "CANCEL TRANSFER",
+  "transferOrdersCompletedSnackbar": "Transfer completed",
+  "transferOrdersCount": "{count} transfer(s)",
+  "@transferOrdersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "transferOrdersEmptySubtitle": "Move stock between store locations.",
+  "transferOrdersFailedToCancel": "Failed to cancel: {error}",
+  "@transferOrdersFailedToCancel": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "transferOrdersFailedToComplete": "Failed to complete: {error}",
+  "@transferOrdersFailedToComplete": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "transferOrdersMarkComplete": "Mark Complete",
+  "transferOrdersNewButton": "NEW TRANSFER",
+  "transferOrdersNoTransfersFound": "No transfers found",
+  "transferOrdersTitle": "Transfer Orders",
+  "transferOrdersTransferFallback": "Transfer #{id}",
+  "@transferOrdersTransferFallback": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "paymentScreenMethodAba": "ABA Pay",
+  "paymentScreenMethodBankTransfer": "Bank Transfer",
+  "paymentScreenMethodWing": "Wing",
+  "paymentScreenMethodAcleda": "ACLEDA",
+  "paymentScreenMethodCheck": "Check",
+  "paymentScreenMethodOther": "Other",
+  "paymentScreenSplitAmountTitle": "Split {number} Amount",
+  "@paymentScreenSplitAmountTitle": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "paymentScreenSplitPayment": "Split Payment",
+  "paymentScreenPaymentComplete": "Payment Complete",
+  "paymentScreenPaymentFailed": "Payment Failed",
+  "paymentScreenCartCount": "Cart ({count})",
+  "@paymentScreenCartCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "paymentScreenBaseModifierLine": "Base: {base} + Modifier: {modifier}",
+  "@paymentScreenBaseModifierLine": {
+    "placeholders": {
+      "base": {
+        "type": "Object"
+      },
+      "modifier": {
+        "type": "Object"
+      }
+    }
+  },
+  "paymentScreenTotalDue": "Total Due",
+  "paymentScreenCashReceived": "Cash Received",
+  "paymentScreenExact": "Exact",
+  "paymentScreenShort": "Short",
+  "paymentScreenChargeCash": "Charge Cash",
+  "paymentScreenPayFullAmount": "Pay Full Amount",
+  "paymentScreenPayLater": "Pay Later / Credit",
+  "paymentScreenCreditRequiresCustomer": "Select a customer first to sell on credit",
+  "paymentScreenCreditDialogTitle": "Credit Sale",
+  "paymentScreenCreditDueDateLabel": "Due Date",
+  "paymentScreenCreditExpiresLabel": "Expiration Date (optional)",
+  "paymentScreenCreditNotesLabel": "Notes (optional)",
+  "paymentScreenCreditConfirm": "Create Credit Sale",
+  "paymentScreenCreditDueDateInvalid": "Due date cannot be before today",
+  "paymentScreenCreditExpiresInvalid": "Expiration date cannot be before the due date",
+  "paymentScreenCreditSaleCreated": "Credit Sale Created",
+  "paymentScreenCreditStatusLabel": "Status",
+  "paymentScreenCreditDueLabel": "Due",
+  "paymentScreenCreditSaleFailed": "Credit sale failed: {error}",
+  "@paymentScreenCreditSaleFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "creditRepaymentDialogTitle": "Record Payment",
+  "creditPaymentReceiptTitle": "CREDIT PAYMENT",
+  "creditPaymentReceiptCreditSaleLabel": "Credit Sale",
+  "creditPaymentReceiptPreviousBalanceLabel": "Previous Balance",
+  "creditPaymentReceiptPaymentLabel": "Payment",
+  "creditRepaymentRemainingLabel": "Remaining Balance",
+  "creditRepaymentAmountLabel": "Payment Amount",
+  "creditRepaymentPayFullButton": "Pay Full Balance",
+  "creditRepaymentMethodLabel": "Payment Method",
+  "creditRepaymentNotesLabel": "Notes (optional)",
+  "creditRepaymentConfirmButton": "Pay {amount}",
+  "@creditRepaymentConfirmButton": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "creditRepaymentAmountInvalid": "Enter a valid amount",
+  "creditRepaymentExceedsBalance": "Amount exceeds remaining balance",
+  "creditRepaymentSuccess": "Payment recorded",
+  "creditRepaymentFailed": "Payment failed: {error}",
+  "@creditRepaymentFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "customerManagementCreditSalesTitle": "Credit Sales",
+  "customerManagementTotalCreditLabel": "Total Credit",
+  "customerManagementTotalPaidLabel": "Total Paid",
+  "customerManagementOutstandingLabel": "Outstanding",
+  "customerManagementRecordPaymentButton": "Record Payment",
+  "customerManagementPaymentHistoryTitle": "Payment History",
+  "customerManagementNoCreditSales": "No credit sales",
+  "customerManagementNoPaymentHistory": "No payments recorded yet",
+  "receiptsScreenRecordPaymentAction": "Record Payment",
+  "creditStatusOpen": "Open",
+  "creditStatusPartiallyPaid": "Partially Paid",
+  "creditStatusPaid": "Paid",
+  "creditStatusOverdue": "Overdue",
+  "creditStatusExpired": "Expired",
+  "creditStatusCancelled": "Cancelled",
+  "paymentScreenTotalLabel": "Total: {amount}",
+  "@paymentScreenTotalLabel": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "paymentScreenRemainingLabel": "Remaining: {amount}",
+  "@paymentScreenRemainingLabel": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "paymentScreenAllPaid": "All paid",
+  "paymentScreenRemaining": "Remaining",
+  "paymentScreenOfAmount": "of {amount}",
+  "@paymentScreenOfAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "paymentScreenCharge": "Charge",
+  "paymentScreenSubmitting": "Submitting…",
+  "paymentScreenInvoiceNumber": "Invoice #{number}",
+  "@paymentScreenInvoiceNumber": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "paymentScreenWaitingNumber": "Waiting Number  #{number}",
+  "@paymentScreenWaitingNumber": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "paymentScreenReceiptHeader": "KAKNNEA POS",
+  "paymentScreenPayments": "Payments",
+  "paymentScreenPrintReceipt": "Print Receipt",
+  "paymentScreenEmailReceipt": "Email Receipt",
+  "paymentScreenNewSale": "New Sale",
+  "paymentScreenPrinting": "Printing…",
+  "paymentScreenAutoPrintFailed": "Auto-print failed. Check the printer, then tap Print Receipt to try again.",
+  "paymentScreenTryAgain": "Try Again",
+  "paymentScreenTotalChanged": "The total changed to {total} — please review it and charge again.",
+  "@paymentScreenTotalChanged": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentScreenWaitingTicketSaveFailed": "Payment succeeded, but waiting ticket was not saved: {error}",
+  "@paymentScreenWaitingTicketSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "paymentScreenHeldTicketReleaseFailed": "Payment succeeded, but held ticket #{ticketId} could not be closed automatically — please delete it manually from Held Tickets.",
+  "@paymentScreenHeldTicketReleaseFailed": {
+    "placeholders": {
+      "ticketId": {
+        "type": "Object"
+      }
+    }
+  },
+  "paymentScreenSaleFailed": "Sale failed: {error}",
+  "@paymentScreenSaleFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "itemManagementDeleteItemsTitle": "Delete items",
+  "itemManagementDeleteItemsMessage": "Are you sure you want to delete {count} selected item(s)?",
+  "@itemManagementDeleteItemsMessage": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "itemManagementItemsDeletedSuccess": "{count} item(s) deleted successfully.",
+  "@itemManagementItemsDeletedSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "itemManagementFailedToDeleteItems": "Failed to delete items: {error}",
+  "@itemManagementFailedToDeleteItems": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "itemManagementAddItem": "Add Item",
+  "itemManagementDeleteSelectedItemsTooltip": "Delete selected items",
+  "itemManagementSelectedCount": "{count} selected",
+  "@itemManagementSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "itemManagementSearchHint": "Search items by name or SKU...",
+  "itemManagementSortByLabel": "Sort by",
+  "itemManagementSortPrice": "Price",
+  "itemManagementSortStock": "Stock",
+  "itemManagementSortName": "Name",
+  "itemManagementStatusFilterAll": "All statuses",
+  "itemManagementShowingCount": "Showing {shown} of {total}",
+  "@itemManagementShowingCount": {
+    "placeholders": {
+      "shown": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "itemManagementNoItemsFound": "No items found",
+  "itemManagementNoCategorySet": "No category set",
+  "itemManagementFirstPage": "First page",
+  "itemManagementPreviousPage": "Previous page",
+  "itemManagementPageOfPages": "Page {current} of {total}",
+  "@itemManagementPageOfPages": {
+    "placeholders": {
+      "current": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "itemManagementNextPage": "Next page",
+  "itemManagementLastPage": "Last page",
+  "itemManagementRangeOfTotal": "{first}–{last} of {total}",
+  "@itemManagementRangeOfTotal": {
+    "placeholders": {
+      "first": {
+        "type": "Object"
+      },
+      "last": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "itemManagementEmptyStateDescription": "Create and manage the items sold at the POS.",
+  "itemManagementProductImageTitle": "Product Image",
+  "itemManagementImageUrlLabel": "Image URL",
+  "itemManagementUseUrl": "Use URL",
+  "itemManagementOrUploadFromDevice": "Or upload from device",
+  "itemManagementUploadImage": "Upload Image",
+  "itemManagementImageUploadFailed": "Image upload failed",
+  "itemManagementGenerateFailed": "Couldn't generate a value",
+  "itemManagementGenerateSkuTooltip": "Generate SKU",
+  "itemManagementGenerateBarcodeTooltip": "Generate barcode",
+  "itemManagementSkuRequired": "SKU is required",
+  "itemManagementBarcodeRequired": "Barcode is required",
+  "itemManagementKhmerNameRequired": "Khmer name is required",
+  "itemManagementPleaseSelectCategory": "Please select a category",
+  "itemManagementItemUpdated": "\"{name}\" updated",
+  "@itemManagementItemUpdated": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "itemManagementItemCreated": "\"{name}\" created",
+  "@itemManagementItemCreated": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "itemManagementFailedToSave": "Failed to save: {error}",
+  "@itemManagementFailedToSave": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "itemManagementModifiersNotUpdated": "Item saved, but modifiers were not updated: {error}",
+  "@itemManagementModifiersNotUpdated": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "itemManagementEditItemTitle": "Edit Item",
+  "itemManagementNewItemTitle": "New Item",
+  "itemManagementSectionBasicInfo": "Basic Info",
+  "itemManagementSelectCategoryHint": "Select a category",
+  "itemManagementSectionDescriptionOptional": "Description (optional)",
+  "itemManagementDescriptionHint": "Additional details visible in POS ticket",
+  "itemManagementSectionPricing": "Pricing",
+  "itemManagementSellPriceLabel": "Sell Price *",
+  "itemManagementInvalidNumber": "Invalid number",
+  "itemManagementSectionInventory": "Inventory",
+  "itemManagementTrackInventoryTitle": "Track inventory",
+  "itemManagementManageStockQuantitySubtitle": "Manage stock quantity",
+  "itemManagementPurchasableTitle": "Allow purchasing from supplier",
+  "itemManagementPurchasableSubtitle": "Can be added to a Purchase Order",
+  "itemManagementInitialStockLabel": "Initial Stock",
+  "itemManagementLowStockAlertLabel": "Low Stock Alert",
+  "itemManagementSectionStatus": "Status",
+  "itemManagementProductAvailableSubtitle": "Product is available for sale",
+  "itemManagementSellableTitle": "Sellable",
+  "itemManagementCanBeSoldInPosSubtitle": "Can be sold in POS",
+  "itemManagementSectionModifiers": "Modifiers",
+  "itemManagementNoModifiersYet": "No modifiers yet. Create one from Modifiers management first.",
+  "itemManagementNoOptions": "No options",
+  "itemManagementSectionImage": "Image",
+  "itemManagementSavingEllipsis": "Saving...",
+  "itemManagementUpdateItem": "Update Item",
+  "itemManagementCreateItem": "Create Item",
+  "employeeManagementTitle": "Employee List",
+  "employeeManagementDeleteDialogTitle": "Delete employees",
+  "employeeManagementDeleteDialogMessage": "Are you sure you want to delete {count} selected employee(s)?",
+  "@employeeManagementDeleteDialogMessage": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "employeeManagementDeleteSuccess": "{count} employee(s) deleted successfully.",
+  "@employeeManagementDeleteSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "employeeManagementDeleteFailed": "Failed to delete employees: {error}",
+  "@employeeManagementDeleteFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "employeeManagementAddEmployee": "ADD EMPLOYEE",
+  "employeeManagementDeleteSelectedTooltip": "Delete selected employees",
+  "employeeManagementSelectedCount": "{count} selected",
+  "@employeeManagementSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "employeeManagementSearchHint": "Search employees...",
+  "employeeManagementStatusFilterAll": "All statuses",
+  "employeeManagementSortByLabel": "Sort by",
+  "employeeManagementSortSalary": "Salary",
+  "employeeManagementEmployeesHeader": "Employees",
+  "employeeManagementShowingCount": "Showing {shown} of {total}",
+  "@employeeManagementShowingCount": {
+    "placeholders": {
+      "shown": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "employeeManagementNoEmployeesFound": "No employees found",
+  "employeeManagementNoPositionSet": "No position set",
+  "employeeManagementRangeOfTotal": "{first}–{last} of {total}",
+  "@employeeManagementRangeOfTotal": {
+    "placeholders": {
+      "first": {
+        "type": "Object"
+      },
+      "last": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "employeeManagementFirstPage": "First page",
+  "employeeManagementPreviousPage": "Previous page",
+  "employeeManagementPageOf": "Page {current} of {total}",
+  "@employeeManagementPageOf": {
+    "placeholders": {
+      "current": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "employeeManagementNextPage": "Next page",
+  "employeeManagementLastPage": "Last page",
+  "employeeManagementEmptyTitle": "Employee",
+  "employeeManagementEmptyDescription": "Create sets of options that can be applied to employees.",
+  "modifierManagementTitle": "Modifiers",
+  "modifierManagementDeleteDialogTitle": "Delete modifiers",
+  "modifierManagementDeleteDialogMessage": "Are you sure you want to delete {count} selected modifier(s)?",
+  "@modifierManagementDeleteDialogMessage": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "modifierManagementDeleteSuccess": "{count} modifier(s) deleted successfully.",
+  "@modifierManagementDeleteSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "modifierManagementDeleteFailedDefault": "Failed to delete modifiers.",
+  "modifierManagementEmptyTitle": "Item modifiers",
+  "modifierManagementEmptyDescription": "Create sets of options that can be applied to items.",
+  "modifierManagementAddModifier": "ADD MODIFIER",
+  "modifierManagementDeleteSelectedTooltip": "Delete selected modifiers",
+  "modifierManagementSelectedCount": "{count} selected",
+  "@modifierManagementSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "modifierManagementSearchHint": "Search modifiers...",
+  "modifierManagementFilterRequiredAll": "Required: All",
+  "modifierManagementFilterMultiAll": "Multiple: All",
+  "modifierManagementFilterMulti": "Allow multiple",
+  "modifierManagementFilterSingle": "Single choice",
+  "modifierManagementSectionHeader": "Modifier",
+  "modifierManagementShowingCount": "Showing {shown} of {total}",
+  "@modifierManagementShowingCount": {
+    "placeholders": {
+      "shown": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "modifierManagementNoModifiersFound": "No modifiers found",
+  "modifierManagementNoOptions": "No options",
+  "modifierManagementApplyToProductsTooltip": "Apply to products",
+  "modifierManagementProductsUpdated": "Updated products for \"{name}\".",
+  "@modifierManagementProductsUpdated": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "modifierManagementRangeOfTotal": "{first}–{last} of {total}",
+  "@modifierManagementRangeOfTotal": {
+    "placeholders": {
+      "first": {
+        "type": "Object"
+      },
+      "last": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "modifierManagementFirstPage": "First page",
+  "modifierManagementPreviousPage": "Previous page",
+  "modifierManagementPageOf": "Page {current} of {total}",
+  "@modifierManagementPageOf": {
+    "placeholders": {
+      "current": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "modifierManagementNextPage": "Next page",
+  "modifierManagementLastPage": "Last page",
+  "modifierProductAssignmentSearchFailed": "Search failed: {error}",
+  "@modifierProductAssignmentSearchFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "modifierProductAssignmentTitle": "Apply \"{groupName}\" to products",
+  "@modifierProductAssignmentTitle": {
+    "placeholders": {
+      "groupName": {
+        "type": "Object"
+      }
+    }
+  },
+  "modifierProductAssignmentDescription": "Customers will be able to choose from this modifier whenever a checked product is added to the cart.",
+  "modifierProductAssignmentSelectedCount": "{count} product(s) selected",
+  "@modifierProductAssignmentSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "modifierProductAssignmentNoProducts": "No products found",
+  "openTicketPageEmptyTitle": "No held tickets",
+  "openTicketPageEmptySubtitle": "Tap \"Hold\" on the POS screen to save a sale here",
+  "openTicketPageTicketNumber": "Ticket #{number}",
+  "@openTicketPageTicketNumber": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "openTicketPageItemCount": "{count} items",
+  "@openTicketPageItemCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "openTicketPageJustNow": "Just now",
+  "openTicketPageMinutesAgo": "{minutes}m ago",
+  "@openTicketPageMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "Object"
+      }
+    }
+  },
+  "openTicketPageHoursAgo": "{hours}h ago",
+  "@openTicketPageHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "Object"
+      }
+    }
+  },
+  "openTicketPageDaysAgo": "{days}d ago",
+  "@openTicketPageDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "Object"
+      }
+    }
+  },
+  "openTicketPageRestore": "Restore",
+  "openTicketPageCombineTables": "Combine Tables",
+  "openTicketPageCombineTablesHint": "Select 2 or more tables to pay together",
+  "openTicketPagePayCombinedButton": "Pay Combined ({count})",
+  "@openTicketPagePayCombinedButton": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "openTicketPageCreditCombinedButton": "Credit Combined ({count})",
+  "@openTicketPageCreditCombinedButton": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "paginationFirstPage": "First page",
+  "paginationLastPage": "Last page",
+  "paginationNextPage": "Next page",
+  "paginationPageOf": "Page {current} of {total}",
+  "@paginationPageOf": {
+    "placeholders": {
+      "current": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "paginationPreviousPage": "Previous page",
+  "paginationRangeOfTotal": "{first}–{last} of {total}",
+  "@paginationRangeOfTotal": {
+    "placeholders": {
+      "first": {
+        "type": "Object"
+      },
+      "last": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "paginationShowingOfTotal": "Showing {shown} of {total}",
+  "@paginationShowingOfTotal": {
+    "placeholders": {
+      "shown": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "permissionScreenEmpty": "No permissions found",
+  "permissionScreenListHeader": "Permission List",
+  "permissionScreenNoMatch": "No matching permissions found",
+  "permissionScreenSearchHint": "Search permissions...",
+  "permissionScreenTitle": "Permissions",
+  "phoneScanScreenBarcodeSent": "{value} sent to POS",
+  "@phoneScanScreenBarcodeSent": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "phoneScanScreenConnectButton": "Connect to POS",
+  "phoneScanScreenConnectedReady": "Connected — point the camera at a 1D barcode",
+  "phoneScanScreenConnectFailed": "Could not connect. Check the server URL, Wi-Fi and code.",
+  "phoneScanScreenConnectHeadline": "Connect this phone to the active POS",
+  "phoneScanScreenConnecting": "Connecting...",
+  "phoneScanScreenConnectSubtitle": "The phone and POS must use the same Wi-Fi and backend server.",
+  "phoneScanScreenDetectedSending": "{value} detected — sending to POS",
+  "@phoneScanScreenDetectedSending": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "phoneScanScreenDisconnected": "Disconnected",
+  "phoneScanScreenDisconnectTooltip": "Disconnect",
+  "phoneScanScreenEnterCode": "Enter the 8-character code shown on the POS",
+  "phoneScanScreenFlashlight": "Flashlight",
+  "phoneScanScreenLastBarcode": "Last barcode: {barcode}",
+  "@phoneScanScreenLastBarcode": {
+    "placeholders": {
+      "barcode": {
+        "type": "Object"
+      }
+    }
+  },
+  "phoneScanScreenPosEndedSession": "The POS ended this scanner session",
+  "phoneScanScreenReadyToScan": "Ready to scan",
+  "phoneScanScreenRelayError": "Scanner relay error",
+  "phoneScanScreenServerUrlLabel": "POS server URL",
+  "phoneScanScreenSessionCodeHint": "Example: 7KMX4P2R",
+  "phoneScanScreenSessionCodeLabel": "POS session code",
+  "phoneScanScreenTitle": "Phone 1D Scanner",
+  "posDrawerAddCustomer": "Add Customer",
+  "posDrawerAddItem": "Add Item",
+  "posDrawerAddTable": "Add Table",
+  "posDrawerCustomerList": "Customer List",
+  "posDrawerEmployees": "Employees",
+  "posDrawerEmployeesList": "Employees List",
+  "posDrawerHeldTickets": "Held Tickets",
+  "posDrawerHeldTicketsColumnTicket": "Ticket #",
+  "posDrawerInventoryCounts": "Inventory Counts",
+  "posDrawerInventoryHistory": "Inventory History",
+  "posDrawerInventoryManagement": "Inventory Management",
+  "posDrawerInventoryValuation": "Inventory Valuation",
+  "posDrawerDailyPurchases": "Daily Purchases",
+  "dailyPurchasesShowAll": "Show all",
+  "dailyPurchasesCountLabel": "Purchases",
+  "dailyPurchasesAdd": "Add Purchase",
+  "dailyPurchasesEdit": "Edit Purchase",
+  "dailyPurchasesDate": "Date",
+  "dailyPurchasesItemName": "Item name",
+  "dailyPurchasesQuantity": "Qty",
+  "dailyPurchasesUnit": "Unit",
+  "dailyPurchasesUnitPrice": "Price",
+  "dailyPurchasesTotalPrice": "Total price",
+  "dailyPurchasesNote": "Note (optional)",
+  "dailyPurchasesEmpty": "No purchases for this period",
+  "dailyPurchasesTotalSpent": "Total spent",
+  "dailyPurchasesCount": "{count} purchases",
+  "@dailyPurchasesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dailyPurchasesDeleteTitle": "Delete this purchase?",
+  "dailyPurchasesDeleteConfirm": "{item} will be removed from the list and the totals.",
+  "@dailyPurchasesDeleteConfirm": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "dailyPurchasesSaved": "Purchase saved",
+  "dailyPurchasesNameRequired": "Enter the item name",
+  "dailyPurchasesQtyInvalid": "Enter a quantity above 0",
+  "dailyPurchasesPriceInvalid": "Enter a price (0 or more)",
+  "posDrawerInventorySummary": "Inventory Summary",
+  "inventorySummaryPurchaseOrders": "Purchase Orders",
+  "inventorySummaryOrderedValue": "Ordered value",
+  "inventorySummaryGoodsReceived": "Goods Received",
+  "inventorySummaryReceivedValue": "Received value",
+  "inventorySummaryStockIn": "Stock in",
+  "inventorySummaryStockOut": "Stock out",
+  "inventorySummaryNetChange": "Net change",
+  "inventorySummaryMovements": "Movements",
+  "inventorySummaryByType": "By movement type",
+  "inventorySummaryByDay": "Purchases by day",
+  "inventorySummaryOrders": "Orders",
+  "inventorySummaryReceipts": "Receipts",
+  "inventorySummaryModeSupplier": "Supplier",
+  "inventorySummaryModeSupplierDaily": "Supplier + Daily purchases",
+  "inventorySummaryDailyPurchases": "Daily Purchases",
+  "inventorySummaryDailyTotal": "Total",
+  "inventorySummaryTotalPurchases": "Total purchases",
+  "inventorySummaryTotalPurchasesSub": "Received {supplier} + Daily {daily}",
+  "@inventorySummaryTotalPurchasesSub": {
+    "placeholders": {
+      "supplier": {
+        "type": "String"
+      },
+      "daily": {
+        "type": "String"
+      }
+    }
+  },
+  "inventorySummaryDaily": "Daily",
+  "posDrawerItemList": "Item List",
+  "posDrawerLogoutConfirm": "Are you sure you want to logout?",
+  "posDrawerModifiers": "Modifiers",
+  "posDrawerOnlineStatus": "Online · Cashier",
+  "posDrawerPermission": "Permission",
+  "posDrawerProductions": "Productions",
+  "posDrawerPurchaseOrders": "Purchase Orders",
+  "posDrawerRegister": "Register",
+  "posDrawerRole": "Role",
+  "posDrawerSalesByCashier": "Sales by Cashier",
+  "posDrawerSalesByModifier": "Sales by Modifier",
+  "posDrawerStockAdjustments": "Stock Adjustments",
+  "posDrawerStockLookup": "Stock Lookup",
+  "posDrawerStoreName": "Kaknnea Store",
+  "posDrawerSuppliers": "Suppliers",
+  "posDrawerTableList": "Table List",
+  "posDrawerTransferOrders": "Transfer Orders",
+  "posDrawerUnits": "Units",
+  "posDrawerUserAccount": "User Account",
+  "posSettingsScreenAlertEmailLabel": "Alert email (optional)",
+  "posSettingsScreenAutoPrint": "Auto-print after payment",
+  "posSettingsScreenCashRounding": "Cash Rounding",
+  "posSettingsScreenColumns": "Columns",
+  "posSettingsScreenDefaultLayout": "Default layout",
+  "posSettingsScreenDiscount": "Discount",
+  "posSettingsScreenEnableFavorites": "Enable favorites",
+  "posSettingsScreenEnableKitchenDisplay": "Enable kitchen display",
+  "posSettingsScreenKitchenDisplay": "Kitchen Display",
+  "posSettingsScreenKitchenPrinterLabel": "Kitchen printer name/IP",
+  "posSettingsScreenKitchenSubtitle": "Send orders to kitchen printer",
+  "posSettingsScreenLowStockAlert": "Low stock alert",
+  "posSettingsScreenLoyalty": "Loyalty",
+  "posSettingsScreenLoyaltyEnabled": "Enable loyalty points",
+  "posSettingsScreenLoyaltyEnabledSubtitle": "Turns off earning and redemption everywhere in the POS without losing any existing balances or history",
+  "posSettingsScreenLoyaltyEarnRateLabel": "Currency units per 1 point earned",
+  "posSettingsScreenLoyaltyMinRedeemLabel": "Minimum points balance required to redeem any reward",
+  "posSettingsScreenLoyaltyCombinedRedeemLabel": "Allow loyalty on combined-table payments",
+  "posSettingsScreenLoyaltyCombinedRedeemSubtitle": "When off, paying several tables together never shows a customer/reward step and never earns points, even if a table already has a customer",
+  "posSettingsScreenPaperWidth": "Paper width (mm)",
+  "posSettingsScreenPinFavoriteProducts": "Pin favourite products",
+  "posSettingsScreenPinSubtitle": "Cashier must enter PIN on launch",
+  "posSettingsScreenQuickPresets": "Quick presets: {presets}",
+  "@posSettingsScreenQuickPresets": {
+    "placeholders": {
+      "presets": {
+        "type": "Object"
+      }
+    }
+  },
+  "posSettingsScreenRequireDiscountReason": "Require reason for discount",
+  "posSettingsScreenRequirePin": "Require PIN to open POS",
+  "posSettingsScreenRoundingInterval": "Rounding interval",
+  "posSettingsScreenRoundingMode": "Rounding mode",
+  "posSettingsScreenSaleScreen": "Sale Screen",
+  "posSettingsScreenSaveAll": "Save All Settings",
+  "posSettingsScreenSaveAllTooltip": "Save all settings",
+  "posSettingsScreenSaved": "POS settings saved",
+  "posSettingsScreenSaveFailed": "Failed to save: {error}",
+  "@posSettingsScreenSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "posSettingsScreenSaving": "Saving...",
+  "posSettingsScreenSecurity": "Security",
+  "posSettingsScreenShowBarcodes": "Show barcodes",
+  "posSettingsScreenShowCustomerInfo": "Show customer info",
+  "posSettingsScreenShowNewOrderButton": "Show \"New order\" button on table sessions",
+  "posSettingsScreenShowNewOrderButtonHint": "The + button on an occupied table's Held Tickets card that starts another order for that table. Off by default; this device only.",
+  "posSettingsScreenStockAlerts": "Stock Alerts",
+  "posSettingsScreenTableSessions": "Table Sessions",
+  "receiptsScreenBaseWithUnit": "Base: {amount}/{unit}",
+  "@receiptsScreenBaseWithUnit": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      },
+      "unit": {
+        "type": "Object"
+      }
+    }
+  },
+  "receiptsScreenConfirmRefundButton": "Confirm Refund",
+  "receiptsScreenDaysAgo": "{days}d ago",
+  "@receiptsScreenDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "Object"
+      }
+    }
+  },
+  "receiptsScreenDeliveryLabel": "Delivery",
+  "receiptsScreenDescriptionHeader": "Description",
+  "receiptsScreenEachUnitFallback": "ea",
+  "receiptsScreenEmailDialogBody": "Enter the customer's email address:",
+  "receiptsScreenEmailDialogTitle": "Email Receipt",
+  "receiptsScreenEmailHint": "customer@example.com",
+  "receiptsScreenEmptySubtitle": "Complete a sale to see it here",
+  "receiptsScreenEmptyTitle": "No receipts yet",
+  "receiptsScreenExchangeRateValue": "1 USD = {rate} KHR",
+  "@receiptsScreenExchangeRateValue": {
+    "placeholders": {
+      "rate": {
+        "type": "Object"
+      }
+    }
+  },
+  "receiptsScreenHoursAgo": "{hours}h ago",
+  "@receiptsScreenHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "Object"
+      }
+    }
+  },
+  "receiptsScreenItemFallback": "Item",
+  "receiptsScreenJustNow": "just now",
+  "receiptsScreenManagerEmailLabel": "Manager email",
+  "receiptsScreenManagerPasswordLabel": "Manager password",
+  "receiptsScreenMinutesAgo": "{minutes}m ago",
+  "@receiptsScreenMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "Object"
+      }
+    }
+  },
+  "receiptsScreenModeLabel": "Mode",
+  "receiptsScreenModifiersWithUnit": "Modifiers: {amount}/{unit}",
+  "@receiptsScreenModifiersWithUnit": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      },
+      "unit": {
+        "type": "Object"
+      }
+    }
+  },
+  "receiptsScreenOtherLabel": "Other",
+  "receiptsScreenPaymentFallback": "Payment",
+  "receiptsScreenPoweredBy": "Powered by KAKNNEA",
+  "receiptsScreenPrintNotConnected": "Print receipt - connect a printer",
+  "receiptsScreenPrintReceipt": "Print Receipt",
+  "receiptsScreenPrintAll": "Print All",
+  "receiptsScreenPrintAllTooltip": "Print all receipts",
+  "receiptsScreenPrintAllConfirmTitle": "Print all receipts?",
+  "receiptsScreenPrintAllConfirmBody": "Print all {count} receipts?",
+  "@receiptsScreenPrintAllConfirmBody": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "receiptsScreenPreparingReceipts": "Preparing receipts...",
+  "receiptsScreenPrintingReceipts": "Printing receipts...",
+  "receiptsScreenPrintAllProgress": "{done} / {total}",
+  "@receiptsScreenPrintAllProgress": {
+    "placeholders": {
+      "done": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "receiptsScreenLoadReceiptFailed": "Unable to load receipt {invoice}.",
+  "@receiptsScreenLoadReceiptFailed": {
+    "placeholders": {
+      "invoice": {
+        "type": "Object"
+      }
+    }
+  },
+  "receiptsScreenPrintReceiptFailed": "Unable to print receipt.",
+  "receiptsScreenPrintAllDone": "Printed {printed} of {total} receipts.",
+  "@receiptsScreenPrintAllDone": {
+    "placeholders": {
+      "printed": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "receiptsScreenPrintAllPartialFailure": "{count} receipt(s) could not be printed.",
+  "@receiptsScreenPrintAllPartialFailure": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "receiptsScreenSavePdf": "Save PDF",
+  "receiptsScreenReasonOptionalLabel": "Reason (optional)",
+  "receiptsScreenReceiptCount": "{count} receipt(s)",
+  "@receiptsScreenReceiptCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "receiptsScreenReceiptNoLabel": "Receipt No.",
+  "receiptsScreenReceiptSentTo": "Receipt sent to {email}",
+  "@receiptsScreenReceiptSentTo": {
+    "placeholders": {
+      "email": {
+        "type": "Object"
+      }
+    }
+  },
+  "receiptsScreenRefundAlreadyRefundedLine": "Already refunded: {amount}",
+  "@receiptsScreenRefundAlreadyRefundedLine": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "receiptsScreenRefundAmountOnlyNotice": "Amount Refund: refunds money only. Inventory and cost of goods sold (COGS) are not returned.",
+  "receiptsScreenRefundAmountLine": "Refund amount: {amount}",
+  "@receiptsScreenRefundAmountLine": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "receiptsScreenRefundConfirmPrefix": "Issue a refund for {reference}?",
+  "@receiptsScreenRefundConfirmPrefix": {
+    "placeholders": {
+      "reference": {
+        "type": "Object"
+      }
+    }
+  },
+  "receiptsScreenRefund": "Refund",
+  "receiptsScreenRestoreAction": "Restore",
+  "receiptsScreenConfirmRestoreButton": "Confirm Restore",
+  "receiptsScreenRestoreConfirmPrefix": "Restore {reference} back to an active ticket?",
+  "@receiptsScreenRestoreConfirmPrefix": {
+    "placeholders": {
+      "reference": {
+        "type": "Object"
+      }
+    }
+  },
+  "receiptsScreenRestoreSubmitted": "Ticket restored",
+  "receiptsScreenStatusVoid": "Void",
+  "receiptsScreenStatusRefunded": "Refunded",
+  "receiptsScreenStatusPartiallyRefunded": "Partially Refunded",
+  "receiptsScreenStatusCredit": "Credit",
+  "receiptsScreenStatusDraft": "Draft",
+  "receiptsScreenStatusHold": "On Hold",
+  "receiptsScreenRefundReceiptFallback": "receipt #{id}",
+  "@receiptsScreenRefundReceiptFallback": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "receiptsScreenRefundSubmitted": "Refund submitted",
+  "receiptsScreenRefundTotalLine": "Total: {amount}",
+  "@receiptsScreenRefundTotalLine": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "receiptsScreenSaleFallback": "Sale #{id}",
+  "@receiptsScreenSaleFallback": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "receiptsScreenSearchHint": "Search by invoice, customer...",
+  "receiptsScreenSelectHint": "Tap a receipt to view details",
+  "receiptsScreenSendButton": "Send",
+  "receiptsScreenSendByEmail": "Send by Email",
+  "receiptsScreenShiftSegment": "Shift",
+  "receiptsScreenTelLabel": "Tel: {phone}",
+  "@receiptsScreenTelLabel": {
+    "placeholders": {
+      "phone": {
+        "type": "Object"
+      }
+    }
+  },
+  "receiptsScreenThankYouFooter": "Thank you ❤️",
+  "receiptsScreenTotalRielLabel": "Total (Riel)",
+  "receiptsScreenWalkIn": "Walk-in",
+  "receiptsScreenBillNumber": "Bill: {billNumber}",
+  "@receiptsScreenBillNumber": {
+    "description": "Shown under a sale in the Receipts list when it was settled as part of a combined dining-session bill, so multiple sales sharing one bill number are visually identifiable as belonging together.",
+    "placeholders": {
+      "billNumber": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptsScreenViewModeTicket": "Ticket",
+  "receiptsScreenViewModeBill": "Bill",
+  "receiptsScreenViewModeCombinedBill": "CBill",
+  "receiptsScreenCombinedBillTableCount": "{count} tables",
+  "@receiptsScreenCombinedBillTableCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "receiptsScreenBillTicketCount": "{count} tickets",
+  "@receiptsScreenBillTicketCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "receiptsScreenBillTableLabel": "Table {tableNumber}",
+  "@receiptsScreenBillTableLabel": {
+    "placeholders": {
+      "tableNumber": {
+        "type": "Object"
+      }
+    }
+  },
+  "roleManagementScreenEmpty": "No roles found",
+  "roleManagementScreenListHeader": "Role List",
+  "roleManagementScreenNoMatch": "No matching roles found",
+  "roleManagementScreenPermissionsFor": "Permissions for {role}",
+  "@roleManagementScreenPermissionsFor": {
+    "placeholders": {
+      "role": {
+        "type": "Object"
+      }
+    }
+  },
+  "roleManagementScreenPermissionsGranted": "{count} permission(s) granted",
+  "@roleManagementScreenPermissionsGranted": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "roleManagementScreenSaveFailed": "Failed to save: {error}",
+  "@roleManagementScreenSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "roleManagementScreenSearchHint": "Search roles...",
+  "roleManagementScreenTitle": "Roles",
+  "shiftScreenBlockers": "Blockers: {list}",
+  "@shiftScreenBlockers": {
+    "placeholders": {
+      "list": {
+        "type": "Object"
+      }
+    }
+  },
+  "shiftScreenCashEvents": "Cash Events",
+  "shiftScreenCashIn": "Cash In",
+  "shiftScreenCashOut": "Cash Out",
+  "shiftScreenCloseShiftFailed": "Failed to close shift: {error}",
+  "@shiftScreenCloseShiftFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "shiftScreenCloseShift": "Close Shift",
+  "shiftScreenClosingCashLabel": "Closing cash",
+  "shiftScreenExpectedCash": "Expected cash: {amount}",
+  "@shiftScreenExpectedCash": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "shiftScreenNoCashEvents": "No cash events yet",
+  "shiftScreenNoOpenShiftSubtitle": "Open a shift before taking sales.",
+  "shiftScreenNoOpenShiftTitle": "No open shift",
+  "shiftScreenOpened": "Opened {time}",
+  "@shiftScreenOpened": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "shiftScreenOpeningCash": "Opening cash: {amount}",
+  "@shiftScreenOpeningCash": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "shiftScreenOpeningCashLabel": "Opening cash",
+  "shiftScreenOpen": "Open",
+  "shiftScreenRegister": "Register: {name}",
+  "@shiftScreenRegister": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shiftScreenRegisterNotAssigned": "This POS device is not assigned to a register.",
+  "registerDeviceTitle": "Register & POS Device",
+  "registerDeviceSettingsSubtitle": "Which register this POS uses",
+  "registerDevicePosDevice": "POS Device",
+  "registerDeviceTerminalId": "Terminal ID",
+  "registerDeviceCopyTerminal": "Copy terminal ID",
+  "registerDeviceCopied": "Terminal ID copied",
+  "registerDeviceAssignedRegister": "Assigned Register",
+  "registerDeviceRegister": "Register",
+  "registerDeviceNotAssigned": "Not assigned",
+  "registerDeviceStore": "Store",
+  "registerDeviceStatus": "Status",
+  "registerDeviceStatusAssigned": "Assigned",
+  "registerDeviceUnassignedInfo": "This POS device is not assigned to a register.",
+  "registerDeviceContactManager": "Contact a system administrator to assign this POS to a register.",
+  "registerDeviceUnknownDevice": "This POS has not been registered with the server yet. Sign out and sign in again.",
+  "registerDeviceAssign": "Assign Register",
+  "registerDeviceChange": "Change Register",
+  "registerDeviceRemove": "Remove Assignment",
+  "registerDeviceAssigning": "Assigning...",
+  "registerDeviceChanging": "Changing...",
+  "registerDeviceRemoving": "Removing...",
+  "registerDevicePickTitle": "Choose a register",
+  "registerDeviceNoRegisters": "No registers are available to assign.",
+  "registerDeviceInUseTag": "shift in progress",
+  "registerDeviceConfirmAssignTitle": "Assign this POS to {register}?",
+  "@registerDeviceConfirmAssignTitle": {
+    "placeholders": {
+      "register": {"type": "String"}
+    }
+  },
+  "registerDeviceConfirmAssignBody": "This device will use this Register for Shift and payment operations.",
+  "registerDeviceConfirmAssignAction": "Assign",
+  "registerDeviceConfirmChangeTitle": "Change Register assignment?",
+  "registerDeviceConfirmChangeBody": "Current:\n{current}\n\nNew:\n{next}\n\nThe new Register will be used for future Shift and payment operations.",
+  "@registerDeviceConfirmChangeBody": {
+    "placeholders": {
+      "current": {"type": "String"},
+      "next": {"type": "String"}
+    }
+  },
+  "registerDeviceConfirmChangeAction": "Change Register",
+  "registerDeviceConfirmRemoveTitle": "Remove this Register assignment?",
+  "registerDeviceConfirmRemoveBody": "This POS will no longer have a Register assigned.",
+  "registerDeviceConfirmRemoveAction": "Remove Assignment",
+  "registerDeviceAssigned": "Register assigned",
+  "registerDeviceChanged": "Register changed",
+  "registerDeviceRemoved": "Assignment removed",
+  "registerDeviceErrForbidden": "You do not have permission to change this POS Register.",
+  "registerDeviceErrActiveShift": "This Register cannot be changed while its Shift is active (open or waiting for manager approval). Close or approve the current Shift first, then try again.",
+  "registerDeviceErrAlreadyAssigned": "This Register is already assigned to another POS device.",
+  "registerDeviceErrInactive": "This Register is inactive and cannot be assigned.",
+  "registerDeviceErrMismatch": "The POS Register assignment has changed. The current assignment has been refreshed.",
+  "registerDeviceErrNotFound": "The device or register was not found. Refresh and try again.",
+  "registerDeviceErrNetwork": "Could not reach the server. Check the connection and try again.",
+  "registerDeviceErrServer": "The server could not complete the request. Try again later.",
+  "registerDeviceErrOther": "Could not change the register: {error}",
+  "@registerDeviceErrOther": {
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "registerDeviceLoadFailed": "Could not load the register information.",
+  "registerDeviceForceUnbind": "Force Unbind",
+  "registerDeviceForceUnbinding": "Unbinding...",
+  "registerDeviceForceUnbindTitle": "Force unbind the other device?",
+  "registerDeviceForceUnbindBody": "The POS device that currently holds this Register will lose it and must be assigned a Register again. This POS will then be assigned to the Register.",
+  "registerDeviceForceUnbindAction": "Force Unbind",
+  "shiftScreenCashier": "Cashier: {name}",
+  "@shiftScreenCashier": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "shiftScreenCounted": "Counted cash: {amount}",
+  "@shiftScreenCounted": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "shiftScreenStatusOpen": "Status: Open",
+  "shiftScreenPendingTitle": "Pending Manager Approval",
+  "shiftScreenPendingBody": "This register is locked until a manager approves the count or asks for a recount.",
+  "shiftScreenPendingBodyOther": "This register is locked: the shift of {name} is waiting for manager approval.",
+  "@shiftScreenPendingBodyOther": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "shiftScreenClosedByLine": "Counted by {name}",
+  "@shiftScreenClosedByLine": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "shiftScreenCloseCountLabel": "Actual cash counted",
+  "shiftScreenCloseEnterCount": "Enter the cash you counted to see the result.",
+  "shiftScreenCloseWithinLimit": "Within the allowed difference. The shift will close.",
+  "shiftScreenCloseNeedsApproval": "The difference is more than {limit}. A manager must approve the count before the shift closes.",
+  "@shiftScreenCloseNeedsApproval": {
+    "placeholders": {
+      "limit": {"type": "String"}
+    }
+  },
+  "shiftScreenCloseReview": "Review",
+  "shiftScreenCloseSentForApproval": "Sent for manager approval. The register stays locked until a manager decides.",
+  "shiftScreenPrintZReport": "Print Z Report",
+  "shiftScreenClosedOk": "Shift closed",
+  "shiftApprovalsTitle": "Waiting for approval",
+  "shiftApprovalsEmpty": "No shifts are waiting for approval.",
+  "shiftApprovalsLoadFailed": "Could not load the shifts waiting for approval.",
+  "shiftApprovalShiftLine": "Shift #{id} · {cashier} · {register}",
+  "@shiftApprovalShiftLine": {
+    "placeholders": {
+      "id": {"type": "String"},
+      "cashier": {"type": "String"},
+      "register": {"type": "String"}
+    }
+  },
+  "shiftApprovalFigures": "Expected {expected} · Counted {counted} · Difference {variance}",
+  "@shiftApprovalFigures": {
+    "placeholders": {
+      "expected": {"type": "String"},
+      "counted": {"type": "String"},
+      "variance": {"type": "String"}
+    }
+  },
+  "shiftApprovalApprove": "Approve",
+  "shiftApprovalReject": "Request recount",
+  "shiftApprovalApproveTitle": "Approve this count?",
+  "shiftApprovalApproveBody": "The shift will close with the counted cash of {counted} (expected {expected}, difference {variance}).",
+  "@shiftApprovalApproveBody": {
+    "placeholders": {
+      "counted": {"type": "String"},
+      "expected": {"type": "String"},
+      "variance": {"type": "String"}
+    }
+  },
+  "shiftApprovalRejectTitle": "Send back for a recount?",
+  "shiftApprovalRejectBody": "The shift reopens so the cashier can count the drawer again.",
+  "shiftApprovalReasonLabel": "Reason (required)",
+  "shiftApprovalNoteLabel": "Note (optional)",
+  "shiftApprovalManagerEmail": "Manager e-mail",
+  "shiftScreenForceCloseShift": "Force Close Shift",
+  "shiftForceCloseBody": "You are closing {cashier}'s shift on their behalf. Count the drawer, give a reason and confirm with your manager password. This is recorded in the audit log.",
+  "@shiftForceCloseBody": {
+    "placeholders": {
+      "cashier": {"type": "String"}
+    }
+  },
+  "shiftForceCloseReasonLabel": "Reason (required)",
+  "shiftForceCloseNotAllowed": "You do not have permission to force close this shift.",
+  "shiftForceCloseNoLongerActive": "This shift is no longer open - it was closed or changed in the meantime. The screen has been refreshed.",
+  "shiftForceCloseDone": "Shift force closed",
+  "xReportTitle": "X Report",
+  "xReportReadOnlyBadge": "READ ONLY",
+  "xReportReadOnlyNote": "A snapshot of the current shift. Viewing it does not close the shift or change any figure.",
+  "xReportHubSubtitle": "Read-only snapshot of the current shift on this register",
+  "xReportShiftNumber": "Shift #{id}",
+  "@xReportShiftNumber": {
+    "placeholders": {
+      "id": {"type": "String"}
+    }
+  },
+  "xReportStore": "Store",
+  "xReportRegister": "Register",
+  "xReportCashier": "Cashier",
+  "xReportOpenedAt": "Opened at",
+  "xReportStatus": "Status",
+  "xReportStatusOpen": "Open",
+  "xReportStatusPending": "Waiting for manager approval",
+  "xReportStatusClosed": "Closed",
+  "xReportUpdatedAt": "Updated {time}",
+  "@xReportUpdatedAt": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "xReportCashDrawer": "Cash Drawer",
+  "xReportOpeningCash": "Opening cash",
+  "xReportCashSales": "Cash sales",
+  "xReportCashRepayments": "Cash repayments",
+  "xReportCashRefunds": "Cash refunds",
+  "xReportCashIn": "Cash in",
+  "xReportPaidIn": "Paid in",
+  "xReportCashOut": "Cash out",
+  "xReportPaidOut": "Paid out",
+  "xReportExpectedCash": "Expected cash",
+  "xReportCountedCash": "Counted cash",
+  "xReportVariance": "Variance",
+  "xReportSales": "Sales",
+  "xReportSalesCount": "Sales count",
+  "xReportGrossSales": "Gross sales",
+  "xReportDiscounts": "Discounts",
+  "xReportTax": "Tax",
+  "xReportNetSales": "Net sales",
+  "xReportCreditSales": "Credit sales (not cash received): {count}",
+  "@xReportCreditSales": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "xReportRefundedSales": "Sales refunded or partly refunded",
+  "xReportCreditReturns": "Credit returns already deducted",
+  "xReportPayments": "Payments",
+  "xReportPaymentsNote": "Money received by this shift, not including credit repayments.",
+  "xReportNoPayments": "No payments received yet",
+  "xReportRefunds": "Refunds",
+  "xReportRefundsNote": "Cash refunds reduce expected cash. Non-cash refunds do not.",
+  "xReportNonCashRefunds": "Non-cash refunds",
+  "xReportTotalRefunds": "Total refunds",
+  "xReportNoRefunds": "No refunds",
+  "xReportRepayments": "Repayments",
+  "xReportRepaymentsNote": "Credit repayments received by this shift, shown apart from sales payments.",
+  "xReportNonCashRepayments": "Non-cash repayments",
+  "xReportTotalRepayments": "Total repayments",
+  "xReportNoRepayments": "No repayments",
+  "xReportTotal": "Total",
+  "xReportNoActiveShift": "No active shift is available for this register.",
+  "xReportPermissionDenied": "You do not have permission to view the X Report.",
+  "xReportLoadFailed": "Failed to load X Report: {error}",
+  "@xReportLoadFailed": {
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "xReportMalformed": "The server sent an incomplete X Report, so nothing is shown instead of wrong numbers.",
+  "xReportShowingPrevious": "Showing the last report loaded.",
+  "xReportPrint80": "Print 80mm",
+  "xReportPrintA4": "Print A4",
+  "xReportPrinting": "Printing…",
+  "xReportPrintFailed": "Print failed: {error}",
+  "@xReportPrintFailed": {
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "xReportAmount": "Amount",
+  "xReportItem": "Item",
+  "shiftApprovalManagerPassword": "Manager password",
+  "shiftApprovalApproved": "Shift approved and closed",
+  "shiftApprovalRejected": "Shift reopened for a recount",
+  "shiftApprovalFailed": "Could not complete: {error}",
+  "@shiftApprovalFailed": {
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "shiftScreenOpenShiftFailed": "Failed to open shift: {error}",
+  "@shiftScreenOpenShiftFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "shiftScreenOpenShift": "Open Shift",
+  "shiftScreenPrecheckFailed": "Failed to load close precheck: {error}",
+  "@shiftScreenPrecheckFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "shiftScreenReasonLabel": "Reason",
+  "shiftScreenSaveCashEventFailed": "Failed to save cash event: {error}",
+  "@shiftScreenSaveCashEventFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "shiftScreenShiftNumber": "Shift #{id}",
+  "@shiftScreenShiftNumber": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "shiftScreenTitle": "Shift Management",
+  "shiftScreenVariance": "Variance: {amount}",
+  "@shiftScreenVariance": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "posDrawerManageShift": "Manage Shift",
+  "posDrawerShiftHistory": "Shift History",
+  "posDrawerOrderAuditLog": "Order Audit Log",
+  "orderAuditLogScreenTitle": "Order Audit Log",
+  "orderAuditLogSearchHint": "Search by employee, email, or ticket #",
+  "orderAuditLogEmpty": "No orders logged yet",
+  "orderAuditLogColumnTicket": "Ticket #",
+  "orderAuditLogColumnEmployee": "Employee",
+  "orderAuditLogColumnSource": "Source",
+  "orderAuditLogColumnTime": "Time",
+  "orderAuditLogSourceWaiterApp": "Waiter App",
+  "orderAuditLogSourcePosApp": "POS",
+  "shiftHistoryScreenTitle": "Shift History",
+  "shiftHistoryEmpty": "No shifts yet",
+  "shiftHistoryLoadFailed": "Failed to load shift history: {error}",
+  "@shiftHistoryLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "shiftHistoryClosed": "Closed {time}",
+  "@shiftHistoryClosed": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "shiftHistoryClosingCash": "Closing cash: {amount}",
+  "@shiftHistoryClosingCash": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "shiftHistorySales": "Sales: {amount}",
+  "@shiftHistorySales": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "shiftHistoryStatusOpen": "Open",
+  "shiftHistoryStatusClosed": "Closed",
+  "shiftHistoryStatusPendingApproval": "Pending approval",
+  "paginationPageOfTotal": "Page {page} of {totalPages}",
+  "@paginationPageOfTotal": {
+    "placeholders": {
+      "page": {
+        "type": "Object"
+      },
+      "totalPages": {
+        "type": "Object"
+      }
+    }
+  },
+  "tableManagementDeleteTablesTitle": "Delete tables",
+  "tableManagementDeleteTablesMessage": "Are you sure you want to delete {count} selected table(s)? Occupied tables cannot be deleted.",
+  "@tableManagementDeleteTablesMessage": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "tableManagementDeleteSuccess": "{count} table(s) deleted successfully.",
+  "@tableManagementDeleteSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "tableManagementDeleteFailed": "Failed to delete tables: {error}",
+  "@tableManagementDeleteFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "tableManagementAddTable": "Add Table",
+  "tableManagementDeleteSelectedTooltip": "Delete selected tables",
+  "tableManagementGenerateQrTooltip": "Generate QR code",
+  "tableManagementSelectedCount": "{count} selected",
+  "@tableManagementSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "tableManagementSearchHint": "Search tables...",
+  "tableManagementNoResults": "No tables found",
+  "tableManagementStatusFilterAll": "All statuses",
+  "tableManagementStatusAvailable": "Available",
+  "tableManagementStatusOccupied": "Occupied",
+  "tableManagementStatusReserved": "Reserved",
+  "tableManagementStatusOutOfOrder": "Out of order",
+  "tableManagementSeatsCount": "{count} seats",
+  "@tableManagementSeatsCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "tableManagementEmptyStateDescription": "Set up the tables available for dine-in orders.",
+  "userAccountAllFieldsRequired": "All fields are required",
+  "userAccountCreateFailed": "Failed to create user: {error}",
+  "@userAccountCreateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "userAccountAddTitle": "Add User Account",
+  "userAccountFullNameLabel": "Full Name *",
+  "userAccountEmailLabel": "Email *",
+  "userAccountPasswordLabel": "Password *",
+  "userAccountRoleLabel": "Role *",
+  "userAccountCreateButton": "Create",
+  "userAccountUpdateStatusFailed": "Failed to update status: {error}",
+  "@userAccountUpdateStatusFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "userAccountScreenTitle": "User Accounts",
+  "userAccountAddButton": "Add User",
+  "userAccountSearchHint": "Search users...",
+  "userAccountEmptyMessage": "No user accounts yet",
+  "userAccountNoResultsMessage": "No user accounts found",
+  "cartActionsApplyDiscountTitle": "Apply Discount",
+  "cartActionsAmountHint": "Amount",
+  "cartActionsClearCart": "Clear Cart",
+  "cartFooterTotalAmount": "Total: {amount}",
+  "@cartFooterTotalAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "cartFooterDiscountAmount": "Discount: -{amount}",
+  "@cartFooterDiscountAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "cartFooterLoyaltyAmount": "Loyalty: -{amount}",
+  "@cartFooterLoyaltyAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "cartFooterFinalAmount": "Final: {amount}",
+  "@cartFooterFinalAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "cartFooterClearDiscount": "Clear Discount",
+  "cartFooterClearLoyalty": "Clear Loyalty",
+  "cartItemsListTapToAdd": "Tap a product to add it",
+  "cartItemsListOpenHeldTickets": "Open Held Tickets",
+  "cartItemsListDescriptionHeader": "Description",
+  "cartItemsListEditItemTitle": "Edit {name}",
+  "@cartItemsListEditItemTitle": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "cartItemsListQuantityLabel": "Quantity",
+  "cartItemsListNoteLabel": "Note",
+  "cartItemsListNoteHint": "e.g. extra sauce, no ice",
+  "cartItemsListDiscountPerUnitLabel": "Discount per unit",
+  "cartItemsListMaxDiscountHint": "Max {amount}",
+  "@cartItemsListMaxDiscountHint": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "cartItemsListRemovedItem": "Removed {name}",
+  "@cartItemsListRemovedItem": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "cartItemsListUndoAction": "Undo",
+  "cartItemsListBaseModifierBreakdown": "Base: {base} + Modifier: {modifier}",
+  "@cartItemsListBaseModifierBreakdown": {
+    "placeholders": {
+      "base": {
+        "type": "Object"
+      },
+      "modifier": {
+        "type": "Object"
+      }
+    }
+  },
+  "cartItemsListModifierLink": "Modifier",
+  "cartItemsListPrintItemTooltip": "Print this item to the kitchen now",
+  "cartItemsListPrintItemSuccess": "Printed {name}",
+  "@cartItemsListPrintItemSuccess": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "cartPanelCancelTicketTitle": "Cancel ticket",
+  "cartPanelCancelTicketMessage": "Are you sure you want to cancel Ticket #{ticketId}? This cannot be undone.",
+  "@cartPanelCancelTicketMessage": {
+    "placeholders": {
+      "ticketId": {
+        "type": "Object"
+      }
+    }
+  },
+  "cartPanelKeepButton": "Keep",
+  "cartPanelCancelTicketButton": "Cancel Ticket",
+  "cartPanelCancelTicketFailed": "Failed to cancel ticket: {error}",
+  "@cartPanelCancelTicketFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "cartPanelTicketCancelled": "Ticket cancelled",
+  "cartPanelTicketLabel": "Ticket",
+  "cartPanelWalkIn": "Walk-in",
+  "cartPanelCustomerFallback": "Customer #{id}",
+  "@cartPanelCustomerFallback": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "cartPanelSearchCustomerHint": "Search name or phone",
+  "cartPanelWalkInNoCustomerButton": "Walk-in (no customer)",
+  "cartPanelLoadCustomersFailed": "Failed to load customers: {error}",
+  "@cartPanelLoadCustomersFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "cartPanelNoCustomersFound": "No customers found",
+  "loyaltyRedeemRewardTitle": "Redeem a Reward",
+  "loyaltyPointsBalance": "Points balance: {points}",
+  "@loyaltyPointsBalance": {
+    "placeholders": {
+      "points": {
+        "type": "Object"
+      }
+    }
+  },
+  "loyaltyLoadRewardsFailed": "Failed to load rewards: {error}",
+  "@loyaltyLoadRewardsFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "loyaltyNoRewardsAvailable": "No rewards available",
+  "loyaltyRewardCost": "{points} points",
+  "@loyaltyRewardCost": {
+    "placeholders": {
+      "points": {
+        "type": "Object"
+      }
+    }
+  },
+  "loyaltyRewardMinOrderRequirement": "Requires {amount} order total",
+  "@loyaltyRewardMinOrderRequirement": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "loyaltyRedeemRewardButton": "Redeem Reward",
+  "loyaltyRewardDiscountLabel": "Reward",
+  "loyaltyClearRewardButton": "Remove reward",
+  "loyaltyPointsEarnedReceipt": "Points Earned",
+  "loyaltyUpdatedBalanceReceipt": "Updated Balance",
+  "loyaltyRewardRedeemedReceipt": "Reward Redeemed",
+  "rewardsManagementTitle": "Rewards",
+  "rewardsManagementAddTooltip": "Add reward",
+  "rewardsManagementEmpty": "No rewards yet",
+  "rewardsManagementLoadFailed": "Failed to load rewards: {error}",
+  "@rewardsManagementLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "rewardsManagementPointsCostLabel": "Points Cost",
+  "rewardsManagementDiscountTypeLabel": "Discount Type",
+  "rewardsManagementDiscountTypeFixed": "Fixed Amount",
+  "rewardsManagementDiscountTypePercent": "Percentage",
+  "rewardsManagementDiscountValueLabel": "Discount Value",
+  "rewardsManagementMinOrderLabel": "Require minimum order amount",
+  "rewardsManagementMinOrderAmountLabel": "Minimum Order Amount",
+  "rewardsManagementMinOrderSubtitle": "{amount}+ order",
+  "@rewardsManagementMinOrderSubtitle": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "rewardsManagementEditTitle": "Edit Reward",
+  "rewardsManagementAddTitle": "Add Reward",
+  "rewardsManagementSaveFailed": "Failed to save reward: {error}",
+  "@rewardsManagementSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "rewardsManagementPointsCostSubtitle": "{points} points",
+  "@rewardsManagementPointsCostSubtitle": {
+    "placeholders": {
+      "points": {
+        "type": "Object"
+      }
+    }
+  },
+  "posDrawerDiscounts": "Discounts",
+  "discountManagementTitle": "Discounts",
+  "discountManagementAddTooltip": "Add discount",
+  "discountManagementEmpty": "No discounts yet",
+  "discountManagementLoadFailed": "Failed to load discounts: {error}",
+  "@discountManagementLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "discountManagementDiscountTypeLabel": "Discount Type",
+  "discountManagementDiscountTypeFixed": "Fixed Amount",
+  "discountManagementDiscountTypePercent": "Percentage",
+  "discountManagementDiscountValueLabel": "Discount Value",
+  "discountManagementEditTitle": "Edit Discount",
+  "discountManagementAddTitle": "Add Discount",
+  "discountManagementSaveFailed": "Failed to save discount: {error}",
+  "@discountManagementSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "discountManagementDeleteTitle": "Delete Discount?",
+  "discountManagementDeleteMessage": "This will permanently delete \"{name}\". This cannot be undone.",
+  "@discountManagementDeleteMessage": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "discountManagementDeleteFailed": "Failed to delete discount: {error}",
+  "@discountManagementDeleteFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "cartPanelFooterCharge": "Charge",
+  "cartPanelFooterHold": "Hold",
+  "cartTotalsItemDiscounts": "Item Discounts",
+  "cartTotalsTicketHeld": "Ticket #{ticketNumber} held",
+  "@cartTotalsTicketHeld": {
+    "placeholders": {
+      "ticketNumber": {
+        "type": "Object"
+      }
+    }
+  },
+  "cartTotalsHoldFailed": "Could not hold order: {error}",
+  "@cartTotalsHoldFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "cartTotalsHold": "Hold",
+  "cartTotalsAddDiscount": "Add Discount",
+  "cartTotalsFixedAmount": "Fixed {symbol}",
+  "@cartTotalsFixedAmount": {
+    "placeholders": {
+      "symbol": {
+        "type": "String"
+      }
+    }
+  },
+  "cartTotalsPercentAmount": "Percent %",
+  "cartTotalsAmountLabel": "Amount ({symbol})",
+  "@cartTotalsAmountLabel": {
+    "placeholders": {
+      "symbol": {
+        "type": "String"
+      }
+    }
+  },
+  "cartTotalsPercentLabel": "Percent (%)",
+  "cartTotalsQuickSelect": "Quick select:",
+  "cartTotalsPickFromCatalog": "Pick from discount list",
+  "cartTotalsDiscountApplied": "Discount: {name}",
+  "@cartTotalsDiscountApplied": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "discountPickerTitle": "Select Discount",
+  "discountPickerEmpty": "No active discounts available",
+  "discountPickerLoadFailed": "Failed to load discounts: {error}",
+  "@discountPickerLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "cartTotalsRemoveDiscount": "Remove",
+  "categoryTabsAllItems": "All Items",
+  "heldTicketsCancelTitle": "Cancel ticket",
+  "heldTicketsCancelConfirm": "Are you sure you want to cancel Ticket #{ticketId}? This cannot be undone.",
+  "@heldTicketsCancelConfirm": {
+    "placeholders": {
+      "ticketId": {
+        "type": "Object"
+      }
+    }
+  },
+  "heldTicketsKeep": "KEEP",
+  "heldTicketsCancelTicketButton": "CANCEL TICKET",
+  "heldTicketsCancelFailed": "Failed to cancel ticket: {error}",
+  "@heldTicketsCancelFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "heldTicketsCancelled": "Ticket #{ticketId} cancelled",
+  "@heldTicketsCancelled": {
+    "placeholders": {
+      "ticketId": {
+        "type": "Object"
+      }
+    }
+  },
+  "heldTicketsTitle": "Held Tickets",
+  "heldTicketsSearchHint": "Search tickets...",
+  "heldTicketsEmpty": "No held tickets",
+  "heldTicketsEmptyHint": "Tap \"Hold\" on a sale to save it here",
+  "heldTicketsTicketLabel": "Ticket #{ticketNumber}",
+  "@heldTicketsTicketLabel": {
+    "placeholders": {
+      "ticketNumber": {
+        "type": "Object"
+      }
+    }
+  },
+  "heldTicketsTapToRestore": "Tap to restore",
+  "heldTicketsItemsCount": "{count} items",
+  "@heldTicketsItemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "heldTicketsResumeOrder": "Resume Order",
+  "heldTicketsPrintBill": "Print Bill",
+  "heldTicketsPrintBillAgain": "Print Bill Again",
+  "heldTicketsUnpaidBadge": "UNPAID",
+  "heldTicketsBillPrintedBadge": "BILL PRINTED",
+  "heldTicketsQrOrderBadge": "QR ORDER",
+  "heldTicketsBillPreviewTitle": "Bill Preview",
+  "heldTicketsSessionBadge": "SESSION",
+  "heldTicketsSessionTitle": "Table {table}",
+  "@heldTicketsSessionTitle": {
+    "placeholders": {
+      "table": {
+        "type": "Object"
+      }
+    }
+  },
+  "heldTicketsSessionOrdersCount": "{count} orders",
+  "@heldTicketsSessionOrdersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "heldTicketsSessionPayButton": "Pay Bill",
+  "heldTicketsSessionCreditButton": "Credit",
+  "heldTicketsPrintEachButton": "Print Each Ticket",
+  "@heldTicketsPrintEachButton": {
+    "description": "Button on a table-session card that prints one separate bill per ticket in the session, instead of one combined bill for the whole table."
+  },
+  "heldTicketsPrintOneTooltip": "Print bill for ticket {label}",
+  "@heldTicketsPrintOneTooltip": {
+    "description": "Tooltip on the small print button inside a single order chip on a table-session card.",
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      }
+    }
+  },
+  "heldTicketsPrintOneSuccess": "Printed bill for {label}",
+  "@heldTicketsPrintOneSuccess": {
+    "description": "Success message after printing a single order's bill from a table session.",
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      }
+    }
+  },
+  "heldTicketsNoTicketsToPrint": "This session has no tickets to print.",
+  "@heldTicketsNoTicketsToPrint": {
+    "description": "Shown when Print Each Ticket is pressed on a session with no tickets."
+  },
+  "heldTicketsPrintEachSuccess": "Printed {count} ticket bill(s)",
+  "@heldTicketsPrintEachSuccess": {
+    "description": "Success message after printing one bill per ticket.",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "heldTicketsPrintEachFailed": "Printed {done} of {total} ticket bills — stopped at {ticket}. Check the printer and print the rest again.",
+  "@heldTicketsPrintEachFailed": {
+    "description": "Shown when printing one bill per ticket fails partway through, so the cashier knows which ticket still needs printing.",
+    "placeholders": {
+      "done": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      },
+      "ticket": {
+        "type": "Object"
+      }
+    }
+  },
+  "heldTicketsSessionNewOrderTooltip": "New order for this table",
+  "heldTicketsSessionNewOrderConfirmTitle": "Start a new order?",
+  "heldTicketsSessionNewOrderConfirmBody": "Your current cart has items that haven't been held or sent yet. Starting a new order for {table} will clear them. Continue?",
+  "@heldTicketsSessionNewOrderConfirmBody": {
+    "placeholders": {
+      "table": {
+        "type": "Object"
+      }
+    }
+  },
+  "heldTicketsSessionNewOrderFailed": "Couldn't start a new order: {error}",
+  "@heldTicketsSessionNewOrderFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "heldTicketsSendToKitchenButton": "Send to Kitchen",
+  "heldTicketsSendToKitchenSuccess": "Sent {count} order(s) to kitchen",
+  "@heldTicketsSendToKitchenSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "heldTicketsUnsentOrderBadge": "NEW",
+  "heldTicketsRejectedOrderBadge": "REJECTED",
+  "modifierSheetQuantity": "Quantity",
+  "modifierSheetNoteHint": "Add a note...",
+  "modifierSheetValidationError": "Please select an option for all required modifiers.",
+  "modifierSheetLineTotal": "Line Total",
+  "modifierSheetUpdate": "Update",
+  "modifierSheetApplyToAll": "Apply to all",
+  "modifierSheetCustomizeEach": "Customize each",
+  "modifierSheetUnitNumber": "Unit {number}",
+  "@modifierSheetUnitNumber": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "phoneScannerConnecting": "Connecting POS to scanner relay...",
+  "phoneScannerWaiting": "Waiting for phone scanner",
+  "phoneScannerStartFailed": "Could not start phone scanner session",
+  "phoneScannerStopped": "Scanner session stopped",
+  "phoneScannerDialogTitle": "Phone scanner",
+  "phoneScannerInstructions": "On the phone, open Phone 1D Scanner. Enter the Windows computer/server LAN address and this code:",
+  "phoneScannerUnavailable": "Unavailable",
+  "phoneScannerCopyCode": "Copy session code",
+  "phoneScannerExampleUrl": "Example phone URL: http://192.168.1.10:8081\nDo not enter localhost on the phone.",
+  "phoneScannerStopSession": "Stop session",
+  "phoneScannerKeepRunning": "Keep running",
+  "phoneScannerPhoneReady": "Phone connected and ready",
+  "phoneScannerPhoneDisconnected": "Phone disconnected — session stopped",
+  "phoneScannerRelayError": "Scanner relay error",
+  "phoneScannerConnectedTooltip": "Phone scanner connected",
+  "phoneScannerConnectTooltip": "Connect phone scanner",
+  "phoneScannerSessionStoppedStatus": "Scanner session is stopped",
+  "phoneScannerScanQrLabel": "Scan this QR code",
+  "phoneScannerOrManualLabel": "Or enter manually",
+  "phoneScannerServerLabel": "Server: {server}",
+  "@phoneScannerServerLabel": {
+    "placeholders": {
+      "server": {
+        "type": "Object"
+      }
+    }
+  },
+  "phoneScannerQrUnavailable": "Couldn't detect a LAN address automatically. Connect this computer to Wi-Fi/LAN, or enter the address manually on the phone.",
+  "productCardOutOfStock": "Out of Stock",
+  "cartOnlyStockAvailable": "Only {count} available",
+  "@cartOnlyStockAvailable": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "statusBarToggleMenu": "Toggle menu",
+  "statusBarShiftLabel": "Shift",
+  "statusBarOnline": "Online",
+  "statusBarOffline": "Offline",
+  "statusBarTransactions": "Trans",
+  "statusBarBills": "Bills",
+  "tableSelectorTitle": "Select Table",
+  "tableSelectorEmpty": "No tables available",
+  "tableSelectorInUseBadge": "IN USE",
+  "tableSelectorInUse": "{table} is in use",
+  "@tableSelectorInUse": {
+    "placeholders": {
+      "table": {
+        "type": "Object"
+      }
+    }
+  },
+  "tableSelectorNoTable": "No Table",
+  "tableSelectorSelectedLabel": "Selected: {table}",
+  "@tableSelectorSelectedLabel": {
+    "placeholders": {
+      "table": {
+        "type": "Object"
+      }
+    }
+  },
+  "tableSelectorNoneSelected": "No table selected",
+  "waitingTicketsTitle": "Waiting Numbers",
+  "waitingTicketsEmpty": "No waiting customers",
+  "waitingTicketsItemsCount": "{count} items",
+  "@waitingTicketsItemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "waitingTicketsReady": "Ready",
+  "waitingTicketsCollected": "Collected",
+  "waitingTicketsPrintYourNumber": "Your Number",
+  "waitingTicketsPrintInstruction": "Please come to the counter when your number is called",
+  "cashierPerformanceTitle": "Sales by Cashier",
+  "reportsNoDataForPeriod": "No data for this period",
+  "reportsTxCount": "{count} tx",
+  "@reportsTxCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "categoryPerformanceTopByRevenue": "Top Categories by Revenue",
+  "categoryPerformanceFallbackName": "Category #{id}",
+  "@categoryPerformanceFallbackName": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "categoryPerformanceItemsSoldCount": "{count} items sold",
+  "@categoryPerformanceItemsSoldCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "discountsScreenSummary": "Summary",
+  "discountsScreenDiscountsGiven": "Discounts Given",
+  "discountsScreenTotalDiscountAmount": "Total Discount Amount",
+  "discountsScreenNoData": "No discounts for this period",
+  "discountsScreenChartTitle": "Discount Amount",
+  "discountsScreenTransactionsTitle": "Discount Transactions",
+  "monthlySalesTitle": "Monthly Sales — {year}",
+  "@monthlySalesTitle": {
+    "placeholders": {
+      "year": {
+        "type": "Object"
+      }
+    }
+  },
+  "monthlySalesPreviousYear": "Previous year",
+  "monthlySalesNextYear": "Next year",
+  "monthlySalesNoData": "No data for this year",
+  "monthlySalesTotalRevenue": "Total Revenue",
+  "paymentMixShareByMethod": "Share by Payment Method",
+  "paymentMixTotalLabel": "Total:",
+  "reportsHubSalesReportsSection": "Sales Reports",
+  "reportsHubSalesSummarySubtitle": "Daily sales totals with filters by store & cashier",
+  "reportsHubSalesByItemSubtitle": "Quantity sold, gross, discount & net per product",
+  "reportsHubSalesByCategorySubtitle": "Revenue & quantity per product category",
+  "reportsHubSalesByCashierSubtitle": "Sales totals & transaction counts per cashier",
+  "reportsHubPaymentMixSubtitle": "Revenue breakdown by payment method",
+  "reportsHubReceiptsSubtitle": "In-depth sales with items, customers & payments",
+  "reportsHubSalesByModifierTitle": "Sales by Modifier",
+  "reportsHubSalesByModifierSubtitle": "Revenue & quantity per modifier option",
+  "reportsHubDiscountsSubtitle": "Discounts applied across receipts",
+  "reportsHubTaxesSubtitle": "Taxable sales & tax collected per day",
+  "reportsHubOtherReportsSection": "Other Reports",
+  "reportsHubDailyReportTitle": "Daily Report",
+  "reportsHubDailyReportSubtitle": "Today's sales snapshot with top products & payments",
+  "reportsHubTopProductsTitle": "Top Products",
+  "reportsHubTopProductsSubtitle": "Best-selling items by quantity & revenue",
+  "reportsHubPerformanceSection": "Performance",
+  "reportsHubMonthlySalesTitle": "Monthly Sales",
+  "reportsHubMonthlySalesSubtitle": "Revenue trend across months in a year",
+  "reportsHubStockMovementsTitle": "Stock Movements",
+  "reportsHubStockMovementsSubtitle": "In/out movements within a date range",
+  "reportsHubChangeDateTooltip": "Change date",
+  "reportsHubGrossSales": "Gross Sales",
+  "reportsHubNetSales": "Net Sales",
+  "reportsHubTransactions": "Transactions",
+  "reportsHubAvgPerSale": "Avg per Sale",
+  "reportsHubPaymentBreakdown": "Payment Breakdown",
+  "reportsHubQuantitySold": "{count} sold",
+  "@reportsHubQuantitySold": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "reportsHubCashierPerformanceSection": "Cashier Performance",
+  "reportsHubNotAvailable": "N/A",
+  "salesByItemSortByRevenue": "By Revenue",
+  "salesByItemSortByQuantity": "By Quantity",
+  "salesByItemTopItems": "Top Items",
+  "salesByItemSkuLabel": "SKU:",
+  "salesByItemGrossLabel": "Gross",
+  "salesByItemNetLabel": "Net",
+  "reportsSalesByModifier": "Sales by Modifier",
+  "salesByModifierTopOptionsTitle": "Top Modifier Options by Revenue",
+  "reportsRevenue": "Revenue",
+  "reportsSummary": "Summary",
+  "reportsGrossSales": "Gross Sales",
+  "reportsNetSales": "Net Sales",
+  "reportsSalesCountLabel": "Sales Count",
+  "reportsItemsSold": "Items Sold",
+  "reportsAvgSale": "Avg Sale",
+  "reportsPaymentMethods": "Payment Methods",
+  "reportsTransactionsCount": "{count} tx",
+  "@reportsTransactionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "reportsNoReceiptsForPeriod": "No receipts for this period",
+  "reportsGross": "Gross",
+  "reportsBalance": "Balance",
+  "reportsCreditSale": "Credit Sale",
+  "reportsTransactions": "Transactions",
+  "reportsAvgPerSale": "Avg per Sale",
+  "reportsNetSalesPerDay": "Net Sales per Day",
+  "reportsSalesByCashier": "Sales by Cashier",
+  "reportsDailyBreakdown": "Daily Breakdown",
+  "reportsOrders": "Orders",
+  "reportsNet": "Net",
+  "reportsSalesCountSingular": "{count} sale",
+  "@reportsSalesCountSingular": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "reportsSalesCountPlural": "{count} sales",
+  "@reportsSalesCountPlural": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "reportsStockMovements": "Stock Movements",
+  "reportsNoMovementsForPeriod": "No movements for this period",
+  "reportsProductFallback": "Product #{id}",
+  "@reportsProductFallback": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "reportsTotalTaxCollected": "Total Tax Collected",
+  "reportsNoTaxDataForPeriod": "No tax data for this period",
+  "reportsTaxCollectedPerDay": "Tax Collected per Day",
+  "reportsTaxableSales": "Taxable Sales",
+  "reportsTaxCollected": "Tax Collected",
+  "reportsSalesLabel": "Sales",
+  "reportsTopProducts": "Top Products",
+  "reportsQuantitySold": "{qty} sold",
+  "@reportsQuantitySold": {
+    "placeholders": {
+      "qty": {
+        "type": "Object"
+      }
+    }
+  },
+  "reportFilterToday": "Today",
+  "reportFilterYesterday": "Yesterday",
+  "reportFilterThisWeek": "This week",
+  "reportFilterLastWeek": "Last week",
+  "reportFilterThisMonth": "This month",
+  "reportFilterLastMonth": "Last month",
+  "reportFilterLast7Days": "Last 7 days",
+  "reportFilterLast30Days": "Last 30 days",
+  "reportFilterThisYear": "This Year",
+  "reportFilterCustomRange": "Custom range…",
+  "reportFilterAllDay": "All day",
+  "reportFilterCustomPeriod": "Custom period",
+  "reportFilterStart": "Start",
+  "reportFilterEnd": "End",
+  "reportFilterAllCashiers": "All cashiers",
+  "reportPaginationPreviousPage": "Previous page",
+  "reportPaginationNextPage": "Next page",
+  "reportPaginationPageInfo": "Page {page} of {totalPages} ({total} total)",
+  "@reportPaginationPageInfo": {
+    "placeholders": {
+      "page": {
+        "type": "Object"
+      },
+      "totalPages": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "customerDisplayTooltipConnected": "Customer display connected",
+  "customerDisplayTooltipConnect": "Connect customer display",
+  "customerDisplayDialogTitle": "Customer Display",
+  "customerDisplayDialogInstructions": "On the customer-screen device, enter this store's server address and the code below to connect.",
+  "customerDisplayCopyCode": "Copy code",
+  "customerDisplayStopSession": "Stop session",
+  "customerDisplayKeepRunning": "Keep running",
+  "customerDisplayStatusStarting": "Starting session...",
+  "customerDisplayStatusStopped": "Session stopped",
+  "customerDisplayStatusConnected": "Customer display connected",
+  "customerDisplayStatusWaiting": "Waiting for the customer display to connect...",
+  "customerDisplayScanQrLabel": "Scan this QR code",
+  "customerDisplayOrManualLabel": "Or enter manually",
+  "customerDisplayServerLabel": "Server: {server}",
+  "@customerDisplayServerLabel": {
+    "placeholders": {
+      "server": {
+        "type": "Object"
+      }
+    }
+  },
+  "customerDisplayQrUnavailable": "Couldn't detect a LAN address automatically. Connect this computer to Wi-Fi/LAN, or enter the address manually on the display.",
+  "pairingQrScanTitle": "Scan Pairing QR Code",
+  "pairingQrScanInstructions": "Point the camera at the QR code shown on the POS screen",
+  "pairingQrScanInvalid": "Invalid pairing QR code.",
+  "pairingQrScanWrongType": "This QR code is for {actual}, not {expected}.",
+  "@pairingQrScanWrongType": {
+    "placeholders": {
+      "actual": {
+        "type": "Object"
+      },
+      "expected": {
+        "type": "Object"
+      }
+    }
+  },
+  "pairingQrTypePhoneScanner": "Phone Scanner",
+  "pairingQrTypeCustomerDisplay": "Customer Display",
+  "phoneScanScreenScanQrButton": "Scan QR Code",
+  "phoneScanScreenOrDivider": "OR",
+  "reportPdfGeneratedLabel": "Generated",
+  "reportPdfPageLabel": "Page",
+  "salesSummaryPdfTitle": "Sales Summary Report",
+  "salesSummaryPdfColDate": "Date",
+  "salesSummaryPdfColOrders": "Orders",
+  "salesSummaryPdfColQty": "Qty",
+  "salesSummaryPdfColGross": "Gross",
+  "salesSummaryPdfColDiscount": "Discount",
+  "salesSummaryPdfColTax": "Tax",
+  "salesSummaryPdfColNet": "Net",
+  "salesSummaryPdfGrossSalesLabel": "Gross Sales",
+  "salesSummaryPdfDiscountsLabel": "Discounts",
+  "salesSummaryPdfNetSalesLabel": "Net Sales",
+  "salesSummaryPdfTransactionsLabel": "Transactions",
+  "salesSummaryPdfItemsSoldLabel": "Items Sold",
+  "salesReportPdfColReceiptNo": "Receipt #",
+  "salesReportPdfColPayment": "Payment",
+  "stockMovementPdfColType": "Type",
+  "stockMovementPdfMovementsLabel": "Movements",
+  "inventoryValuationPdfTotalValueLabel": "Total Value",
+  "salesByModifierPdfColGroup": "Group",
+  "salesByModifierPdfColOption": "Option",
+  "commonLocation": "Location",
+  "commonUser": "User",
+  "commonStatus": "Status",
+  "formSupplier": "Supplier",
+  "formFromStore": "From Store",
+  "formToStore": "To Store",
+  "formStore": "Store",
+  "formRecipe": "Recipe",
+  "inventoryHubInStockLabel": "In Stock",
+  "inventoryHistoryPdfFilterProduct": "Product: {name}",
+  "@inventoryHistoryPdfFilterProduct": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "stockAdjustmentsPdfFilterQuery": "Search: {query}",
+  "@stockAdjustmentsPdfFilterQuery": {
+    "placeholders": {
+      "query": {
+        "type": "Object"
+      }
+    }
+  },
+  "purchaseOrderPdfTitle": "Purchase Order",
+  "purchaseOrderPdfNumberLabel": "PO Number",
+  "purchaseOrderPdfLineTotalLabel": "Line Total",
+  "transferOrderPdfTitle": "Stock Transfer",
+  "transferOrderPdfNumberLabel": "Transfer Number",
+  "productionOrderPdfTitle": "Production Order",
+  "productionOrderPdfNumberLabel": "Production Order #",
+  "productionOrderPdfStartedLabel": "Started",
+  "productionOrderPdfCompletedLabel": "Completed",
+  "productionOrderPdfYieldLabel": "Yield %",
+  "productionOrderPdfWasteLabel": "Waste Qty",
+  "productionOrderPdfComponentLabel": "Component",
+  "productionOrderPdfRequiredLabel": "Required",
+  "productionOrderPdfConsumedLabel": "Consumed",
+  "inventoryCountPdfSheetTitle": "Count Sheet",
+  "inventoryCountPdfReportTitle": "Count Report",
+  "inventoryCountPdfExpectedLabel": "Expected",
+  "inventoryCountPdfCountedLabel": "Counted",
+  "inventoryCountPdfVarianceLabel": "Variance",
+  "inventoryCountPdfPrintSheet": "Print Count Sheet",
+  "inventoryCountPdfSaveSheet": "Save Count Sheet PDF",
+  "inventoryCountPdfPrintReport": "Print Count Report",
+  "inventoryCountPdfSaveReport": "Save Count Report PDF",
+  "inventoryCountSystemAtStart": "System at start",
+  "inventoryCountExpectedAtCount": "Expected at count",
+  "inventoryCountAppliedVariance": "Applied variance",
+  "inventoryCountCountedBy": "Counted by",
+  "inventoryCountCountedAt": "Counted at",
+  "inventoryCountPostedBy": "Posted by",
+  "inventoryCountPostedAt": "Posted at",
+  "inventoryCountExpectedCapturedOnSave": "captured when you save the count",
+  "inventoryCountExpectedRecapturedOnSave": "captured again when you save the count",
+  "inventoryCountNetVariance": "Net variance",
+  "inventoryCountGrossVariance": "Gross variance",
+  "inventoryStoreUnboundTitle": "This device is not assigned to a register",
+  "inventoryStoreUnboundMessage": "Inventory belongs to a store, and this POS gets its store from its register. Ask a system administrator to assign this device to an active register, then try again.",
+  "inventoryStoreErrorTitle": "Couldn't load this device's store",
+  "inventoryStoreBanner": "Store: {name}",
+  "@inventoryStoreBanner": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryCountCountedLines": "Counted lines",
+  "inventoryCountSummaryProductsCounted": "{products} products • {counted} counted",
+  "@inventoryCountSummaryProductsCounted": {
+    "placeholders": {
+      "products": {
+        "type": "String"
+      },
+      "counted": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryCountSummaryNetGross": "Net variance: {net} • Gross variance: {gross}",
+  "@inventoryCountSummaryNetGross": {
+    "placeholders": {
+      "net": {
+        "type": "String"
+      },
+      "gross": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryDocumentActionsTooltip": "Print / Save PDF",
+  "itemManagementProductTypeLabel": "Product Type",
+  "itemManagementProductTypeSubtitle": "What kind of item this is — determines how it can be sold, stocked, and purchased.",
+  "itemManagementProductTypeSaleItem": "Sale Item",
+  "itemManagementProductTypeStockItem": "Stock Item",
+  "itemManagementProductTypeService": "Service",
+  "itemManagementProductTypeIngredient": "Ingredient",
+  "itemManagementProductTypeConversionOnly": "Conversion Only",
+  "itemManagementSectionUnits": "Units",
+  "itemManagementSaleUnitLabel": "Sale Unit",
+  "itemManagementPurchaseUnitLabel": "Purchase Unit",
+  "itemManagementStockUnitLabel": "Stock Unit",
+  "itemManagementUnitDefaultOption": "Default (EACH)",
+  "tableQrScreenTitle": "Table QR Code",
+  "tableQrScanToOrderEn": "Scan to Order",
+  "tableQrScanToOrderKm": "ស្កេនដើម្បីកម្មង់",
+  "tableQrLoading": "Preparing QR code...",
+  "tableQrLoadFailed": "Failed to load the QR code: {error}",
+  "@tableQrLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "tableQrMenuUrlNotConfigured": "Menu URL not configured — ask an admin to set it in Settings.",
+  "tableQrPrintButton": "Print",
+  "tableQrSharePdfButton": "Share PDF",
+  "tableQrRegenerateButton": "Regenerate",
+  "tableQrRegenerateConfirmTitle": "Regenerate QR code?",
+  "tableQrRegenerateConfirmMessage": "The previous QR code will stop working immediately — any copies already printed will no longer open the ordering page for this table.",
+  "tableQrRegenerateConfirmButton": "Regenerate",
+  "tableQrRegenerateSuccess": "A new QR code was generated. Reprint it for this table.",
+  "tableQrRegenerateFailed": "Failed to regenerate the QR code: {error}",
+  "@tableQrRegenerateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "tableQrPrintFailed": "Failed to print the QR code: {error}",
+  "@tableQrPrintFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "settingsMyAccount": "My Account",
+  "myAccountNameLabel": "Name",
+  "myAccountEmailLabel": "Email",
+  "myAccountRoleLabel": "Role",
+  "myAccountChangePasswordButton": "Change Password",
+  "changePasswordDialogTitle": "Change Password",
+  "changePasswordCurrentLabel": "Current Password",
+  "changePasswordNewLabel": "New Password",
+  "changePasswordConfirmLabel": "Confirm New Password",
+  "changePasswordMismatch": "New passwords do not match",
+  "changePasswordSuccess": "Password changed successfully",
+  "changePasswordSubmitButton": "Update Password",
+  "openTicketPageStuckTicketsSectionTitle": "Stuck tickets (in progress)",
+  "openTicketPageStuckTicketsSectionSubtitle": "These tickets were checked out on a device that disconnected before finishing. Release one to make it available again.",
+  "openTicketPageReleaseAction": "Release",
+  "openTicketPageReleaseDialogTitle": "Release Ticket?",
+  "openTicketPageReleaseDialogMessage": "This will make the ticket available again as an open ticket.",
+  "openTicketPageReleaseSuccess": "Ticket released — it's available again",
+  "openTicketPageReleaseFailed": "Failed to release ticket: {error}",
+  "@openTicketPageReleaseFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "heldTicketsMoveTableButton": "Move Table",
+  "moveTableDialogTitle": "Move {table} to which table?",
+  "@moveTableDialogTitle": {
+    "placeholders": {
+      "table": {
+        "type": "Object"
+      }
+    }
+  },
+  "moveTableNoFreeTables": "No free tables available",
+  "moveTableSuccess": "Moved {from} to {to}",
+  "@moveTableSuccess": {
+    "placeholders": {
+      "from": {
+        "type": "Object"
+      },
+      "to": {
+        "type": "Object"
+      }
+    }
+  },
+  "printerWindowsRaw": "Windows printer (raw ESC/POS)",
+  "printerWindowsPrinterName": "Windows printer",
+  "printerWindowsRawHint": "Sends the receipt straight to the printer with no page size, so the driver cannot add blank paper. Pick the printer exactly as it is named in Windows.",
+  "printerWindowsNoPrinters": "No printers found",
+  "posSettingsScreenDisplay": "Display",
+  "posSettingsScreenShowLanguageButton": "Show language button on the POS screen",
+  "posSettingsScreenShowLanguageButtonHint": "Adds the language switch to the POS top bar. Off by default; the language can still be changed in Settings.",
+  "cogsCostUnknown": "Cost not recorded",
+  "cogsProfit": "Profit",
+  "cogsReturned": "returned",
+  "cogsRevenue": "Revenue",
+  "cogsUnitCost": "Unit cost",
+  "costBasisBilled": "Billed",
+  "costBasisHint": "Billed = what suppliers invoiced. Received = goods that arrived. Only one is counted.",
+  "costBasisLabel": "Supplier cost counted as",
+  "costBasisReceived": "Received",
+  "financeAddExpense": "Add expense",
+  "financeAddIncome": "Add other income",
+  "financeAmount": "Amount",
+  "financeCategory": "Category",
+  "financeCategoryNameEn": "Name (English)",
+  "financeCategoryNameKm": "Name (Khmer)",
+  "financeCount": "{count} entries",
+  "@financeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "financeDate": "Date",
+  "financeDeleteMessage": "{item} will be removed from the list and the reports.",
+  "@financeDeleteMessage": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "financeDeleteTitle": "Delete this entry?",
+  "financeDeleted": "Deleted",
+  "financeDescription": "Description",
+  "financeEditExpense": "Edit expense",
+  "financeEditIncome": "Edit other income",
+  "financeExpensesTitle": "Expenses",
+  "financeInvalidAmount": "Enter an amount",
+  "financeNewCategory": "New category",
+  "financeNoCategories": "Add a category first",
+  "financeNoEntries": "Nothing recorded for this period",
+  "financeNote": "Note",
+  "financeOtherIncomeTitle": "Other income",
+  "financePayer": "Received from",
+  "financePaymentMethod": "Payment method",
+  "financeReference": "Reference",
+  "financeRequired": "Required",
+  "financeSaved": "Saved",
+  "financeStatusDraft": "Draft",
+  "financeTotal": "Total",
+  "incomeByChannel": "By channel",
+  "incomeCashReceived": "Cash received on these sales",
+  "incomeChannelOther": "Other income",
+  "incomeChannelPOS": "POS",
+  "incomeChannelQR": "QR menu",
+  "incomeChannelWaiter": "Waiter",
+  "incomeCollectionsTitle": "Customer cash received (by payment date)",
+  "incomeCreditRepayments": "Credit repayments — cash, not income",
+  "incomeCreditSales": "Credit sales this period (already in revenue)",
+  "incomeEntries": "Entries",
+  "incomeImmediatePayments": "Paid at the time of sale",
+  "incomeNetCash": "Net cash from customers",
+  "incomeNote": "Revenue is counted when the sale is made. A customer paying a credit sale later is cash received, not new revenue. Tax is not revenue.",
+  "incomeOwed": "Still owed by customers",
+  "incomeReceivableNow": "Customers owe now",
+  "incomeRefundsPaid": "Refunds paid out",
+  "profitByDay": "By day",
+  "profitCogs": "Cost of goods sold",
+  "profitCostIncomplete": "{count} sale lines have no recorded cost, so cost of goods sold is incomplete and gross profit is overstated by up to {amount}.",
+  "@profitCostIncomplete": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "profitCostNote": "Cost of goods sold is the weighted-average cost frozen on each sale line when it was sold. Buying stock is not a cost until it is sold.",
+  "profitIncludeDailyPurchases": "Include Daily Purchases",
+  "profitDailyPurchasesOn": "ON",
+  "profitDailyPurchasesOff": "OFF",
+  "profitDailyPurchasesIncluded": "Daily Purchases: Included",
+  "profitDailyPurchasesExcluded": "Daily Purchases: Excluded",
+  "profitDailyPurchasesHint": "Turn OFF if a product's cost already covers the same ingredients you also enter as Daily Purchases; otherwise that cost is counted twice and net profit is understated.",
+  "profitDailyPurchases": "Daily purchases",
+  "profitEmployeeExpenses": "Employee expenses",
+  "profitExpenses": "Operating expenses",
+  "profitExpensesByCategory": "Expenses by category",
+  "profitExpensesRecorded": "Recorded expenses",
+  "profitGrossMargin": "Gross margin",
+  "profitGrossProfit": "Gross profit",
+  "profitNetMargin": "Net margin",
+  "profitNetProfit": "Net profit",
+  "profitNoData": "Nothing recorded for this period",
+  "profitOtherIncome": "Other income",
+  "profitPayroll": "Payroll",
+  "profitRefunds": "Refunds",
+  "profitSalesRevenue": "Sales revenue",
+  "profitSupplierCost": "Supplier cost",
+  "profitTaxMemo": "Tax collected (not revenue)",
+  "profitTotalIncome": "Total income",
+  "purchaseCostBilled": "Billed",
+  "purchaseCostByDay": "By day",
+  "purchaseCostBySupplier": "By supplier",
+  "purchaseCostCounted": "Counted as cost",
+  "purchaseCostOutstanding": "Outstanding",
+  "purchaseCostPaid": "Paid",
+  "purchaseCostSupplier": "Supplier",
+  "purchaseCostSupplierTotal": "Supplier total",
+  "purchaseCostTotal": "Total purchase cost",
+  "reportsCogsTitle": "Cost of goods sold",
+  "reportsIncomeTitle": "Income",
+  "reportsProfitLossTitle": "Profit & Loss",
+  "reportsPurchaseCostTitle": "Purchase Cost",
+  "customerManagementReturnedGoods": "Goods returned",
+  "financeMenuGroup": "Profit & costs",
+  "reportsHubProfitCostSection": "Profit & Costs",
+  "reportsPurchaseCostSubtitle": "What purchasing cost, by supplier and by day",
+  "reportsProfitLossSubtitle": "Income, costs and profit for a period",
+  "reportsIncomeSubtitle": "Sales revenue and other income, kept apart",
+  "reportsCogsSubtitle": "What the items you sold cost, from each sale's own cost",
+  "financeExpensesSubtitle": "Rent, electricity, salaries, marketing and other costs",
+  "financeOtherIncomeSubtitle": "Money earned outside sales",
+  "profitMargin": "Margin",
+  "creditCollectionTitle": "Collect customer payment",
+  "creditCollectionAmount": "Amount received",
+  "creditCollectionPayAll": "All",
+  "creditCollectionNote": "Cash received against existing debt, oldest first. It is not new sales income.",
+  "creditCollectionAppliedTitle": "How it will be applied",
+  "creditCollectionOpeningBalance": "Opening balance",
+  "creditCollectionAfter": "Owed afterwards",
+  "creditCollectionConfirm": "Collect",
+  "creditCollectionExceeds": "More than the customer owes ({amount})",
+  "creditCollectionDone": "Payment collected",
+  "creditCollectionButton": "Collect payment",
+  "@creditCollectionExceeds": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "financeStatus": "Status",
+  "zReportTitle": "Z Report",
+  "zReportHubSubtitle": "Final, stored report of a closed shift",
+  "zReportFinalBadge": "FINAL",
+  "zReportFinalTitle": "FINAL SHIFT REPORT",
+  "zReportFinalNote": "Final and unchangeable. These figures were frozen when the shift was finalized.",
+  "zReportNumber": "Report number",
+  "zReportClosedAt": "Closed at",
+  "zReportFinalizedAt": "Finalized at",
+  "zReportCountedAt": "Counted at",
+  "zReportClosure": "Closure",
+  "zReportClosedBy": "Closed by",
+  "zReportApprovedBy": "Approved by",
+  "zReportApprovedAt": "Approved at",
+  "zReportApprovalNote": "Approval note",
+  "zReportClosePath": "Close path",
+  "zReportPathCashierClose": "Cashier close",
+  "zReportPathManagerClose": "Manager close",
+  "zReportPathApprovedAfterPending": "Approved after pending",
+  "zReportPathForceClose": "Force close",
+  "zReportVarianceOverThreshold": "Variance was over the threshold",
+  "zReportForceClosedBy": "Force closed by",
+  "zReportAuthorisedBy": "Authorised by",
+  "zReportForceReason": "Reason",
+  "zReportFiguresBasis": "Figures basis",
+  "zReportBasisCashierCount": "Counted at cashier close",
+  "zReportBasisClose": "Captured at direct shift close",
+  "zReportBasisFallback": "Captured using approval-time fallback",
+  "zReportOpenItems": "OPEN ITEMS AT CLOSE",
+  "zReportOpenItemsNote": "Frozen at the cashier's count. Not the current state.",
+  "zReportHeldTickets": "Held tickets",
+  "zReportInProgress": "In progress",
+  "zReportOutstandingCredit": "Outstanding credit",
+  "zReportCashReconciliation": "Cash reconciliation",
+  "zReportReconciled": "Reconciled",
+  "zReportNotReconciled": "Not reconciled",
+  "zReportNotFinalizedTitle": "Z Report not available",
+  "zReportNotFinalized": "This shift has not been finalized yet.",
+  "zReportNotFound": "Z Report not found for this shift.",
+  "zReportPermissionDenied": "You do not have permission to view this Z Report.",
+  "zReportLoadFailed": "Unable to load Z Report.\nPlease try again.",
+  "zReportMalformed": "The server sent an incomplete Z Report, so nothing is shown instead of wrong numbers.",
+  "zReportShowingPrevious": "Showing the last report loaded.",
+  "zReportSelectTitle": "Z Report - choose a shift",
+  "zReportSelectHint": "Only closed shifts have a Z Report.",
+  "zReportSelectEmpty": "No finalized shifts yet",
+  "zReportListLoadFailed": "Unable to load the list of Z Reports.\nPlease try again.",
+  "zReportListPermissionDenied": "You do not have permission to list Z Reports.",
+  "zReportPrintFooter": "FINAL Z REPORT",
+  "dailyReportBusinessDay": "Business Day: {date}",
+  "@dailyReportBusinessDay": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "dailyReportLiveNote": "Live business-day report. Figures follow the activity recorded on this date.",
+  "dailyReportLoading": "Loading Daily Report...",
+  "dailyReportLoadFailed": "The Daily Report could not be loaded.\nPlease try again.",
+  "dailyReportPermissionDenied": "You do not have permission to view reports.",
+  "dailyReportMalformed": "The server sent a Daily Report this app cannot read.",
+  "dailyReportEmpty": "No business activity for this date.",
+  "dailyReportFilterDate": "Date",
+  "dailyReportFilterStore": "Store",
+  "dailyReportFilterRegister": "Register",
+  "dailyReportFilterShift": "Shift",
+  "dailyReportFilterMethod": "Payment method",
+  "dailyReportFilterAll": "All",
+  "dailyReportSummary": "Summary",
+  "dailyReportSalesSection": "Sales",
+  "dailyReportTotalSales": "Total Sales (incl. tax)",
+  "dailyReportBeforeTax": "Before Tax",
+  "dailyReportTax": "Tax",
+  "dailyReportDiscounts": "Discounts",
+  "dailyReportGrossSales": "Gross Sales",
+  "dailyReportCharges": "Charges",
+  "dailyReportSalesCount": "Sales count",
+  "dailyReportCreditSales": "Credit Sales",
+  "dailyReportSalesNotFiltered": "All sales - not filtered by payment method",
+  "dailyReportPayments": "Payments Received",
+  "dailyReportRefunds": "Refunds",
+  "dailyReportRefundsHint": "Money paid back to customers",
+  "dailyReportRepayments": "Customer Repayments",
+  "dailyReportRepaymentsHint": "Credit repayments received on this date",
+  "dailyReportCash": "Cash",
+  "dailyReportNonCash": "Non-cash",
+  "dailyReportTotal": "Total",
+  "dailyReportNoneRecorded": "None recorded",
+  "dailyReportCashMovement": "Cash Movement",
+  "dailyReportSaleCash": "Cash sales",
+  "dailyReportCashRepayments": "Cash repayments",
+  "dailyReportCashRefunds": "Cash refunds",
+  "dailyReportCashIn": "Cash in",
+  "dailyReportPaidIn": "Paid in",
+  "dailyReportCashOut": "Cash out",
+  "dailyReportPaidOut": "Paid out",
+  "dailyReportNetMovement": "Net cash movement",
+  "dailyReportCashMovementPaymentOnly": "Cash payment events only",
+  "dailyReportCashMovementEmpty": "No cash movement applies to this payment method",
+  "dailyReportCreditReturns": "Credit Returns",
+  "dailyReportCreditReturnsNotFiltered": "All credit returns - not filtered by payment method",
+  "dailyReportReturned": "Returned",
+  "dailyReportReturnedTax": "Returned tax",
+  "dailyReportCashRefunded": "Cash refunded",
+  "dailyReportIncludedInRefunds": "Included in Refunds - not an additional outflow",
+  "dailyReportSourceLive": "Live",
+  "dailyReportSourceAudit": "Historical audit backfill",
+  "dailyReportSourceUndated": "Historical date fallback",
+  "dailyReportSourceOther": "Other source: {source}",
+  "@dailyReportSourceOther": {
+    "placeholders": {
+      "source": {
+        "type": "Object"
+      }
+    }
+  },
+  "dailyReportPrecisionExact": "Exact date",
+  "dailyReportPrecisionFallback": "Shown on the sale's day - the real return date is unknown",
+  "dailyReportPrecisionUnknown": "Date precision unknown",
+  "dailyReportLateCompletions": "Late Completions",
+  "dailyReportLateHint": "Completed after the originating shift was closed.",
+  "dailyReportLateCount": "{count} sales",
+  "@dailyReportLateCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "dailyReportUnassigned": "Unassigned / Legacy",
+  "dailyReportUnassignedIncluded": "Records with no shift. Included in the totals above.",
+  "dailyReportUnassignedOutside": "Outside selected scope - not included in the totals above.",
+  "dailyReportShifts": "Shifts",
+  "dailyReportShiftTitle": "Shift #{id}",
+  "@dailyReportShiftTitle": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "dailyReportShiftsNoRegister": "Shifts without a register",
+  "dailyReportOpenedBy": "Opened by {name}",
+  "@dailyReportOpenedBy": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "dailyReportAppearsActivity": "Had activity",
+  "dailyReportAppearsOpened": "Opened this day",
+  "dailyReportAppearsClosed": "Closed this day",
+  "dailyReportAppearsApproved": "Approved this day",
+  "dailyReportAppearsCounted": "Counted this day",
+  "dailyReportSpansDates": "Spans several dates",
+  "dailyReportDateSlice": "Figures are this date's slice only",
+  "dailyReportReconciliation": "Shift Reconciliation",
+  "dailyReportReconciliationHint": "Drawer count facts. Not part of the daily totals.",
+  "dailyReportOpeningCash": "Opening cash",
+  "dailyReportCountedCash": "Counted cash",
+  "dailyReportExpectedCash": "Expected cash",
+  "dailyReportVariance": "Variance",
+  "dailyReportCountedAt": "Counted at",
+  "dailyReportZReport": "Z Report",
+  "dailyReportReconLive": "Live (shift still open)",
+  "dailyReportReconPending": "Pending approval (frozen count)",
+  "dailyReportReconFinal": "Final (Z Report)",
+  "dailyReportReconStored": "Stored shift figures",
+  "dailyReportPickDate": "Change date",
+  "dailyReportExportCsv": "Export CSV",
+  "dailyReportExportPdf": "Export PDF",
+  "dailyReportExporting": "Exporting...",
+  "dailyReportExportSaved": "Saved to {path}",
+  "@dailyReportExportSaved": {
+    "placeholders": {
+      "path": {
+        "type": "Object"
+      }
+    }
+  },
+  "dailyReportExportPdfDone": "The PDF was saved or shared.",
+  "dailyReportExportNotCompleted": "The export was not completed.",
+  "dailyReportExportFailed": "Export failed: {error}",
+  "@dailyReportExportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "dailyReportExportUnsupported": "Saving files is not supported on this device.",
+  "dailyReportAllStores": "All Stores",
+  "dailyReportAllRegisters": "All Registers",
+  "dailyReportAllShifts": "All Shifts",
+  "dailyReportCsvMetric": "Metric",
+  "dailyReportCsvMethod": "Method",
+  "dailyReportCsvCount": "Count",
+  "dailyReportCsvValue": "Value",
+  "dailyReportCsvSource": "Source",
+  "dailyReportCsvDatePrecision": "Date precision",
+  "dailyReportCsvAccountingNote": "Accounting note",
+  "dailyReportCsvIncludedInRefundsFlag": "Included in refunds",
+  "dailyReportCsvAdditionalOutflowFlag": "Additional cash outflow",
+  "dailyReportCsvScope": "Scope",
+  "dailyReportCsvIncludedInTotals": "Included in totals",
+  "dailyReportCsvAppearsBecause": "Appears because",
+  "dailyReportCsvSpansDates": "Spans dates",
+  "dailyReportCsvDateSlice": "Date slice",
+  "dailyReportCsvStatus": "Status",
+  "dailyReportCsvBasis": "Basis",
+  "dailyReportCsvCompletedAfterClose": "Completed after shift close",
+  "dailyReportCsvNotPartOfTotals": "NOT PART OF DAILY TOTALS",
+  "dailyReportCsvCurrency": "Currency",
+  "dailyReportCsvTimezone": "Timezone",
+  "dailyReportCsvBusinessDay": "Business Day",
+  "dailyReportCsvOpenedBy": "Opened by",
+  "unitAllowsFractionTitle": "Allows fractions",
+  "unitAllowsFractionSubtitle": "Off = whole numbers only (e.g. boxes). Quantities allow up to 3 decimals when on.",
+  "quantityErrorInvalid": "Enter a valid number",
+  "quantityErrorTooManyDecimals": "At most 3 decimal places",
+  "quantityErrorWholeOnly": "This unit allows whole numbers only",
+  "quantityErrorNotPositive": "Must be greater than 0",
+  "quantityErrorTooLarge": "Number is too large",
+  "itemManagementAdjustCost": "Adjust cost",
+  "itemManagementAdjustCostTitle": "Adjust cost",
+  "itemManagementAdjustCostCurrent": "Current cost: {cost}",
+  "@itemManagementAdjustCostCurrent": {"placeholders": {"cost": {"type": "String"}}},
+  "itemManagementAdjustCostNewLabel": "New cost *",
+  "itemManagementAdjustCostReasonLabel": "Reason *",
+  "itemManagementAdjustCostReasonHint": "Why is the cost changing?",
+  "itemManagementCostReadOnlyHint": "Set by purchases. Use \"Adjust cost\" to correct it.",
+  "itemManagementAdjustCostForbidden": "You do not have permission to adjust product cost. Ask an owner or a manager who can manage products.",
+  "itemManagementAdjustCostDone": "Cost adjusted to {cost}",
+  "@itemManagementAdjustCostDone": {"placeholders": {"cost": {"type": "String"}}},
+  "storesRegistersTitle": "Stores & Registers",
+  "storesRegistersSettingsSubtitle": "Create and edit stores and registers",
+  "storesRegistersNotAllowed": "Only a system administrator can manage stores and registers.",
+  "storesRegistersAddStore": "Add store",
+  "storesRegistersEditStore": "Edit store",
+  "storesRegistersAddRegister": "Add register",
+  "storesRegistersEditRegister": "Edit register",
+  "storesRegistersName": "Name *",
+  "storesRegistersAddress": "Address",
+  "storesRegistersPhone": "Phone",
+  "storesRegistersCode": "Code *",
+  "storesRegistersCodeHint": "For example REG1",
+  "storesRegistersRequired": "Required",
+  "storesRegistersNoStores": "No stores yet. Add the first store.",
+  "storesRegistersNoRegisters": "No registers in this store yet.",
+  "storesRegistersActive": "Active",
+  "storesRegistersInUse": "shift in progress",
+  "storesRegistersSaved": "Saved",
+  "storesRegistersLoadFailed": "Could not load stores and registers.",
+  "storesRegistersForbidden": "You do not have permission to do this.",
+  "storesRegistersSaveFailed": "Could not save: {detail}",
+  "storesRegistersUnbindAll": "Unbind all devices",
+  "storesRegistersUnbindAllTitle": "Unbind all devices in {store}?",
+  "@storesRegistersUnbindAllTitle": {"placeholders": {"store": {"type": "String"}}},
+  "storesRegistersUnbindAllBody": "Every POS device in this store will lose its register and must be assigned one again before it can sell. This cannot be undone.\n\nIt is refused, and nothing is unbound, while any register in this store has an open shift or one waiting for manager approval. Close or approve those shifts first.",
+  "storesRegistersUnbindAllAction": "Unbind all",
+  "storesRegistersUnbindAllDone": "Devices unbound: {count}",
+  "@storesRegistersUnbindAllDone": {"placeholders": {"count": {"type": "int"}}},
+  "storesRegistersUnbindAllFailed": "Could not unbind devices: {detail}",
+  "@storesRegistersUnbindAllFailed": {"placeholders": {"detail": {"type": "String"}}},
+  "@storesRegistersSaveFailed": {"placeholders": {"detail": {"type": "String"}}},
+  "approvalDialogTitle": "Manager approval",
+  "approvalDialogExplain": "{action} needs a manager's approval. Ask a manager to enter their e-mail and password.",
+  "@approvalDialogExplain": {"placeholders": {"action": {"type": "String"}}},
+  "approvalDialogAmount": "Amount: {amount}",
+  "@approvalDialogAmount": {"placeholders": {"amount": {"type": "String"}}},
+  "approvalApproverEmail": "Manager e-mail",
+  "approvalApproverPassword": "Manager password",
+  "approvalReasonOptional": "Reason (optional)",
+  "approvalApprove": "Approve",
+  "approvalCredentialsRequired": "Enter the manager's e-mail and password.",
+  "approvalCancelled": "Approval cancelled. Nothing was done.",
+  "approvalActionVoidSale": "Voiding this sale",
+  "approvalActionRestoreSale": "Restoring this sale",
+  "approvalActionRefund": "This refund",
+  "approvalActionDiscount": "A discount above the limit",
+  "approvalActionPriceOverride": "A change of price",
+  "approvalActionCashOut": "A cash-out above the limit",
+  "approvalActionUnknown": "This action",
+  "permissionDeniedMessage": "You do not have permission to do this.",
+  "sessionEndedNotice": "Your session ended, please log in again.",
+  "shiftScreenReasonRequired": "A reason is required for cash in and cash out.",
+  "approvalLimitsTitle": "Approval limits",
+  "approvalLimitsHint": "Above these limits, a cashier needs a manager's approval. Cash-out is in the store currency.",
+  "approvalLimitDiscountLabel": "Discount limit (% of the bill)",
+  "approvalLimitCashOutLabel": "Cash-out limit ({currency})",
+  "@approvalLimitCashOutLabel": {"placeholders": {"currency": {"type": "String"}}},
+  "approvalLimitDiscountInvalid": "The discount limit must be a number from 0 to 100.",
+  "approvalLimitCashOutInvalid": "The cash-out limit must be a number of 0 or more.",
+  "approvalLimitsReadOnly": "You can see these limits but only someone who manages settings can change them.",
+  "roleGroupSale": "Sale (till)",
+  "roleGroupManagement": "Management",
+  "roleGroupBoth": "Both",
+  "roleLockedOwner": "The OWNER role always holds every permission and cannot be edited.",
+  "roleOwnerOnlyEdit": "Only an owner can edit this role.",
+  "rolePermissionSystemAdminOnly": "Only a system administrator can change this.",
+  "roleReadOnlyBadge": "Read only",
+  "roleEditorReasonLabel": "Why are you changing this? (optional, kept in the history)",
+  "roleSaved": "Role saved.",
+  "roleAuditButton": "History",
+  "roleAuditTitle": "Role change history",
+  "roleAuditEmpty": "No role changes recorded yet.",
+  "roleAuditGrant": "{permission} was granted to {role}",
+  "@roleAuditGrant": {"placeholders": {"permission": {"type": "String"}, "role": {"type": "String"}}},
+  "roleAuditRevoke": "{permission} was removed from {role}",
+  "@roleAuditRevoke": {"placeholders": {"permission": {"type": "String"}, "role": {"type": "String"}}},
+  "roleAuditAssign": "{user} was given the role {role}",
+  "@roleAuditAssign": {"placeholders": {"user": {"type": "String"}, "role": {"type": "String"}}},
+  "roleAuditRemoveRole": "{user} no longer has the role {role}",
+  "@roleAuditRemoveRole": {"placeholders": {"user": {"type": "String"}, "role": {"type": "String"}}},
+  "roleAuditOther": "{action} on {role}",
+  "@roleAuditOther": {"placeholders": {"action": {"type": "String"}, "role": {"type": "String"}}},
+  "roleAuditBy": "by {actor}",
+  "@roleAuditBy": {"placeholders": {"actor": {"type": "String"}}},
+  "roleAuditReason": "Reason: {reason}",
+  "@roleAuditReason": {"placeholders": {"reason": {"type": "String"}}},
+  "roleChangeAction": "Change role",
+  "roleChangeTitle": "Change the role of {user}",
+  "@roleChangeTitle": {"placeholders": {"user": {"type": "String"}}},
+  "roleChangeConfirm": "Change {user} from {from} to {to}? Their permissions change at once.",
+  "@roleChangeConfirm": {"placeholders": {"user": {"type": "String"}, "from": {"type": "String"}, "to": {"type": "String"}}},
+  "roleChangeDone": "The role was changed.",
+  "roleChangeNotAllowed": "Only an owner can change this account.",
+  "roleChangeConfirmButton": "Change role",
+  "myAccountDeviceTitle": "My account & device",
+  "myAccountDevicePreferences": "Language and appearance",
+  "myAccountDevicePrinter": "This device's printer",
+  "voidTicketReasonTitle": "Why is this ticket being deleted?",
+  "voidTicketReasonHint": "This ticket was already sent to the kitchen or paid on, so a reason is kept and a manager approves.",
+  "voidReasonLabel": "Reason (required)",
+  "voidReasonRequired": "A reason is required.",
+  "voidTicketDone": "The ticket was deleted and kept as a voided record.",
+  "receiptsScreenVoidAction": "Void",
+  "receiptsScreenVoidTitle": "Void this sale",
+  "receiptsScreenVoidConfirm": "Void {sale}? Everything paid is given back (a full refund), the items return to stock, and a manager's approval is recorded.",
+  "@receiptsScreenVoidConfirm": {"placeholders": {"sale": {"type": "String"}}},
+  "receiptsScreenVoidConfirmButton": "Void sale",
+  "receiptsScreenVoidDone": "The sale was voided and the payment given back.",
+  "approvalActionVoidTicket": "Deleting this ticket",
+  "approvalLimitRefundLabel": "Refund limit without a second person ({currency})",
+  "@approvalLimitRefundLabel": {"placeholders": {"currency": {"type": "String"}}},
+  "approvalLimitRefundInvalid": "The refund limit must be a number of 0 or more.",
+  "refundConfirmNoApproval": "This refund is within your limit: no approval is needed.",
+  "refundConfirmNeedsApproval": "This refund is above your limit: another user who may refund will be asked to approve it.",
+  "receiptVoidedLabel": "VOIDED",
+  "receiptVoidedDetail": "Voided {when}. Reason: {reason}",
+  "@receiptVoidedDetail": {"placeholders": {"when": {"type": "String"}, "reason": {"type": "String"}}},
+  "receiptVoidedBy": "By {user}, approved by {approver}",
+  "@receiptVoidedBy": {"placeholders": {"user": {"type": "String"}, "approver": {"type": "String"}}},
+  "storePickerTitle": "Select a store",
+  "storePickerMessage": "Choose the store you are working in. Stock and reports are for this store.",
+  "needsStoreTitle": "Needs a store",
+  "needsStoreIntro": "These were created before their store was known. Choose a store for each one; nothing here is ever voided automatically.",
+  "needsStoreTickets": "Open tickets",
+  "needsStoreTables": "Tables",
+  "needsStoreReservations": "Reservations",
+  "needsStoreEmpty": "Nothing needs a store.",
+  "needsStoreAssign": "Assign store",
+  "needsStoreChoose": "Choose a store",
+  "needsStoreAssigned": "Store assigned",
+  "needsStoreOverdueHours": "{hours} h without a store",
+  "needsStoreAssignHere": "Assign to this store",
+  "needsStoreLoadFailed": "Could not load the list.",
+  "@needsStoreOverdueHours": {"placeholders": {"hours": {"type": "int"}}},
+  "storeSettingsTitle": "Company & store settings",
+  "storeSettingsCompanySection": "Company",
+  "storeSettingsCompanyHint": "These values apply to every store that has not set its own.",
+  "storeSettingsThisStore": "This store: {name}",
+  "storeSettingsInherited": "Company value: {value}",
+  "storeSettingsOwn": "This store's own value",
+  "storeSettingsUseCompany": "Use company value",
+  "storeSettingsSave": "Save",
+  "storeSettingsSaved": "Saved",
+  "storeSettingsChooseStore": "Choose the store you are working in first.",
+  "storeSettingsLoadFailed": "Could not load or save the settings.",
+  "storeSettingsOn": "On",
+  "storeSettingsOff": "Off",
+  "storeSettingDiscountLimit": "Discount without approval (%)",
+  "storeSettingCashOutLimit": "Cash-out without approval",
+  "storeSettingRefundLimit": "Cash refund without approval",
+  "storeSettingAlertHours": "Hours before an unplaced ticket is highlighted",
+  "storeSettingStaleTimeout": "Minutes before an abandoned held ticket is released",
+  "storeSettingRequireShift": "Require an open shift for sales",
+  "storeSettingDisplayName": "Receipt: shop name",
+  "storeSettingAddress": "Receipt: address",
+  "storeSettingPhone": "Receipt: phone",
+  "storeSettingTaxIdLine": "Receipt: tax id line",
+  "storeSettingFooter": "Receipt: footer text",
+  "@storeSettingsThisStore": {"placeholders": {"name": {"type": "String"}}},
+  "@storeSettingsInherited": {"placeholders": {"value": {"type": "String"}}},
+  "settingsLimitsMoved": "Approval limits are company settings. Change them in Company & store settings.",
+  "storeSettingInvoicePrefix": "Document number prefix",
+  "storeSettingInvoicePrefixHint": "e.g. A- gives A-00001. Only new documents use it; documents already issued keep their numbers.",
+  "storeSettingsNotSet": "Not set",
+  "storeSettingsNotSetPrefix": "Not set (standard number format)",
+  "financeStoreField": "Store",
+  "financeCompanyWideOption": "Company-wide (not allocated)",
+  "reportStoreLine": "Store: {name}",
+  "reportCompanyWideTitle": "Company-wide (not allocated)",
+  "reportByStoreTitle": "By store",
+  "@reportStoreLine": {"placeholders": {"name": {"type": "String"}}},
+  "dailyCloseTitle": "Store daily close",
+  "dailyCloseDate": "Date",
+  "dailyCloseShifts": "Shifts closed",
+  "dailyCloseZReports": "Z Reports",
+  "dailyCloseVoids": "Voids",
+  "dailyCloseNoShifts": "No shift was closed on this day.",
+  "dailyCloseLoadFailed": "Could not load the daily close.",
+  "dailyCloseNote": "Added up from the Z Reports of this store's shifts",
+  "dailyCloseAddress": "Address",
+  "dailyClosePhone": "Phone",
+  "settingsCatAccountTitle": "My account",
+  "settingsCatAccountSubtitle": "Your profile, password and sign-out",
+  "settingsCatGeneralTitle": "General",
+  "settingsCatGeneralSubtitle": "Language, default currency, shifts and appearance",
+  "settingsCatBusinessTitle": "Business & Tax",
+  "settingsCatBusinessSubtitle": "Company profile, logo, contact details and tax",
+  "settingsCatPaymentsTitle": "Payments & Currency",
+  "settingsCatPaymentsSubtitle": "Payment methods, currencies and exchange rates",
+  "settingsCatHardwareTitle": "Printers & Hardware",
+  "settingsCatHardwareSubtitle": "Receipt printers (USB, Bluetooth, Wi-Fi), paper size and test print",
+  "settingsCatNetworkTitle": "Network & Sync",
+  "settingsCatNetworkSubtitle": "Pairing server address for customer and kitchen screens",
+  "settingsCatPosTitle": "POS, Stores & Rewards",
+  "settingsCatPosSubtitle": "POS options, register devices, stores and rewards",
+  "storeContextSelectTitle": "Select a store",
+  "storeSwitcherAllStores": "All stores",
+  "storeBadgeFixedTooltip": "Store is fixed for your account",
+  "storeRegisterBadgeNoRegister": "No Register",
+  "ownerEodTitle": "Owner end of day",
+  "ownerEodRun": "Run end of day",
+  "ownerEodRunConfirm": "Run the end of day for {date}? This saves the day's figures.",
+  "@ownerEodRunConfirm": {"placeholders": {"date": {"type": "String"}}},
+  "ownerEodRunDone": "End of day saved",
+  "ownerEodDate": "Date",
+  "ownerEodNetSales": "Net sales",
+  "ownerEodCashCollected": "Cash collected",
+  "ownerEodNewCredit": "New credit",
+  "ownerEodArBalance": "Receivables balance",
+  "ownerEodOverdue": "Overdue over 30 days",
+  "ownerEodSalesCount": "Sales",
+  "ownerEodPaymentsCount": "Payments",
+  "ownerEodCollections": "Collected by payment method",
+  "ownerEodAging": "Receivables aging",
+  "ownerEodCustomerCredit": "Customer credit",
+  "ownerEodInvoices": "Open invoices",
+  "ownerEodSnapshot": "Saved end of day",
+  "ownerEodLive": "Live figures (not yet run)",
+  "ownerEodNoData": "Nothing for this day",
+  "ownerEodInvoiceCount": "{count} invoices",
+  "@ownerEodInvoiceCount": {"placeholders": {"count": {"type": "String"}}},
+  "ownerEodDaysOutstanding": "{days} days",
+  "@ownerEodDaysOutstanding": {"placeholders": {"days": {"type": "String"}}},
+  "terminalStoreMismatch": "Terminal is bound to {terminalStore}. Cannot process checkout for {activeStore}.",
+  "@terminalStoreMismatch": {"placeholders": {"terminalStore": {"type": "String"}, "activeStore": {"type": "String"}}},
+  "storeSwitchDiscardTitle": "Discard Cart?",
+  "storeSwitchDiscardMessage": "Switching stores will clear the current cart items. Do you want to proceed?",
+  "storeSwitchDiscardConfirm": "Discard & Switch",
+  "createEmployeeAddNewPosition": "Add new position…",
+  "createEmployeeAddNewDepartment": "Add new department…",
+  "createEmployeeNewPositionTitle": "New position",
+  "createEmployeeNewDepartmentTitle": "New department",
+  "createEmployeePositionDepartmentLabel": "Department (optional)",
+  "storeAssignmentLabel": "Store Assignment",
+  "storeAssignmentChoose": "Choose a store",
+  "storeAssignmentNone": "No store",
+  "storeAssignmentSaveFailed": "Saved, but the store assignment failed: {error}",
+  "@storeAssignmentSaveFailed": {"placeholders": {"error": {"type": "String"}}},
+  "employeeAssignedStore": "Assigned Store: {name}",
+  "@employeeAssignedStore": {"placeholders": {"name": {"type": "String"}}},
+  "storeSettingThemeColor": "Theme Color",
+  "storeSettingColorCustom": "Custom",
+  "storeSettingColorHint": "Hex colour, e.g. #00897B",
+  "storeSettingColorInvalid": "Enter a colour like #00897B (six hex digits).",
+  "storeSettingColorTeal": "Teal",
+  "storeSettingColorBlue": "Blue",
+  "storeSettingColorRed": "Red",
+  "storeSettingColorOrange": "Orange",
+  "storeSettingColorPurple": "Purple",
+  "storeSettingColorDark": "Dark",
+  "settingsCatStoreProfileTitle": "Store profile",
+  "settingsCatStoreProfileSubtitle": "Name, address, phone and tax line printed for your store",
+  "settingsStoreProfile": "Store profile",
+  "settingsStoreOnlyHint": "These settings apply to your store only: {name}",
+  "@settingsStoreOnlyHint": {"placeholders": {"name": {"type": "String"}}},
+  "settingsNoStoreForSettings": "No store is assigned to this account or device, so there is nothing to configure.",
+  "userPermissionsButtonTooltip": "Permissions",
+  "userPermissionsDialogTitle": "Permissions - {name}",
+  "@userPermissionsDialogTitle": {"placeholders": {"name": {"type": "String"}}},
+  "userPermissionsRoleHint": "Role: {roles}. You can only give permissions you have yourself.",
+  "@userPermissionsRoleHint": {"placeholders": {"roles": {"type": "String"}}},
+  "userPermissionsNoneToGive": "You have no permissions to give.",
+  "userPermissionsGroupSale": "Till & service",
+  "userPermissionsGroupManagement": "Management",
+  "userPermissionsFromRole": "From role",
+  "roleTopManagementOnlyEdit": "Only Top Management can modify global role templates. Please assign individual user permissions instead.",
+  "inventoryAllStoresReadOnly": "All stores - read only. Pick one store to create or change anything.",
+  "permRecommendedFor": "Recommended for {roles}",
+  "@permRecommendedFor": {"placeholders": {"roles": {"type": "String"}}},
+  "permInvPurchasesCreate": "Create and edit purchase orders (submit, send, close)",
+  "permInvPurchasesApprove": "Approve purchase orders",
+  "permInvPurchasesCancel": "Cancel purchase orders",
+  "permInvPurchasesReceive": "Receive goods",
+  "permInvPurchasesReturn": "Return goods to a supplier",
+  "permInvTransfersCreate": "Create transfers",
+  "permInvTransfersComplete": "Complete transfers",
+  "permInvTransfersCancel": "Cancel transfers",
+  "permInvAdjustmentsCreate": "Create adjustments",
+  "permInvAdjustmentsStockIn": "Add stock directly (stock-in)",
+  "permInvAdjustmentsConvert": "Convert products",
+  "permInvCountsStart": "Start a count",
+  "permInvCountsEnter": "Enter counted quantities",
+  "permInvCountsPost": "Post a count",
+  "permInvProductionRecipeManage": "Manage recipes",
+  "permInvProductionCreate": "Create production orders",
+  "permInvProductionStart": "Start production orders",
+  "permInvProductionComplete": "Complete production orders",
+  "permInvProductionCancel": "Cancel production orders",
+  "permInvSuppliersManage": "Add and edit suppliers",
+  "permInvSuppliersDelete": "Delete suppliers",
+  "permInvDailyPurchaseManage": "Add and edit daily purchases",
+  "permInvDailyPurchaseDelete": "Delete daily purchases",
+  "permCatalogItemsCreate": "Add Item",
+  "permCatalogItemsEdit": "Edit Item",
+  "permCatalogItemsCostAdjust": "Adjust Cost",
+  "permCatalogItemsDelete": "Delete Item",
+  "permCatalogCategoriesCreate": "Add Category",
+  "permCatalogCategoriesEdit": "Edit Category",
+  "permCatalogModifiersCreate": "Add Modifier",
+  "permCatalogModifiersEdit": "Edit Modifier",
+  "permCatalogModifiersDelete": "Delete Modifier",
+  "permCatalogModifiersAssign": "Assign Modifiers to Items",
+  "permCatalogUnitsCreate": "Add Unit",
+  "permCatalogUnitsEdit": "Edit Unit (and switch on / off)",
+  "permCatalogDiscountsCreate": "Add Discount",
+  "permCatalogDiscountsEdit": "Edit Discount",
+  "permCatalogDiscountsDelete": "Delete Discount",
+  "permCatalogPriceLists": "Price Lists",
+  "permCatalogPriceListsManage": "Manage Price Lists",
+  "permRoleCashiers": "Cashiers",
+  "permRoleManagers": "Managers",
+  "permRoleAccountants": "Accountants",
+  "permRoleOwners": "Owners",
+  "permOpens": "Opens: {items}",
+  "@permOpens": {"placeholders": {"items": {"type": "String"}}},
+  "permGroupOther": "Other permissions",
+  "permPaymentProcess": "Take payments",
+  "permDiscountApply": "Give discounts at the till",
+  "permDiscountOverLimit": "Give discounts above the limit",
+  "permPriceOverride": "Change a price at the till",
+  "permVoidSale": "Void a sale",
+  "permRefund": "Refund a sale",
+  "permHeldTicketRelease": "Release a held ticket",
+  "permKitchen": "Kitchen and waiter orders",
+  "permDiningView": "See dining sessions",
+  "permDiningManage": "Manage dining sessions",
+  "permExpenseManage": "Add and edit expenses and other income",
+  "permExpenseApprove": "Approve expenses and other income",
+  "permEmployeeManage": "Add and edit employees",
+  "permPayrollView": "See payroll",
+  "permPayrollManage": "Create, approve and pay payroll runs",
+  "permCustomerCredit": "Customer credit",
+  "permReservationManage": "Create and change reservations",
+  "permShiftOpen": "Open a shift",
+  "permShiftClose": "Close your own shift",
+  "permCashEvent": "Cash in and cash out",
+  "permGroupPosSales": "POS & Sales",
+  "permPosRegisterSell": "Sell",
+  "permPosRegisterPay": "Pay",
+  "permPosRegisterPayLater": "Pay Later",
+  "permPosRegisterDiscount": "Discount",
+  "permPosRegisterDiscountOverLimit": "Discount Over Limit",
+  "permPosRegisterPriceOverride": "Price Override",
+  "permPosReceiptsViewAll": "View All Stores",
+  "permPosReceiptsReprintAny": "Reprint Any Date",
+  "permPosReceiptsRefund": "Refund",
+  "permPosReceiptsRefundApprove": "Refund Approver",
+  "permPosReceiptsVoid": "Void",
+  "permPosReceiptsRestore": "Restore",
+  "navDiningTickets": "Dining & Tickets",
+  "permDiningKitchen": "Kitchen",
+  "permDiningTablesEdit": "Edit / Status",
+  "permDiningTablesDelete": "Delete",
+  "permDiningTablesQr": "Generate QR",
+  "permDiningTablesQrRegenerate": "Regenerate QR",
+  "permDiningTablesAssignStore": "Assign Store",
+  "permDiningReservationsCreate": "Create",
+  "permDiningReservationsArrive": "Arrive / Seat",
+  "permDiningReservationsCancel": "Cancel / No-show",
+  "permDiningTicketsRelease": "Release Stuck Ticket",
+  "permDiningTicketsVoid": "Void",
+  "permDiningTicketsMove": "Move Table",
+  "permDiningTicketsSplitMerge": "Split / Merge",
+  "permDiningTicketsCloseSession": "Close Session",
+  "permDiningKitchenSend": "Send to Kitchen",
+  "permDiningKitchenOperate": "Operate / Bump",
+  "permDiningKitchenCancel": "Cancel",
+  "permDiningKitchenDeliver": "Mark Delivered",
+  "navShiftsCash": "Shifts & Cash",
+  "permShiftsCurrent": "Current Shift",
+  "permShiftsCurrentOpen": "Open Shift",
+  "permShiftsCurrentClose": "Close Own Shift",
+  "permShiftsCurrentForceClose": "Force Close Others",
+  "permShiftsVarianceApprove": "Approve Variances",
+  "permShiftsCash": "Cash Events",
+  "permShiftsCashIn": "Cash In / Paid In",
+  "permShiftsCashOut": "Cash Out / Paid Out",
+  "permShiftsCashOutOverLimit": "Cash Out Over Limit",
+  "permShiftsCashOpenDrawer": "Open Drawer",
+  "permShiftsReportsViewAll": "View All Cashiers",
+  "permShiftsZreportDailyClose": "Store Daily Close",
+  "permShiftsRegisters": "Registers & Devices",
+  "permShiftsRegistersManage": "Manage Registers",
+  "permShiftsRegistersBindDevice": "Bind Devices",
+  "permSettingsStoreValues": "Store Values & Limits",
+  "permSettingsGeneralManage": "Change General Settings",
+  "permSettingsCompanyManage": "Edit Company Profile",
+  "permSettingsTaxManage": "Change Tax Settings",
+  "permSettingsPaymentMethodsManage": "Manage Payment Methods",
+  "permSettingsCurrenciesManage": "Manage Currencies",
+  "permSettingsCurrenciesRateManage": "Change Exchange Rates",
+  "permSettingsPrintersManage": "Change Printer Settings",
+  "permSettingsPosManage": "Change POS Settings",
+  "permSettingsPosSecurityManage": "PIN, Discount Reason & Presets",
+  "permSettingsStoreManage": "Edit Store Values",
+  "permSettingsCompanyDefaultsManage": "Edit Company Defaults",
+  "permSettingsLimitsManage": "Change Approval Limits",
+  "settingsNoPermissionToChange": "You don't have permission to change this.",
+  "permGroupCustomersLoyalty": "Customers & Loyalty",
+  "permCustomersCreditAccounts": "Credit Accounts",
+  "permCustomersLoyaltyPoints": "Loyalty Points",
+  "permCustomersListEdit": "Edit Customer",
+  "permCustomersListDelete": "Delete Customer",
+  "permCustomersCreditLimit": "Credit Limit",
+  "permCustomersCreditHold": "Credit Hold",
+  "permCustomersCreditCollect": "Collect Payment",
+  "permCustomersCreditOpeningBalance": "Opening Balance",
+  "permCustomersCreditAdjust": "Credit/Debit Notes",
+  "permCustomersLoyaltyAdjustPoints": "Adjust Points",
+  "permCustomersRewardsManage": "Manage Rewards",
+  "customerManagementCreditHoldLabel": "Credit hold",
+  "customerManagementCreditHoldHint": "Blocks new credit sales for this customer",
+  "navReportsHub": "Reports Hub",
+  "permReportsDaily": "Daily Reports",
+  "permReportsSales": "Sales Reports",
+  "permReportsStaff": "Staff Reports",
+  "permReportsTaxes": "Taxes",
+  "permReportsInventory": "Inventory Reports",
+  "permReportsFinance": "Finance Reports",
+  "permReportsProfit": "Profit & Cost",
+  "permReportsAudit": "Audit",
+  "permReportsExport": "Export",
+  "navFinance": "Finance",
+  "permFinanceExpensesCreate": "Add Expense",
+  "permFinanceExpensesEdit": "Edit Expense",
+  "permFinanceExpensesDelete": "Delete Expense",
+  "permFinanceExpensesApprove": "Approve Expense",
+  "permFinanceIncomeCreate": "Add Income",
+  "permFinanceIncomeEdit": "Edit Income",
+  "permFinanceIncomeDelete": "Delete Income",
+  "permFinanceIncomeApprove": "Approve Income",
+  "permFinanceCategoriesManage": "Manage Categories",
+  "permGroupEmployeesIdentity": "Employees & Identity",
+  "permHrEmployeesSalaryView": "See Salary",
+  "permHrEmployeesCreate": "Add Employee",
+  "permHrEmployeesEdit": "Edit Employee",
+  "permHrEmployeesDelete": "Delete Employee",
+  "permHrPositionsManage": "Manage Positions",
+  "permHrDepartmentsManage": "Manage Departments",
+  "permUsersCreate": "Add User",
+  "permUsersStatusManage": "Enable / Disable User",
+  "permUsersRoleAssign": "Assign Roles",
+  "permUsersPermissionsManage": "Edit User Permissions",
+  "permUsersStoresManage": "Assign Stores",
+  "permRolesPermissionsEdit": "Edit Role Permissions",
+  "permRolesGrantAll": "Grant All Permissions",
+  "permRolesAuditView": "Audit Log",
+  "roleEditNeedsPermission": "You do not have permission to edit role permissions.",
+  "deviceGateUnboundTitle": "Device Not Bound",
+  "deviceGateUnboundBody": "This POS device is not assigned to a register yet. Assign it to a register before selling or opening a shift.",
+  "deviceGateOpenSetup": "Open Register & POS Device",
+  "deviceGateNotRegisteredTitle": "Device not registered",
+  "deviceGateNotRegisteredBody": "This device is not registered to a POS terminal. Please ask a system administrator.",
+  "deviceGateRefresh": "Check again",
+  "deviceGateLoadFailedBody": "Could not check this device's register. Check the connection and try again.",
+  "deviceMgmtTitle": "Devices",
+  "deviceMgmtSettingsSubtitle": "See the connected devices, rename them or terminate one",
+  "deviceMgmtNotAllowed": "You do not have access to the device list.",
+  "deviceMgmtLoadFailed": "Could not load the devices.",
+  "deviceMgmtEmpty": "No devices to show.",
+  "deviceMgmtStatusActive": "Active",
+  "deviceMgmtStatusTerminated": "Terminated",
+  "deviceMgmtInUse": "In use",
+  "deviceMgmtThisDevice": "This device",
+  "deviceMgmtTerminalId": "Terminal ID: {id}",
+  "@deviceMgmtTerminalId": {"placeholders": {"id": {"type": "String"}}},
+  "deviceMgmtStore": "Store: {store}",
+  "@deviceMgmtStore": {"placeholders": {"store": {"type": "String"}}},
+  "deviceMgmtNoStore": "No store (not bound to a register)",
+  "deviceMgmtRegister": "Register: {register}",
+  "@deviceMgmtRegister": {"placeholders": {"register": {"type": "String"}}},
+  "deviceMgmtLastUser": "Last signed in: {name}",
+  "@deviceMgmtLastUser": {"placeholders": {"name": {"type": "String"}}},
+  "deviceMgmtRename": "Rename device",
+  "deviceMgmtNameLabel": "Device name",
+  "deviceMgmtNameRequired": "Enter a name",
+  "deviceMgmtTerminate": "Terminate device",
+  "deviceMgmtTerminateTitle": "Terminate {name}?",
+  "@deviceMgmtTerminateTitle": {"placeholders": {"name": {"type": "String"}}},
+  "deviceMgmtTerminateBody": "This device will be signed out and can no longer sign in. The register it holds is freed for another device.\n\nOnly top management can reinstate it afterwards.",
+  "deviceMgmtTerminateConfirm": "Terminate",
+  "deviceMgmtRenamed": "Device renamed",
+  "deviceMgmtTerminated": "Device terminated",
+  "deviceMgmtForbidden": "You may not do this on a device of another store.",
+  "deviceMgmtActionFailed": "That did not work: {detail}",
+  "@deviceMgmtActionFailed": {"placeholders": {"detail": {"type": "String"}}},
+  "deviceMgmtTerminateShiftNote": "Its register has an open shift. The shift stays open for a manager to close; the device is locked out at once.",
+  "deviceMgmtReinstate": "Reinstate",
+  "deviceMgmtReinstateTitle": "Reinstate {name}?",
+  "@deviceMgmtReinstateTitle": {"placeholders": {"name": {"type": "String"}}},
+  "deviceMgmtReinstateBody": "This device will be able to sign in again. It comes back bound to no register; a system administrator assigns one before it can sell.",
+  "deviceMgmtReinstateConfirm": "Reinstate",
+  "deviceMgmtReinstated": "Device reinstated",
+  "terminalStoreSwitchBack": "Switch back to {store}",
+  "@terminalStoreSwitchBack": {"placeholders": {"store": {"type": "String"}}},
+  "navHome": "Dashboard",
+  "drawerSectionOperations": "Operations",
+  "drawerSectionInventoryCatalog": "Inventory & Catalog",
+  "drawerSectionReportsFinance": "Reports & Finance",
+  "drawerSectionAdministration": "Administration",
+  "dashboardStoreTitle": "Store Dashboard",
+  "dashboardGlobalTitle": "Global Dashboard",
+  "dashboardAllStoresSubtitle": "All stores combined",
+  "dashboardOpenRegister": "Open Register",
+  "dashboardOpenRegisterHint": "You can also sell: open the register for this store.",
+  "dashboardTodaySales": "Today's sales",
+  "dashboardOrdersCount": "{count} orders",
+  "@dashboardOrdersCount": {"placeholders": {"count": {"type": "int"}}},
+  "dashboardOpenShifts": "Open shifts",
+  "dashboardPendingApprovals": "{count} awaiting approval",
+  "@dashboardPendingApprovals": {"placeholders": {"count": {"type": "int"}}},
+  "dashboardNoPendingApprovals": "Nothing awaiting approval",
+  "dashboardHeldTickets": "Held tickets",
+  "dashboardPurchasesMonth": "Purchases this month",
+  "dashboardPurchaseOrdersCount": "{count} purchase orders",
+  "@dashboardPurchaseOrdersCount": {"placeholders": {"count": {"type": "int"}}},
+  "dashboardFinanceMonth": "Finance this month",
+  "dashboardExpensesLine": "Expenses {amount}",
+  "@dashboardExpensesLine": {"placeholders": {"amount": {"type": "String"}}},
+  "dashboardIncomeLine": "Other income {amount}",
+  "@dashboardIncomeLine": {"placeholders": {"amount": {"type": "String"}}},
+  "dashboardPickStoreHint": "Shifts and held tickets belong to one store: pick a store in the bar above to see them.",
+  "dashboardNothingToShow": "Your permissions give this dashboard nothing to show. Use the menu to open the pages you can use.",
+  "dashboardTileFailed": "Could not load",
+  "noAccessTitle": "No access",
+  "noAccessBody": "You do not have permission to open this page. Use the menu to go to a page you can use, or ask a manager to give your role the permissions you need.",
+  "noAccessNothingBody": "Your account has no page it can open yet. Ask a manager to give your role the permissions you need.",
+  "noAccessGoToStart": "Go to my start page",
+  "deviceSecurityTitle": "Device security",
+  "deviceSecurityEnrolled": "This POS is enrolled: only this device can sign in with its terminal id.",
+  "deviceSecurityNotEnrolled": "This POS is not enrolled yet: anyone who learns its terminal id could sign in as it.",
+  "deviceSecurityEnrollThis": "Enroll this device",
+  "deviceSecurityCodeForOther": "Code for another device",
+  "deviceSecurityEnrolledDone": "This device is now enrolled",
+  "deviceSecurityFailed": "Could not enroll this device: {error}",
+  "@deviceSecurityFailed": {"placeholders": {"error": {"type": "String"}}},
+  "deviceSecurityCodeTitle": "Enrollment code",
+  "deviceSecurityCodeBody": "Type this code on the new device when it asks for one. It works once, for {minutes} minutes.",
+  "@deviceSecurityCodeBody": {"placeholders": {"minutes": {"type": "int"}}},
+  "deviceSecurityAskManager": "Ask a system administrator to enroll this device.",
+  "enrollPromptTitle": "Enroll this device",
+  "enrollPromptNotEnrolled": "This device must be enrolled before anyone can sign in on it. Ask a system administrator for an enrollment code (Register & POS Device, Code for another device) and type it here.",
+  "enrollPromptSecretInvalid": "This device could not prove its identity: its device secret is missing or no longer valid. Ask a system administrator for a new enrollment code and type it here.",
+  "enrollCodeLabel": "Enrollment code",
+  "enrollSubmit": "Enroll and sign in",
+  "enrollCodeInvalid": "That code is not valid (unknown, already used or expired).",
+  "deviceMgmtEnrolled": "Enrolled",
+  "permUsersUnlock": "Unlock Locked Accounts",
+  "permUsersCredentialsManage": "Change User Username & Password",
+  "permAuditLogsView": "View Activity Audit Log",
+  "permRolesCreate": "Create Roles",
+  "permDeviceSelfRegister": "Register & Bind Own Device"
+}
