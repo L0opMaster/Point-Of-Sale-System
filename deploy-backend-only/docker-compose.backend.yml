@@ -1,0 +1,89 @@
+name: menaleab-backend-only
+
+services:
+  menaleab-api-mysql:
+    image: mysql:8.0
+    container_name: menaleab-api-mysql
+    restart: unless-stopped
+    mem_limit: 384m
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-menaleab_api_pos}
+      MYSQL_USER: ${DB_USER:-menaleab_api_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=96M
+      - --performance-schema=OFF
+      - --max-connections=40
+    volumes:
+      - menaleab_api_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+    networks:
+      - menaleab_api_net
+
+  menaleab-api-backend:
+    image: menaleab-backend:test
+    container_name: menaleab-api-backend
+    restart: unless-stopped
+    mem_limit: 768m
+    depends_on:
+      menaleab-api-mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: 8081
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      RATE_LIMIT_TRUST_PROXY: "true"
+      FLYWAY_MIGRATE_ON_STARTUP: "true"
+      WS_LEGACY_TOKEN_ENABLED: "false"
+      DB_URL: jdbc:mysql://menaleab-api-mysql:3306/${DB_NAME:-menaleab_api_pos}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=utf8
+      DB_USER: ${DB_USER:-menaleab_api_user}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_POOL_MAX_SIZE: ${DB_POOL_MAX_SIZE:-8}
+      DB_POOL_MIN_IDLE: ${DB_POOL_MIN_IDLE:-2}
+      JWT_SECRET: ${JWT_SECRET}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://38.242.243.27:8094}
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--Xms64m -Xmx320m -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC -Xss256k}
+    ports:
+      - "${BACKEND_PORT:-8094}:8081"
+    volumes:
+      - menaleab_api_uploads:/app/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8081 && printf \"GET /actuator/health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n\" >&3 && grep -q \"UP\" <&3'"]
+      interval: 15s
+      timeout: 5s
+      start_period: 120s
+      retries: 12
+    networks:
+      - menaleab_api_net
+
+  menaleab-api-pos-web:
+    image: menaleab-pos-web:api
+    container_name: menaleab-api-pos-web
+    restart: unless-stopped
+    mem_limit: 64m
+    depends_on:
+      menaleab-api-backend:
+        condition: service_started
+    ports:
+      - "${POS_WEB_PORT:-8095}:80"
+    networks:
+      - menaleab_api_net
+
+networks:
+  menaleab_api_net:
+    name: menaleab_api_net
+    driver: bridge
+
+volumes:
+  menaleab_api_db_data:
+    name: menaleab_api_db_data
+  menaleab_api_uploads:
+    name: menaleab_api_uploads

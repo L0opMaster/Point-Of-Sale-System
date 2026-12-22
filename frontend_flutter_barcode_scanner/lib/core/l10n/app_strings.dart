@@ -32,7 +32,6 @@ class AppStrings {
   String get orDivider => _t('OR', 'ឬ');
   String get serverUrlLabel => _t('POS server URL', 'អាសយដ្ឋាន URL ម៉ាស៊ីនមេ');
   String get sessionCodeLabel => _t('POS session code', 'លេខកូដសម័យរបស់ម៉ាស៊ីនគិតលុយ');
-  String get connect => _t('Connect', 'ភ្ជាប់');
   String get connectToPos => _t('Connect to POS', 'ភ្ជាប់ទៅកាន់ម៉ាស៊ីនគិតលុយ');
   String get connecting => _t('Connecting...', 'កំពុងភ្ជាប់...');
   String get enterSessionCode => _t(
@@ -55,6 +54,12 @@ class AppStrings {
       _t('$value detected — sending to POS', 'បានស្កេន $value — កំពុងផ្ញើទៅម៉ាស៊ីនគិតលុយ');
   String get scanPairingQrTitle => _t('Scan Pairing QR Code', 'ស្កេនកូដ QR ភ្ជាប់');
   String get invalidPairingQr => _t('Invalid pairing QR code.', 'កូដ QR ភ្ជាប់មិនត្រឹមត្រូវទេ។');
+  String wrongPairingQrType(String found, String expected) => _t(
+        'This QR code is for $found, not $expected.',
+        'កូដ QR នេះសម្រាប់ $found មិនមែនសម្រាប់ $expected ទេ។',
+      );
+  String get qrTypePhoneScanner => _t('Phone Scanner', 'ម៉ាស៊ីនស្កេនកូដទូរស័ព្ទ');
+  String get qrTypeCustomerDisplay => _t('Customer Display', 'អេក្រង់អតិថិជន');
   String get pointCameraAtQr => _t(
         'Point the camera at the QR code shown on the POS screen',
         'តម្រង់កាមេរ៉ាទៅកាន់កូដ QR ដែលបង្ហាញលើអេក្រង់ម៉ាស៊ីនគិតលុយ',

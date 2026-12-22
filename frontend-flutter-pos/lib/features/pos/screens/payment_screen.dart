@@ -1,6 +1,7 @@
 import '../../../core/providers/terminal_store_guard_provider.dart';
 import '../../../core/widgets/terminal_store_banner.dart';
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:pos_core_commons/pos_core_commons.dart';
 import '../services/sale_approvals.dart';
@@ -38,6 +39,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../services/sale_service.dart';
 import '../services/settings_service.dart';
 import '../services/print_service.dart';
+import '../services/printing/cash_drawer_service.dart';
 import '../providers/cart_provider.dart';
 import '../providers/dining_session_provider.dart';
 import '../services/dining_session_service.dart';
@@ -81,6 +83,7 @@ enum PaymentMethod {
   bankTransfer,
   wing,
   acleda,
+  trueMoney,
   check,
   other
 }
@@ -102,6 +105,8 @@ extension PaymentMethodX on PaymentMethod {
         return l10n.paymentScreenMethodWing;
       case PaymentMethod.acleda:
         return l10n.paymentScreenMethodAcleda;
+      case PaymentMethod.trueMoney:
+        return 'TrueMoney';
       case PaymentMethod.check:
         return l10n.paymentScreenMethodCheck;
       case PaymentMethod.other:
@@ -125,6 +130,8 @@ extension PaymentMethodX on PaymentMethod {
         return 'WING';
       case PaymentMethod.acleda:
         return 'ACLEDA';
+      case PaymentMethod.trueMoney:
+        return 'TRUE_MONEY';
       case PaymentMethod.check:
         return 'CHECK';
       case PaymentMethod.other:
@@ -148,6 +155,8 @@ extension PaymentMethodX on PaymentMethod {
         return Icons.phone_iphone;
       case PaymentMethod.acleda:
         return Icons.account_balance;
+      case PaymentMethod.trueMoney:
+        return Icons.account_balance_wallet;
       case PaymentMethod.check:
         return Icons.receipt;
       case PaymentMethod.other:
@@ -171,6 +180,8 @@ extension PaymentMethodX on PaymentMethod {
         return const Color(0xFFFF5722);
       case PaymentMethod.acleda:
         return const Color(0xFF795548);
+      case PaymentMethod.trueMoney:
+        return const Color(0xFFE65100);
       case PaymentMethod.check:
         return const Color(0xFFFF9800);
       case PaymentMethod.other:
@@ -194,6 +205,9 @@ extension PaymentMethodX on PaymentMethod {
         return PaymentMethod.wing;
       case 'ACLEDA':
         return PaymentMethod.acleda;
+      case 'TRUE_MONEY':
+      case 'TRUEMONEY':
+        return PaymentMethod.trueMoney;
       case 'CHECK':
         return PaymentMethod.check;
       default:
@@ -424,6 +438,13 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   /// hasn't succeeded yet — by then the cart has already been cleared, so
   /// reading it back from `cartProvider` would report the default.
   OrderMode? _completedOrderMode;
+  bool _completedUsedCash = false;
+
+  bool get _hasCashPayment => _splits.any(
+        (s) =>
+            s.status == SplitStatus.authorized &&
+            s.method == PaymentMethod.cash,
+      );
 
   /// The reward redeemed against a session/combined bill, tracked locally
   /// rather than on `cartProvider` — session mode has no live local cart
@@ -612,9 +633,42 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       .where((s) => s.status == SplitStatus.authorized)
       .fold(0.0, (sum, s) => sum + s.amount);
 
+  double get _nonCashSplitTotal => _splits
+      .where((s) =>
+          s.status == SplitStatus.authorized && s.method != PaymentMethod.cash)
+      .fold(0.0, (sum, s) => sum + s.amount);
+
+  bool get _hasNonCashOverpayment =>
+      _displayTotal > 0.005 && _nonCashSplitTotal > _displayTotal + 0.005;
+
   bool get _allPaid =>
       _splits.isNotEmpty &&
-      _splits.every((s) => s.status == SplitStatus.authorized);
+      _splits.every((s) => s.status == SplitStatus.authorized) &&
+      !_hasNonCashOverpayment &&
+      (_displayTotal <= 0.005 || _totalPaid >= _displayTotal - 0.005);
+
+  /// Active payment methods configured in Settings (falling back to all enum
+  /// values while loading or if empty).
+  List<PaymentMethod> _activePaymentMethods({PaymentMethod? ensureIncluded}) {
+    final dtos = ref.watch(paymentMethodsProvider).valueOrNull;
+    final List<PaymentMethod> result = <PaymentMethod>[];
+    if (dtos != null && dtos.isNotEmpty) {
+      for (final dto in dtos) {
+        if (!dto.active) continue;
+        final mapped = PaymentMethodX.fromCode(dto.code);
+        if (!result.contains(mapped)) {
+          result.add(mapped);
+        }
+      }
+    }
+    if (result.isEmpty) {
+      result.addAll(PaymentMethod.values);
+    }
+    if (ensureIncluded != null && !result.contains(ensureIncluded)) {
+      result.add(ensureIncluded);
+    }
+    return result;
+  }
 
   /// Change owed back to the customer: cash handed over minus the total
   /// (which already has discounts and modifier prices baked in). Zero
@@ -778,17 +832,27 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     setState(() {});
   }
 
+  static const Set<String> _zeroDecimalSplitCurrencies = {'KHR', 'VND', 'JPY', 'KRW'};
+
   /// Distribute [_displayTotal] across all rows equally.
-  /// Last row absorbs the cent remainder.
+  /// Last row absorbs the smallest-unit remainder.
   void _rebalance() {
     if (_splits.isEmpty) return;
     final total = _displayTotal;
     final count = _splits.length;
-    final floorCents = (total * 100 / count).floor();
-    final remainder = (total * 100).round() - floorCents * count;
-    for (int i = 0; i < count; i++) {
-      final cents = (i < count - 1) ? floorCents : floorCents + remainder;
-      _splits[i].amount = cents / 100.0;
+    if (_zeroDecimalSplitCurrencies.contains(_currency.toUpperCase())) {
+      final floorUnits = (total / count).floor();
+      final remainder = total.round() - floorUnits * count;
+      for (int i = 0; i < count; i++) {
+        _splits[i].amount = ((i < count - 1) ? floorUnits : floorUnits + remainder).toDouble();
+      }
+    } else {
+      final floorCents = (total * 100 / count).floor();
+      final remainder = (total * 100).round() - floorCents * count;
+      for (int i = 0; i < count; i++) {
+        final cents = (i < count - 1) ? floorCents : floorCents + remainder;
+        _splits[i].amount = cents / 100.0;
+      }
     }
     _broadcastSplitUpdate();
   }
@@ -1013,6 +1077,17 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   /// more was tendered) and keep `_cashReceived` around so the completed
   /// screen can show the actual change due back to the customer.
   void _chargeCash() {
+    if (_cashReceived != null && _amountShort > 0.005) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${context.l10n.paymentScreenShort}: ${formatAmount(_amountShort, _currency)}',
+          ),
+          backgroundColor: PosTheme.warningAmber,
+        ),
+      );
+      return;
+    }
     final received = _cashReceived ?? _displayTotal;
     final amount = received > _displayTotal ? _displayTotal : received;
     _splits = [SplitRow(id: 0)];
@@ -1027,6 +1102,11 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     bool isLocalHeldTicket, {
     bool? requireShiftOverride,
   }) {
+    if (kIsWeb) {
+      throw ApiException(
+        'Offline checkout is not supported on Flutter Web. Reconnect to finish payment.',
+      );
+    }
     if (widget.sessionId != null ||
         widget.sessionIds != null ||
         widget.tableId != null ||
@@ -1089,6 +1169,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       final CartState cartSnapshot = ref.read(cartProvider);
       final List<CartItem> saleItems = List<CartItem>.from(cartSnapshot.items);
       final OrderMode saleOrderMode = cartSnapshot.orderMode;
+      _completedOrderMode = saleOrderMode;
 
       final saleService = ref.read(saleServiceProvider);
 
@@ -1200,10 +1281,15 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
 
       SaleResponse? payResponse;
 
-      // Process payments if any.
-      if (payments.isNotEmpty) {
+      // Process payments (or zero-total settlement if grandTotal == 0 and sale is not PAID yet).
+      if (payments.isNotEmpty || saleResponse.status.toUpperCase() != 'PAID') {
+        final effectivePayments = payments.isNotEmpty
+            ? payments
+            : const <Map<String, dynamic>>[
+                {'method': 'CASH', 'amount': 0.0},
+              ];
         try {
-          payResponse = await saleService.paySale(saleId, payments);
+          payResponse = await saleService.paySale(saleId, effectivePayments);
         } on NetworkUnavailableException {
           final refLabel = saleResponse.invoiceNumber ?? '#$saleId';
           throw ApiException(
@@ -1212,6 +1298,9 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
         }
       } else {
         payResponse = saleResponse;
+      }
+      if (payResponse.status.toUpperCase() != 'PAID') {
+        throw ApiException('Sale settlement did not complete (status: ${payResponse.status}).');
       }
       _pendingServerSale = null;
 
@@ -1277,12 +1366,21 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       }
 
       // Update UI to completed state
+      final usedCash = _hasCashPayment;
       if (mounted) {
         setState(() {
           _completedSale = payResponse;
+          _completedUsedCash = usedCash;
           _paymentState = PaymentState.completed;
           _isSubmitting = false;
         });
+      }
+
+      if (usedCash) {
+        unawaited(ref.read(cashDrawerServiceProvider).triggerIfConfigured(
+              stage: CashDrawerTriggerStage.payment,
+              usedCash: usedCash,
+            ));
       }
 
       ref.read(customerDisplayProvider.notifier).broadcastPaymentCompleted(
@@ -1362,6 +1460,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       requireShiftOverride: requireShift,
     );
     final shiftId = ref.read(shiftProvider).currentShift?.id;
+    _completedOrderMode = cartSnapshot.orderMode;
     final terminalId = await TerminalIdService.getOrCreate();
     final currentUser = ref.read(currentUserProvider);
     final cashierName = currentUser?.fullName ?? 'Staff';
@@ -1438,13 +1537,21 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     await ref.read(cartProvider.notifier).clear(releaseWaitingNumber: false);
     await ref.read(outboxSyncWorkerProvider).refreshQueueCounts();
 
+    final usedCash = _hasCashPayment;
     if (!mounted) return;
     setState(() {
       _completedSale = result.saleResponse;
       _completedReceipt = result.receiptResponse;
+      _completedUsedCash = usedCash;
       _paymentState = PaymentState.completed;
       _isSubmitting = false;
     });
+    if (usedCash) {
+      unawaited(ref.read(cashDrawerServiceProvider).triggerIfConfigured(
+            stage: CashDrawerTriggerStage.payment,
+            usedCash: usedCash,
+          ));
+    }
     unawaited(
       ref.read(receiptProvider.notifier).loadActiveShiftSales(paged: true),
     );
@@ -1526,6 +1633,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
         ref.invalidate(customerByIdProvider(_effectiveCustomerId!));
       }
 
+      final usedCash = _hasCashPayment;
       setState(() {
         _completedSale = SaleResponse(
           id: sessionId,
@@ -1550,9 +1658,16 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
         _completedSessionPointsEarned = receipt.pointsEarned;
         _completedSessionCustomerLoyaltyPoints = receipt.customerLoyaltyPoints;
         _completedSessionCustomerName = receipt.customerName;
+        _completedUsedCash = usedCash;
         _paymentState = PaymentState.completed;
         _isSubmitting = false;
       });
+      if (usedCash) {
+        unawaited(ref.read(cashDrawerServiceProvider).triggerIfConfigured(
+              stage: CashDrawerTriggerStage.payment,
+              usedCash: usedCash,
+            ));
+      }
 
       ref.read(customerDisplayProvider.notifier).broadcastPaymentCompleted(
             receiptNumber: receipt.billNumber ?? 'Session #$sessionId',
@@ -1604,6 +1719,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       ref.invalidate(customerByIdProvider(_effectiveCustomerId!));
     }
 
+    final usedCash = _hasCashPayment;
     setState(() {
       _completedSale = SaleResponse(
         id: sessionIds.first,
@@ -1630,9 +1746,16 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       _completedSessionPointsEarned = receipt.pointsEarned;
       _completedSessionCustomerLoyaltyPoints = receipt.customerLoyaltyPoints;
       _completedSessionCustomerName = receipt.customerName;
+      _completedUsedCash = usedCash;
       _paymentState = PaymentState.completed;
       _isSubmitting = false;
     });
+    if (usedCash) {
+      unawaited(ref.read(cashDrawerServiceProvider).triggerIfConfigured(
+            stage: CashDrawerTriggerStage.payment,
+            usedCash: usedCash,
+          ));
+    }
 
     ref.read(customerDisplayProvider.notifier).broadcastPaymentCompleted(
           receiptNumber:
@@ -2119,8 +2242,18 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   /// Prints [saleId]'s receipt automatically, but only when the auto-print
   /// setting is on — see [_runAutoPrint].
   Future<void> _autoPrintIfEnabled(BuildContext context, int saleId) =>
-      _runAutoPrint(context,
-          () => ref.read(printServiceProvider).printReceipt(context, saleId));
+      _runAutoPrint(context, () async {
+        final drawerSettings =
+            await ref.read(cashDrawerServiceProvider).loadSettings();
+        if (!context.mounted) return (success: false, errorMessage: null);
+        return ref.read(printServiceProvider).printReceipt(
+              context,
+              saleId,
+              openCashDrawer: drawerSettings.shouldTriggerOnPrint(
+                usedCash: _completedUsedCash,
+              ),
+            );
+      });
 
   /// Local counterpart of [_autoPrintIfEnabled] for offline checkouts: uses the
   /// already-built [ReceiptResponse] instead of calling `GET /sales/0/receipt`.
@@ -2128,7 +2261,10 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     BuildContext context,
     ReceiptResponse receipt,
   ) =>
-      _runAutoPrint(context, () {
+      _runAutoPrint(context, () async {
+        final drawerSettings =
+            await ref.read(cashDrawerServiceProvider).loadSettings();
+        if (!context.mounted) return (success: false, errorMessage: null);
         final language = ref.read(appLanguageProvider);
         final l10n = AppLocalizations.of(context);
         final viewModel = ReceiptViewModel.fromReceiptResponse(
@@ -2142,6 +2278,9 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
               context,
               viewModel,
               jobName: 'offline_${receipt.saleNumber ?? 'receipt'}',
+              openCashDrawer: drawerSettings.shouldTriggerOnPrint(
+                usedCash: _completedUsedCash,
+              ),
             );
       });
 
@@ -2221,10 +2360,16 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     );
     final jobSuffix =
         widget.sessionId?.toString() ?? widget.sessionIds?.join('_') ?? '';
+    final drawerSettings =
+        await ref.read(cashDrawerServiceProvider).loadSettings();
+    if (!context.mounted) return (success: false, errorMessage: null);
     return ref.read(printServiceProvider).printReceiptViewModel(
           context,
           viewModel,
           jobName: 'session_$jobSuffix',
+          openCashDrawer: drawerSettings.shouldTriggerOnPrint(
+            usedCash: _completedUsedCash,
+          ),
         );
   }
 
@@ -2893,7 +3038,8 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                 spacing: 8,
                 runSpacing: 8,
                 alignment: WrapAlignment.center,
-                children: PaymentMethod.values.map((m) {
+                children: _activePaymentMethods(ensureIncluded: _selectedMethod)
+                    .map((m) {
                   final selected = _selectedMethod == m;
                   return ChoiceChip(
                     key: ValueKey('payment-method-${m.code}'),
@@ -3175,7 +3321,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                   label: Text(context.l10n.paymentScreenChargeCash,
                       style: const TextStyle(
                           fontSize: 17, fontWeight: FontWeight.w700)),
-                  onPressed: _chargeCash,
+                  onPressed: _isSubmitting ? null : _chargeCash,
                   style: ElevatedButton.styleFrom(
                       backgroundColor: PosTheme.primaryGreen,
                       foregroundColor: Colors.white,
@@ -3217,7 +3363,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                   label: Text(context.l10n.paymentScreenPayFullAmount,
                       style: const TextStyle(
                           fontSize: 17, fontWeight: FontWeight.w700)),
-                  onPressed: _payFullAmount,
+                  onPressed: _isSubmitting ? null : _payFullAmount,
                   style: ElevatedButton.styleFrom(
                       backgroundColor: PosTheme.accentBlue,
                       foregroundColor: Colors.white,
@@ -3277,7 +3423,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                       style: const TextStyle(
                           fontSize: 17, fontWeight: FontWeight.w700),
                     ),
-                    onPressed: _payFullAmount,
+                    onPressed: _isSubmitting ? null : _payFullAmount,
                     style: ElevatedButton.styleFrom(
                         backgroundColor: _selectedMethod.color,
                         foregroundColor: Colors.white,
@@ -3430,7 +3576,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                     label: Text(context.l10n.commonDone,
                         style: const TextStyle(
                             fontSize: 17, fontWeight: FontWeight.w700)),
-                    onPressed: _submitSaleToBackend,
+                    onPressed: _isSubmitting ? null : _submitSaleToBackend,
                     style: ElevatedButton.styleFrom(
                         backgroundColor: PosTheme.primaryGreen,
                         foregroundColor: Colors.white,
@@ -3535,7 +3681,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                             child: DropdownButton<PaymentMethod>(
                           value: sp.method,
                           isExpanded: true,
-                          items: PaymentMethod.values
+                          items: _activePaymentMethods(ensureIncluded: sp.method)
                               .map((m) => DropdownMenuItem(
                                     value: m,
                                     child: Row(children: [
@@ -3854,6 +4000,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                                   ref.read(currentUserProvider)?.fullName ?? '',
                               currency: sale?.currency ?? _currency,
                               exchangeRateKhr: _rates['KHR']?.ratePerUsd,
+                              usedCash: _completedUsedCash,
                             ),
                           ));
                           return;
@@ -3926,6 +4073,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                             // the receipt fetch failed outright.
                             exchangeRateKhr:
                                 r?.exchangeRateKhr ?? _rates['KHR']?.ratePerUsd,
+                            usedCash: _completedUsedCash,
                           ),
                         ));
                       },

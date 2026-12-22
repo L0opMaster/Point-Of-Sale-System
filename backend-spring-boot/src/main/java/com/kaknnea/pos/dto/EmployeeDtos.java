@@ -27,6 +27,7 @@ public class EmployeeDtos {
         private Long linkedUserId;
         /** Optional: the store the employee belongs to. Left out (null) on an update, the stored store is kept. */
         private Long storeId;
+        private Boolean clearStore;
         private String notes;
     }
 

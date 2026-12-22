@@ -10,6 +10,8 @@ void main() {
     expect(FeatureGate.isEnabled(null, ModuleKeys.inventory), isTrue);
     expect(FeatureGate.moduleForRoute('inventory'), ModuleKeys.inventory);
     expect(FeatureGate.moduleForRoute('purchase-orders'), ModuleKeys.purchasing);
+    expect(FeatureGate.moduleForRoute('stores-branches'), ModuleKeys.selfServiceBranches);
+    expect(FeatureGate.moduleForRoute('stores-registers'), isNull);
     expect(FeatureGate.moduleForRoute('permission'), isNull);
   });
 
@@ -34,5 +36,27 @@ void main() {
     expect(page.rowNumber(1), 52);
     expect(page.hasPrevious, isTrue);
     expect(page.hasNext, isFalse);
+  });
+
+  test('PagedResult coerces double and string pagination numbers safely', () {
+    final page = PagedResult.fromDynamic<String>(
+      {
+        'content': [
+          {'name': 'X'},
+        ],
+        'number': 1.0,
+        'size': '10',
+        'totalElements': 11.0,
+        'last': true,
+        'first': false,
+      },
+      (m) => m['name'] as String,
+    );
+    expect(page.page, 1);
+    expect(page.size, 10);
+    expect(page.totalElements, 11);
+    expect(page.totalPages, 2);
+    expect(page.hasNext, isFalse);
+    expect(page.hasPrevious, isTrue);
   });
 }

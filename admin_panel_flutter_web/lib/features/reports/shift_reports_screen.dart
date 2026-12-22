@@ -19,6 +19,7 @@ String _when(final DateTime? t) => t == null
 bool canViewXReport(final AdminUser? u) => u?.canAny(const ['SHIFTS_XREPORT_VIEW', 'SHIFTS_REPORTS_VIEW_ALL']) ?? false;
 bool canViewZReport(final AdminUser? u) => u?.can('SHIFTS_ZREPORT_VIEW') ?? false;
 bool canApproveVariance(final AdminUser? u) => u?.can('SHIFTS_VARIANCE_APPROVE') ?? false;
+bool canForceCloseShift(final AdminUser? u) => u?.can('SHIFTS_CURRENT_FORCE_CLOSE') ?? false;
 
 /// Shift History (SHIFTS_HISTORY_VIEW), ported from the POS's `ShiftHistoryScreen` as a wide table: when each shift opened and closed, the
 /// store and register, who ran it, opening / expected / counted cash, the variance and the sales - over the period picked, newest first.
@@ -108,13 +109,33 @@ class _ShiftHistoryScreenState extends ConsumerState<ShiftHistoryScreen> {
               canViewXReport(me),
               canViewZReport(me),
               canApproveVariance(me),
+              canForceCloseShift(me),
               (s, kind) => showShiftReportDialog(context, kind, s.id, '${kind.toUpperCase()} report · ${s.register ?? 'shift #${s.id}'}'),
               (s, approve) => _handleVarianceDecision(s, approve: approve, defaultEmail: me?.email ?? ''),
+              (s) => _handleForceClose(s, defaultEmail: me?.email ?? ''),
             ),
           ),
         );
       },
     );
+  }
+
+  Future<void> _handleForceClose(final ShiftRow shift, {required final String defaultEmail}) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ShiftRow? closed = await showDialog<ShiftRow>(
+      context: context,
+      builder: (_) => _ShiftForceCloseDialog(shift: shift, defaultEmail: defaultEmail),
+    );
+    if (closed != null) {
+      ref.invalidate(shiftHistoryProvider);
+      messenger.showSnackBar(SnackBar(
+        content: Text(
+          closed.isPendingApproval
+              ? 'Shift #${shift.id} closed and sent for variance approval'
+              : 'Shift #${shift.id} force-closed',
+        ),
+      ));
+    }
   }
 
   Future<void> _handleVarianceDecision(final ShiftRow shift, {required final bool approve, required final String defaultEmail}) async {
@@ -133,7 +154,18 @@ class _ShiftHistoryScreenState extends ConsumerState<ShiftHistoryScreen> {
 }
 
 class _ShiftSource extends DataTableSource {
-  _ShiftSource(this.rows, this.currency, this.scheme, this.x, this.z, this.canApprove, this.open, this.onVariance);
+  _ShiftSource(
+    this.rows,
+    this.currency,
+    this.scheme,
+    this.x,
+    this.z,
+    this.canApprove,
+    this.canForceClose,
+    this.open,
+    this.onVariance,
+    this.onForceClose,
+  );
 
   final List<ShiftRow> rows;
   final String currency;
@@ -141,8 +173,10 @@ class _ShiftSource extends DataTableSource {
   final bool x;
   final bool z;
   final bool canApprove;
+  final bool canForceClose;
   final void Function(ShiftRow, String) open;
   final void Function(ShiftRow, bool) onVariance;
+  final void Function(ShiftRow) onForceClose;
 
   String _m(final double? v) => v == null ? '—' : formatAmount(v, currency);
 
@@ -159,6 +193,13 @@ class _ShiftSource extends DataTableSource {
             if (x) TextButton(key: ValueKey('shift-x-${s.id}'), onPressed: () => open(s, 'x'), child: const Text('X report')) else const SizedBox.shrink()
           else
             if (z) TextButton(key: ValueKey('shift-z-${s.id}'), onPressed: () => open(s, 'z'), child: const Text('Z report')) else const SizedBox.shrink(),
+          if (s.status == 'OPEN' && canForceClose)
+            TextButton(
+              key: ValueKey('shift-force-close-${s.id}'),
+              style: TextButton.styleFrom(foregroundColor: scheme.error),
+              onPressed: () => onForceClose(s),
+              child: const Text('Force close'),
+            ),
           if (s.isPendingApproval && canApprove) ...[
             TextButton(
               key: ValueKey('shift-approve-${s.id}'),
@@ -362,6 +403,157 @@ class _ShiftVarianceDialogState extends ConsumerState<_ShiftVarianceDialog> {
           style: widget.approve ? null : FilledButton.styleFrom(backgroundColor: scheme.error),
           onPressed: _busy ? null : _submit,
           child: Text(_busy ? 'Saving...' : (widget.approve ? 'Approve & close' : 'Reject & reopen')),
+        ),
+      ],
+    );
+  }
+}
+
+class _ShiftForceCloseDialog extends ConsumerStatefulWidget {
+  const _ShiftForceCloseDialog({required this.shift, required this.defaultEmail});
+
+  final ShiftRow shift;
+  final String defaultEmail;
+
+  @override
+  ConsumerState<_ShiftForceCloseDialog> createState() => _ShiftForceCloseDialogState();
+}
+
+class _ShiftForceCloseDialogState extends ConsumerState<_ShiftForceCloseDialog> {
+  final TextEditingController _closingCash = TextEditingController();
+  final TextEditingController _reason = TextEditingController();
+  late final TextEditingController _email = TextEditingController(text: widget.defaultEmail);
+  final TextEditingController _password = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _closingCash.dispose();
+    _reason.dispose();
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final double? cash = double.tryParse(_closingCash.text.trim());
+    final String reason = _reason.text.trim();
+    final String email = _email.text.trim();
+    final String password = _password.text;
+    if (cash == null || cash < 0) {
+      return setState(() => _error = 'Enter a valid counted closing cash amount.');
+    }
+    if (reason.isEmpty) {
+      return setState(() => _error = 'Override reason is required for force close.');
+    }
+    if (email.isEmpty || password.isEmpty) {
+      return setState(() => _error = 'Manager email and password are required.');
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final ShiftRow closed = await forceCloseShift(
+        ref.read(authServiceProvider),
+        widget.shift.id,
+        closingCash: cash,
+        managerEmail: email,
+        managerPassword: password,
+        overrideReason: reason,
+      );
+      if (mounted) Navigator.of(context).pop(closed);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = apiErrorText(e);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(final BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final String currency = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
+    final String label = widget.shift.register ?? 'Shift #${widget.shift.id}';
+    final String opener = widget.shift.openedBy == null ? '' : ' (opened by ${widget.shift.openedBy})';
+    return HeaderedAlertDialog(
+      key: const ValueKey('shift-force-close-dialog'),
+      closeEnabled: !_busy,
+      title: Text('Force close shift · $label'),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+            Text(
+              'Enter the counted drawer cash, reason, and your credentials to close this shift$opener. '
+              'This creates a final Z Report (or routes large cash variances for approval).',
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              key: const ValueKey('force-close-cash'),
+              controller: _closingCash,
+              enabled: !_busy,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                labelText: 'Counted closing cash ($currency) *',
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('force-close-reason'),
+              controller: _reason,
+              enabled: !_busy,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                labelText: 'Override reason *',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('force-close-email'),
+              controller: _email,
+              enabled: !_busy,
+              decoration: const InputDecoration(
+                labelText: 'Manager / Admin email *',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('force-close-password'),
+              controller: _password,
+              enabled: !_busy,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'Password *',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(_error!, key: const ValueKey('force-close-error'), style: TextStyle(color: scheme.error)),
+            ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        FilledButton(
+          key: const ValueKey('force-close-submit'),
+          style: FilledButton.styleFrom(backgroundColor: scheme.error),
+          onPressed: _busy ? null : _submit,
+          child: Text(_busy ? 'Closing...' : 'Force close'),
         ),
       ],
     );

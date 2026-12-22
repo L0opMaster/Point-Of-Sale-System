@@ -183,19 +183,19 @@ void main() {
     expect(_shown('Shifts'), isFalse);
   });
 
-  testWidgets('the logo avatar falls back to the icon with no logo', (
+  testWidgets('the logo avatar falls back to the bundled brand logo with no logoUrl', (
     tester,
   ) async {
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: CompanyLogoAvatar(logoUrl: null))),
     );
-    expect(find.byIcon(Icons.point_of_sale), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(body: CompanyLogoAvatar(logoUrl: '')),
       ),
     );
-    expect(find.byIcon(Icons.point_of_sale), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
   });
 
   group('the More registry (the POS drawer\'s four sections, progressive disclosure)', () {

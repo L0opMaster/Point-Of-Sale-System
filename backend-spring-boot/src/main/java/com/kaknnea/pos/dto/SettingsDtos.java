@@ -94,6 +94,7 @@ public class SettingsDtos {
         private String receiptFooter;
         private String defaultLanguage;
         private boolean requireShiftForSales;
+        private boolean taxInclusive;
     }
 
     @Data
@@ -126,6 +127,7 @@ public class SettingsDtos {
         private boolean requireShiftForSales;
         private boolean showDemoAccount;
         private boolean kitchenSendEnabled;
+        private boolean taxInclusive;
     }
 
     @Data
@@ -429,6 +431,8 @@ public class SettingsDtos {
         private Integer cashRoundingInterval;
         private Boolean enableFavorites;
         private Boolean autoPrintReceipt;
+        private Boolean cashDrawerEnabled;
+        private String cashDrawerOpenMode;     // ON_PAYMENT, ON_PRINT
         private Boolean receiptShowCustomer;
         private Boolean receiptShowBarcode;
         private Integer receiptPaperWidth;
@@ -459,6 +463,8 @@ public class SettingsDtos {
         private Integer cashRoundingInterval;
         private boolean enableFavorites;
         private boolean autoPrintReceipt;
+        private boolean cashDrawerEnabled;
+        private String cashDrawerOpenMode;
         private boolean receiptShowCustomer;
         private boolean receiptShowBarcode;
         private Integer receiptPaperWidth;

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/utils/print_perf.dart';
 import 'bluetooth_printer_transport.dart';
+import 'cash_drawer_commands.dart';
 import 'escpos_receipt_builder.dart';
 import 'network_printer_transport.dart';
 import 'printer_permission.dart';
@@ -102,18 +103,31 @@ class ThermalPrinterService {
     ReceiptViewModel receipt,
     PrinterConfig config, {
     double scaleOffset = 0,
+    bool openCashDrawer = false,
   }) {
     return _serialized(
-      () => _printReceipt(context, receipt, config, scaleOffset),
+      () => _printReceipt(
+        context,
+        receipt,
+        config,
+        scaleOffset,
+        openCashDrawer: openCashDrawer,
+      ),
     );
+  }
+
+  /// Sends only the cash drawer kick pulse to the configured ESC/POS printer.
+  Future<void> openCashDrawer(PrinterConfig config) {
+    return _serialized(() => _printRaw(kCashDrawerKickBytes, config));
   }
 
   Future<void> _printReceipt(
     BuildContext context,
     ReceiptViewModel receipt,
     PrinterConfig config,
-    double scaleOffset,
-  ) async {
+    double scaleOffset, {
+    bool openCashDrawer = false,
+  }) async {
     if (!await ensurePrinterPermission(config.transportType)) {
       throw StateError(
         'Printer permission denied for ${config.transportType.name}',
@@ -128,7 +142,10 @@ class ThermalPrinterService {
           config,
         ).build(context, receipt, config.paperSize, scaleOffset: scaleOffset),
       );
-      await timePrintStage('transportWrite', () => transport.write(bytes));
+      final payload = openCashDrawer
+          ? <int>[...bytes, ...kCashDrawerKickBytes]
+          : bytes;
+      await timePrintStage('transportWrite', () => transport.write(payload));
     } finally {
       await timePrintStage('transportDisconnect', () => transport.disconnect());
     }

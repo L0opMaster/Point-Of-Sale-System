@@ -28,6 +28,7 @@ Product _item(
   required double price,
   double? stock, // null → the item doesn't use stock
   bool active = true,
+  int categoryId = 1,
 }) =>
     Product.sample().copyWith(
       id: id,
@@ -37,12 +38,15 @@ Product _item(
       stock: stock ?? 0,
       trackInventory: stock != null,
       active: active,
+      categoryId: categoryId,
     );
 
 class _FakeProductService extends ProductService {
-  _FakeProductService(this._list);
+  _FakeProductService(this._list, {this.categories = const []});
 
   final List<Product> _list;
+  final List<Category> categories;
+  final List<int?> requestedCategoryIds = [];
 
   @override
   Future<List<Product>> getProducts({
@@ -50,11 +54,14 @@ class _FakeProductService extends ProductService {
     int? categoryId,
     int page = 0,
     int size = 100,
-  }) async =>
-      [..._list];
+  }) async {
+    requestedCategoryIds.add(categoryId);
+    if (categoryId == null) return [..._list];
+    return _list.where((p) => p.categoryId == categoryId).toList();
+  }
 
   @override
-  Future<List<Category>> getCategories() async => const [];
+  Future<List<Category>> getCategories() async => categories;
 
   @override
   Future<List<Product>> getPopularProducts({int limit = 10}) async => const [];
@@ -80,19 +87,21 @@ final _coffee = _item(4, 'Coffee', price: 2000, stock: 8);
 final _tea = _item(5, 'Tea', price: 2000, stock: 3);
 final _five = [_cake, _water, _service, _coffee, _tea];
 
-Future<void> _open(
+Future<_FakeProductServiceResult> _openWithCategories(
   WidgetTester tester,
   List<Product> products, {
+  List<Category> categories = const [],
   Size size = const Size(1400, 1400),
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
+  final fake = _FakeProductService(products, categories: categories);
   await tester.pumpWidget(ProviderScope(
     overrides: [
       currentUserProvider.overrideWith((ref) => kManagerUser),
-      productServiceProvider.overrideWithValue(_FakeProductService(products)),
+      productServiceProvider.overrideWithValue(fake),
       currencyCodeProvider.overrideWith((ref) async => 'USD'),
     ],
     child: const MaterialApp(
@@ -102,6 +111,20 @@ Future<void> _open(
     ),
   ));
   await tester.pumpAndSettle();
+  return _FakeProductServiceResult(fake);
+}
+
+class _FakeProductServiceResult {
+  _FakeProductServiceResult(this.service);
+  final _FakeProductService service;
+}
+
+Future<void> _open(
+  WidgetTester tester,
+  List<Product> products, {
+  Size size = const Size(1400, 1400),
+}) async {
+  await _openWithCategories(tester, products, size: size);
 }
 
 /// The item names in the order they are listed on screen, top to bottom.
@@ -434,5 +457,52 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(borderOf(_sortChip('Stock')), orange);
+  });
+
+  testWidgets('category filter near Sort by narrows items and handles empty categories cleanly',
+      (tester) async {
+    final cats = [
+      Category(id: 10, nameEn: 'Food', nameKm: 'ម្ហូប', active: true),
+      Category(id: 20, nameEn: 'Drinks', nameKm: 'ភេសជ្ជៈ', active: true),
+      Category(id: 30, nameEn: 'Empty', nameKm: 'ទទេ', active: true),
+    ];
+    final items = [
+      _item(1, 'Fried Rice', price: 3000, stock: 5, categoryId: 10),
+      _item(2, 'Iced Coffee', price: 2000, stock: 8, categoryId: 20),
+    ];
+    final opened = await _openWithCategories(tester, items, categories: cats);
+
+    expect(find.text('All categories'), findsOneWidget);
+    expect(find.text('Fried Rice'), findsOneWidget);
+    expect(find.text('Iced Coffee'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('item-category-filter')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Drinks').last);
+    await tester.pumpAndSettle();
+
+    expect(opened.service.requestedCategoryIds.last, 20);
+    expect(find.text('Iced Coffee'), findsOneWidget);
+    expect(find.text('Fried Rice'), findsNothing);
+
+    // Selecting an empty category keeps the filter visible instead of trapping
+    // the user in the no-items onboarding view.
+    await tester.tap(find.byKey(const ValueKey('item-category-filter')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Empty').last);
+    await tester.pumpAndSettle();
+
+    expect(opened.service.requestedCategoryIds.last, 30);
+    expect(find.text('No items found'), findsOneWidget);
+    expect(find.byKey(const ValueKey('item-category-filter')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('item-category-filter')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All categories').last);
+    await tester.pumpAndSettle();
+
+    expect(opened.service.requestedCategoryIds.last, isNull);
+    expect(find.text('Fried Rice'), findsOneWidget);
+    expect(find.text('Iced Coffee'), findsOneWidget);
   });
 }

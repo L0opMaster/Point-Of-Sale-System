@@ -171,6 +171,7 @@ class _EmployeeFormScreenState extends ConsumerState<EmployeeFormScreen> {
         'linkedUserId': ?login.id,
         // "All stores" is no single store: the employee is then tied to none
         'storeId': ?singleStoreOf(storeSelection),
+        if (_editing != null && king && singleStoreOf(storeSelection) == null) 'clearStore': true,
         if (text(_notes).isNotEmpty) 'notes': text(_notes),
       };
       if (_editing == null) {
@@ -471,7 +472,8 @@ class _EmployeeFormScreenState extends ConsumerState<EmployeeFormScreen> {
   }
 
   Widget _loginFields() {
-    final List<UserAccount> users = ref.watch(usersProvider).valueOrNull ?? const [];
+    final bool canViewUsers = ref.watch(currentUserProvider)?.can('USERS_VIEW') ?? false;
+    final List<UserAccount> users = (!_newLogin && canViewUsers) ? (ref.watch(usersProvider).valueOrNull ?? const []) : const [];
     final Set<int> linked = {for (final e in ref.watch(allEmployeesProvider).valueOrNull ?? const <Employee>[]) ?e.linkedUserId};
     final List<UserAccount> unlinked = users.where((u) => !linked.contains(u.id)).toList();
     final List<String> roles = ref.watch(assignableRolesProvider).valueOrNull ?? const [];

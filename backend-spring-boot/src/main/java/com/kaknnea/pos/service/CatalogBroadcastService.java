@@ -2,18 +2,19 @@ package com.kaknnea.pos.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.io.IOException;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.socket.PingMessage;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
+import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
 
 /**
  * Broadcast room for the public /ws/catalog feed — the QR-menu app's
@@ -33,8 +34,12 @@ import org.springframework.web.socket.WebSocketSession;
 @Slf4j
 @Service
 public class CatalogBroadcastService {
+    public static final int MAX_PUBLIC_SESSIONS = 500;
+    private static final int SEND_TIME_LIMIT_MS = 10_000;
+    private static final int BUFFER_SIZE_LIMIT_BYTES = 64 * 1024;
+
     private final ObjectMapper objectMapper;
-    private final Set<WebSocketSession> sessions = ConcurrentHashMap.newKeySet();
+    private final Map<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private FeatureModuleService featureModuleService;
 
@@ -42,12 +47,40 @@ public class CatalogBroadcastService {
         this.objectMapper = objectMapper;
     }
 
-    public void register(WebSocketSession session) {
-        sessions.add(session);
+    /** Registers a public session wrapped in a thread-safe decorator; returns false when the cap is reached. */
+    public boolean register(WebSocketSession session) {
+        if (sessions.size() >= MAX_PUBLIC_SESSIONS && !sessions.containsKey(session.getId())) {
+            return false;
+        }
+        WebSocketSession safeSession = session instanceof ConcurrentWebSocketSessionDecorator
+                ? session
+                : new ConcurrentWebSocketSessionDecorator(session, SEND_TIME_LIMIT_MS, BUFFER_SIZE_LIMIT_BYTES);
+        sessions.put(session.getId(), safeSession);
+        return true;
     }
 
     public void unregister(WebSocketSession session) {
-        sessions.remove(session);
+        if (session != null) {
+            sessions.remove(session.getId());
+        }
+    }
+
+    @Scheduled(fixedDelay = 30_000)
+    public void sendKeepalivePings() {
+        PingMessage ping = new PingMessage();
+        for (Map.Entry<String, WebSocketSession> entry : sessions.entrySet()) {
+            WebSocketSession session = entry.getValue();
+            if (!session.isOpen()) {
+                sessions.remove(entry.getKey());
+                continue;
+            }
+            try {
+                session.sendMessage(ping);
+            } catch (Exception e) {
+                log.debug("Catalog WS keepalive failed for {}: {}", entry.getKey(), e.getMessage());
+                sessions.remove(entry.getKey());
+            }
+        }
     }
 
     /**
@@ -95,13 +128,17 @@ public class CatalogBroadcastService {
         }
 
         TextMessage message = new TextMessage(json);
-        for (WebSocketSession session : sessions) {
+        for (Map.Entry<String, WebSocketSession> entry : sessions.entrySet()) {
+            WebSocketSession session = entry.getValue();
             try {
                 if (session.isOpen()) {
                     session.sendMessage(message);
+                } else {
+                    sessions.remove(entry.getKey());
                 }
-            } catch (IOException e) {
-                log.debug("Failed to deliver catalog broadcast to session {}: {}", session.getId(), e.getMessage());
+            } catch (Exception e) {
+                log.debug("Failed to deliver catalog broadcast to session {}: {}", entry.getKey(), e.getMessage());
+                sessions.remove(entry.getKey());
             }
         }
     }

@@ -15,6 +15,7 @@ import '../config/app_config.dart';
 import '../config/app_version.dart';
 import 'auth_token_store.dart';
 import 'device_headers.dart';
+import 'local_reference_cache.dart';
 import 'store_scoped_reads.dart';
 import 'terminal_id_service.dart';
 
@@ -81,6 +82,10 @@ class ApiService {
 
   final Dio _dio;
   final bool _useSecureStorage;
+  final LocalReferenceCache _refCache = LocalReferenceCache();
+
+  /// Clears locally cached reference GET responses in memory.
+  void clearReferenceCache() => _refCache.clear();
 
   static BaseOptions _createDioOptions() => BaseOptions(
         baseUrl: AppConfig.apiBaseUrl,
@@ -118,6 +123,8 @@ class ApiService {
             ));
           }
           // Store-scoped reads (reports, receipts, shift and purchasing lists) say which store they are for.
+          // Reads are network-first so updates made in Admin or other terminals appear immediately;
+          // LocalReferenceCache provides the offline fallback copy if transport fails.
           StoreScopedReads.addTo(options);
           handler.next(options);
         },
@@ -126,6 +133,15 @@ class ApiService {
           final ResponseInterceptorHandler handler,
         ) {
           onNetworkReachable?.call();
+          final String method = response.requestOptions.method.toUpperCase();
+          if (method == 'GET') {
+            final int code = response.statusCode ?? 0;
+            if (code >= 200 && code < 300) {
+              _refCache.write(response.requestOptions, response.data);
+            }
+          } else if (method == 'POST' || method == 'PUT' || method == 'PATCH' || method == 'DELETE') {
+            _refCache.invalidateForMutation(response.requestOptions.path);
+          }
           handler.next(response);
         },
         onError: (
@@ -167,8 +183,23 @@ class ApiService {
             } else {
               onUnauthorized?.call();
             }
-          } else if (error.response == null && _isReachabilityError(error)) {
-            onNetworkUnreachable?.call();
+          } else if (_isCacheFallbackError(error)) {
+            if (error.response == null && _isReachabilityError(error)) {
+              onNetworkUnreachable?.call();
+            }
+            if (LocalReferenceCache.isCacheable(error.requestOptions)) {
+              final Object? stale = _refCache.read(error.requestOptions, allowStale: true);
+              if (stale != null) {
+                handler.resolve(
+                  Response<dynamic>(
+                    requestOptions: error.requestOptions,
+                    statusCode: 200,
+                    data: stale,
+                  ),
+                );
+                return;
+              }
+            }
           } else if (error.response?.statusCode == 403 &&
               _bodyCode(error.response?.data) != 'APPROVAL_REQUIRED') {
             // The server says this user may not do that: the app re-reads its permissions (GET /api/auth/me).
@@ -282,6 +313,12 @@ class ApiService {
         (error.type == DioExceptionType.unknown && error.response == null);
   }
 
+  static bool _isCacheFallbackError(final DioException error) {
+    if (error.response == null) return _isReachabilityError(error);
+    final int? code = error.response?.statusCode;
+    return code == 502 || code == 503 || code == 504;
+  }
+
   /// Lightweight reachability check against the permitAll Spring Boot health endpoint.
   Future<bool> checkHealth({
     final Duration timeout = const Duration(seconds: 3),
@@ -301,6 +338,7 @@ class ApiService {
   }
 
   Future<void> _clearAuthToken() async {
+    _refCache.clear();
     if (_useSecureStorage) {
       await AuthTokenStore.instance.clear();
       return;

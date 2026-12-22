@@ -66,6 +66,11 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http.cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable())
+                .headers(headers -> headers
+                        .contentTypeOptions(org.springframework.security.config.Customizer.withDefaults())
+                        .frameOptions(frame -> frame.deny())
+                        .referrerPolicy(ref -> ref.policy(
+                                org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)))
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
         if (rateLimitFilter != null) {
             http.addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class);
@@ -128,8 +133,8 @@ public class SecurityConfig {
                     org.springframework.security.web.AuthenticationEntryPoint>();
             entryPoints.put(sessionEndpoints, new org.springframework.security.web.authentication.HttpStatusEntryPoint(org.springframework.http.HttpStatus.UNAUTHORIZED));
             var delegating = new org.springframework.security.web.authentication.DelegatingAuthenticationEntryPoint(entryPoints);
-            // every other anonymous request keeps the answer it always had (403)
-            delegating.setDefaultEntryPoint(new org.springframework.security.web.authentication.HttpStatusEntryPoint(org.springframework.http.HttpStatus.FORBIDDEN));
+            // Unauthenticated requests answer 401 UNAUTHORIZED (not 403 FORBIDDEN).
+            delegating.setDefaultEntryPoint(new org.springframework.security.web.authentication.HttpStatusEntryPoint(org.springframework.http.HttpStatus.UNAUTHORIZED));
             http.exceptionHandling(e -> e.authenticationEntryPoint(delegating));
         }
 
@@ -146,11 +151,16 @@ public class SecurityConfig {
         return config.getAuthenticationManager();
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.core.env.Environment environment;
+
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
 
         boolean wildcardCors = "*".equals(allowedOriginsRaw.trim());
+        boolean isProd = environment != null
+                && environment.acceptsProfiles(org.springframework.core.env.Profiles.of("prod"));
         if (wildcardCors) {
             // Dev mode: allow every origin via pattern (required when credentials=true)
             config.setAllowedOriginPatterns(List.of("*"));
@@ -160,24 +170,18 @@ public class SecurityConfig {
                     .filter(s -> !s.isEmpty())
                     .toList();
             config.setAllowedOrigins(origins);
-            // Also allow origin patterns for any localhost port (helps with dev servers)
-            // and for any device on the store's own private LAN/Wi-Fi (RFC 1918
-            // ranges) — the QR ordering web app and companion apps are typically
-            // served from a LAN IP whose exact host/port can't be known ahead of
-            // time (see frontend-flutter-pos's lan_address.dart _isPrivateIPv4,
-            // the same trust boundary this mirrors: devices on the store's own
-            // network are already implicitly trusted elsewhere in this system).
-            // This only affects which origins the browser is allowed to talk to —
-            // every request still needs a valid JWT/permission check as before.
-            List<String> patterns = new ArrayList<>(List.of(
-                    "http://localhost:*",
-                    "http://127.0.0.1:*",
-                    "http://192.168.*.*:*",
-                    "http://10.*.*.*:*"));
-            for (int secondOctet = 16; secondOctet <= 31; secondOctet++) {
-                patterns.add("http://172." + secondOctet + ".*.*:*");
+            // Only append wildcard localhost/LAN patterns outside the strict prod profile.
+            if (!isProd) {
+                List<String> patterns = new ArrayList<>(List.of(
+                        "http://localhost:*",
+                        "http://127.0.0.1:*",
+                        "http://192.168.*.*:*",
+                        "http://10.*.*.*:*"));
+                for (int secondOctet = 16; secondOctet <= 31; secondOctet++) {
+                    patterns.add("http://172." + secondOctet + ".*.*:*");
+                }
+                config.setAllowedOriginPatterns(patterns);
             }
-            config.setAllowedOriginPatterns(patterns);
         }
 
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));

@@ -227,6 +227,9 @@ public class DiningSessionDtos {
 
         /** Same meaning as {@code SaleDtos.PayRequest#customerId}. */
         private Long customerId;
+
+        /** Optional idempotency reference (also populated from the {@code Idempotency-Key} header). */
+        private String clientRef;
     }
 
     /**

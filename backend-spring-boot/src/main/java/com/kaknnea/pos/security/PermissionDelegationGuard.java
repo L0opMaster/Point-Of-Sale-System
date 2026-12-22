@@ -36,6 +36,26 @@ public class PermissionDelegationGuard {
         return RoleUtil.hasRole(RoleConstants.SUPER_ADMIN);
     }
 
+    public Set<String> unlockedInfrastructure() {
+        return featureModuleService != null ? featureModuleService.selfServicePermissions() : Set.of();
+    }
+
+    public boolean mayGrantInfrastructurePermission(String permission) {
+        if (mayGrantInfrastructure()) {
+            return true;
+        }
+        return unlockedInfrastructure().contains(strip(permission));
+    }
+
+    public Set<String> lockedInfrastructurePermissions() {
+        if (mayGrantInfrastructure()) {
+            return Set.of();
+        }
+        Set<String> locked = new TreeSet<>(InfrastructurePermissions.ALL);
+        locked.removeAll(unlockedInfrastructure());
+        return locked;
+    }
+
     /** What the caller may hand out: every allowed permission for SUPER_ADMIN/OWNER, otherwise exactly what they hold (names without PERM_). */
     public Set<String> grantable() {
         String me = SecurityUtil.currentUsername();
@@ -45,7 +65,7 @@ public class PermissionDelegationGuard {
             return held;
         }
         Set<String> grantable = new TreeSet<>(held);
-        grantable.removeIf(InfrastructurePermissions::contains);
+        grantable.removeIf(p -> InfrastructurePermissions.contains(p) && !mayGrantInfrastructurePermission(p));
         if (featureModuleService != null) {
             grantable.removeIf(p -> !featureModuleService.isPermissionAllowed(p));
         }
@@ -58,7 +78,7 @@ public class PermissionDelegationGuard {
             return;
         }
         if (!mayGrantInfrastructure()) {
-            if (requested.stream().anyMatch(InfrastructurePermissions::contains)) {
+            if (requested.stream().anyMatch(p -> InfrastructurePermissions.contains(p) && !mayGrantInfrastructurePermission(p))) {
                 throw new ActionForbiddenException(INFRASTRUCTURE_MESSAGE);
             }
             if (featureModuleService != null && requested.stream().anyMatch(p -> !featureModuleService.isPermissionAllowed(p))) {

@@ -62,6 +62,8 @@ public class OfflineSyncDtos {
         private boolean taxInclusive;
         private boolean requireShiftForSales;
         private boolean autoPrintReceipt;
+        private boolean cashDrawerEnabled;
+        private String cashDrawerOpenMode;
     }
 
     @Data

@@ -25,15 +25,8 @@ class NavEntry extends NavItem {
 
   bool visibleTo(final AdminUser? user) {
     if (superAdminOnly) return user?.isSuperAdmin ?? false;
-    final bool showDeviceControls = user?.showPosDeviceControls ?? true;
-    if (!showDeviceControls) {
-      if (route == 'devices') return false;
-      if (route == 'stores-registers' && !(user?.hasModule(ModuleKeys.selfServiceBranches) ?? false)) {
-        return false;
-      }
-    }
     if (route == 'stores-registers') {
-      final bool allowed = (showDeviceControls && (user?.hasModule(ModuleKeys.selfServiceTerminals) ?? false)) ||
+      final bool allowed = (user?.hasModule(ModuleKeys.selfServiceTerminals) ?? false) ||
           (user?.hasModule(ModuleKeys.selfServiceBranches) ?? false);
       if (!allowed) return false;
     }
@@ -174,7 +167,7 @@ class NavRegistry {
 
   static const List<String> _reportsHub = [
     'REPORTS_SALES_VIEW', 'REPORTS_STAFF_VIEW', 'REPORTS_DAILY_VIEW', 'REPORTS_TAXES_VIEW', //
-    'REPORTS_INVENTORY_VIEW', 'REPORTS_FINANCE_VIEW', 'REPORTS_PROFIT_VIEW',
+    'REPORTS_INVENTORY_VIEW', 'INV_SUMMARY_VIEW', 'REPORTS_FINANCE_VIEW', 'REPORTS_PROFIT_VIEW', 'OWNER_REPORT_VIEW',
   ];
 
   /// Routes still served only on the POS app (all back-office routes are now ported).

@@ -39,6 +39,7 @@ public class PurchaseAttachmentService {
         if (request.getFileUrl() == null || request.getFileUrl().isBlank()) {
             throw new ApiException("Attachment URL is required");
         }
+        String validatedUrl = validateAttachmentUrl(request.getFileUrl());
         if (request.getFileName() == null || request.getFileName().isBlank()) {
             throw new ApiException("Attachment file name is required");
         }
@@ -46,7 +47,7 @@ public class PurchaseAttachmentService {
         attachment.setDocumentType(normalizedType);
         attachment.setDocumentId(request.getDocumentId());
         attachment.setFileName(request.getFileName().trim());
-        attachment.setFileUrl(request.getFileUrl().trim());
+        attachment.setFileUrl(validatedUrl);
         attachment.setContentType(request.getContentType());
         attachment.setCreatedByEmail(currentActorEmail());
         PurchaseAttachment saved = purchaseAttachmentRepository.save(attachment);
@@ -57,6 +58,30 @@ public class PurchaseAttachmentService {
 
     public long count(String documentType, Long documentId) {
         return purchaseAttachmentRepository.countByDocumentTypeAndDocumentId(normalizeDocumentType(documentType), documentId);
+    }
+
+    private static String validateAttachmentUrl(String rawUrl) {
+        String trimmed = rawUrl.trim();
+        if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+            return trimmed;
+        }
+        try {
+            java.net.URI uri = java.net.URI.create(trimmed);
+            String scheme = uri.getScheme();
+            if (scheme == null) {
+                throw new ApiException("Attachment URL must be a relative /path or http(s) URL");
+            }
+            String lower = scheme.toLowerCase(java.util.Locale.ROOT);
+            if (!"http".equals(lower) && !"https".equals(lower)) {
+                throw new ApiException("Unsupported attachment URL scheme");
+            }
+            if (uri.getHost() == null || uri.getHost().isBlank()) {
+                throw new ApiException("Attachment URL must include a valid host");
+            }
+            return trimmed;
+        } catch (IllegalArgumentException e) {
+            throw new ApiException("Invalid attachment URL");
+        }
     }
 
     private String normalizeDocumentType(String documentType) {

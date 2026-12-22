@@ -18,6 +18,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../../features/pos/services/printing/khmer_pdf_font.dart';
 import '../../utils/print_perf.dart';
+import 'brand_print_logo.dart';
 import 'khmer_text_rasterizer.dart';
 import 'print_typography.dart';
 
@@ -91,6 +92,7 @@ class A4ReportPdf {
         KhmerTextRasterizer.textOrImage(t, fontSize: fontSize, bold: bold, alsoRiel: rasterizeRiel);
     final theme =
         await timePrintStage('a4FontLoad', () => KhmerPdfFont.loadTheme());
+    final logoImage = await BrandPrintLogo.loadColorPdfImage();
     final doc = pw.Document(theme: theme);
     final f = ReceiptFontSizes.a4.scaled(fontScaleOffset);
 
@@ -227,9 +229,25 @@ class A4ReportPdf {
         header: (context) => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
-            if (businessNameWidget != null) businessNameWidget,
-            if (businessAddressWidget != null) businessAddressWidget,
-            if (businessPhoneWidget != null) businessPhoneWidget,
+            pw.Row(
+              crossAxisAlignment: pw.CrossAxisAlignment.center,
+              children: [
+                if (logoImage != null) ...[
+                  pw.Image(logoImage, width: 88, height: 88),
+                  pw.SizedBox(width: 12),
+                ],
+                pw.Expanded(
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      if (businessNameWidget != null) businessNameWidget,
+                      if (businessAddressWidget != null) businessAddressWidget,
+                      if (businessPhoneWidget != null) businessPhoneWidget,
+                    ],
+                  ),
+                ),
+              ],
+            ),
             pw.SizedBox(height: 14),
             titleWidget,
             if (subtitleWidget != null)

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
@@ -58,12 +59,28 @@ class _KitchenPrinterSettingsScreenState
     super.dispose();
   }
 
+  bool get _networkAvailable => !kIsWeb;
+  bool get _bluetoothAvailable =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  bool get _usbAvailable => !kIsWeb && UsbPrinterChannel.isSupported;
+
+  List<PrinterTransportType> get _availableTransports => [
+        PrinterTransportType.pdfDriver,
+        if (_networkAvailable) PrinterTransportType.network,
+        if (_bluetoothAvailable) PrinterTransportType.bluetooth,
+        if (_usbAvailable) PrinterTransportType.usb,
+      ];
+
   Future<void> _load() async {
     final config =
         await ref.read(kitchenTicketPrinterServiceProvider).loadConfig();
     if (!mounted) return;
+    final available = _availableTransports;
+    final resolvedType = available.contains(config.transportType)
+        ? config.transportType
+        : available.first;
     setState(() {
-      _transportType = config.transportType;
+      _transportType = resolvedType;
       _paperSize = config.paperSize;
       _bluetoothAddress = config.bluetoothAddress;
       _networkHostCtl.text = config.networkHost ?? '';
@@ -208,21 +225,26 @@ class _KitchenPrinterSettingsScreenState
         padding: const EdgeInsets.all(16),
         children: [
           DropdownButtonFormField<PrinterTransportType>(
-            initialValue: _transportType,
+            initialValue: _availableTransports.contains(_transportType)
+                ? _transportType
+                : _availableTransports.first,
             decoration: const InputDecoration(
                 labelText: 'Connection type', border: OutlineInputBorder()),
-            items: const [
-              DropdownMenuItem(
+            items: [
+              const DropdownMenuItem(
                   value: PrinterTransportType.pdfDriver,
                   child: Text('PDF / Driver printer')),
-              DropdownMenuItem(
-                  value: PrinterTransportType.network,
-                  child: Text('Network (Wi-Fi/Ethernet)')),
-              DropdownMenuItem(
-                  value: PrinterTransportType.bluetooth,
-                  child: Text('Bluetooth')),
-              DropdownMenuItem(
-                  value: PrinterTransportType.usb, child: Text('USB')),
+              if (_networkAvailable)
+                const DropdownMenuItem(
+                    value: PrinterTransportType.network,
+                    child: Text('Network (Wi-Fi/Ethernet)')),
+              if (_bluetoothAvailable)
+                const DropdownMenuItem(
+                    value: PrinterTransportType.bluetooth,
+                    child: Text('Bluetooth')),
+              if (_usbAvailable)
+                const DropdownMenuItem(
+                    value: PrinterTransportType.usb, child: Text('USB')),
             ],
             onChanged: (value) =>
                 setState(() => _transportType = value ?? _transportType),

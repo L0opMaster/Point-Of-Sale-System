@@ -33,6 +33,7 @@ class _FakeThermal extends ThermalPrinterService {
     ReceiptViewModel receipt,
     PrinterConfig config, {
     double scaleOffset = 0,
+    bool openCashDrawer = false,
   }) async {
     prints++;
     if (error != null) throw error!;

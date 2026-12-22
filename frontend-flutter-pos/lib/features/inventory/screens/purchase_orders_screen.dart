@@ -21,6 +21,7 @@ import '../models/inventory_models.dart';
 import '../providers/inventory_all_stores_reads.dart';
 import '../providers/inventory_provider.dart';
 import '../providers/inventory_store_filter_provider.dart';
+import '../providers/inventory_store_provider.dart';
 import '../../../core/widgets/admin_list_skeleton.dart';
 import 'create_purchase_order.dart';
 import 'receive_goods_dialog.dart';
@@ -308,6 +309,9 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int?>(inventoryStoreIdProvider, (prev, next) {
+      if (prev != next) _reloadOrders();
+    });
     _user = ref.watch(currentUserProvider);
     final all = ref.watch(inventoryAllStoresActiveProvider);
     final AsyncValue<List<PurchaseOrder>> state =

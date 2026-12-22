@@ -151,6 +151,11 @@ public class OfflineSyncService {
         snap.setTaxInclusive(taxContext.inclusive());
         snap.setRequireShiftForSales(settingsResolver.requireShift(storeId));
         snap.setAutoPrintReceipt(biz != null && biz.isAutoPrintReceipt());
+        snap.setCashDrawerEnabled(biz != null && biz.isCashDrawerEnabled());
+        String cdMode = biz != null && biz.getCashDrawerOpenMode() != null
+                ? biz.getCashDrawerOpenMode().trim().toUpperCase(java.util.Locale.ROOT)
+                : "ON_PAYMENT";
+        snap.setCashDrawerOpenMode("ON_PRINT".equals(cdMode) ? "ON_PRINT" : "ON_PAYMENT");
 
         BigDecimal khrRate = currencySettingRepository.findAll().stream()
                 .filter(c -> "KHR".equalsIgnoreCase(c.getCode()) && c.isActive())

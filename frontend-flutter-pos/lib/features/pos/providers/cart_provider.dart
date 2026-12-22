@@ -710,7 +710,14 @@ class CartNotifier extends StateNotifier<CartState> {
 
       // This is the same path used by a normal product click. It adds a new
       // local-cart line or increases the quantity of an existing line.
-      await addItemFromProduct(product);
+      final CartMutationResult mutation = await addItemFromProduct(product);
+      if (!mutation.ok) {
+        return BarcodeAddResult(
+          added: false,
+          message: mutation.message ?? '${product.nameEn} is out of stock',
+          product: product,
+        );
+      }
 
       return BarcodeAddResult(
         added: true,
@@ -1023,13 +1030,35 @@ class CartNotifier extends StateNotifier<CartState> {
         return;
       }
       final CartItem item = state.items[idx];
+      final int nextQty = qty ?? item.qty;
+      if (nextQty <= 0) {
+        await removeItem(id);
+        return;
+      }
+      final int? cap = _stockCapIfExceeded(
+        item.product,
+        _cartQtyForProduct(item.product.id, excludingLineId: id) + nextQty,
+      );
+      if (cap != null) {
+        return;
+      }
       final CartItem updated = item.copyWith(
-        qty: qty,
+        qty: nextQty,
         note: note,
         selectedModifiers: selectedModifiers,
       );
       final List<CartItem> list = <CartItem>[...state.items];
-      list[idx] = updated;
+      final int mergeIdx = list.indexWhere(
+        (final CartItem other) =>
+            other.id != id && other.selectionKey == updated.selectionKey,
+      );
+      if (mergeIdx >= 0) {
+        final CartItem existing = list[mergeIdx];
+        list[mergeIdx] = existing.copyWith(qty: existing.qty + updated.qty);
+        list.removeAt(idx);
+      } else {
+        list[idx] = updated;
+      }
       state = state.copyWith(items: list);
       await persistCart();
       await _syncService(

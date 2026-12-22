@@ -416,4 +416,28 @@ class FinancialReportServiceTest {
         assertEquals("KHQR", totals.getByMethod().get(0).getKey());
         assertMoney("4", totals.getByMethod().get(0).getAmount());
     }
+
+    @Test
+    void collectionTotalsNetCashChangeInsteadOfCountingTenderedCash() {
+        LocalDate oct5 = LocalDate.parse("2026-10-05");
+        Sale cashSale = sale("PAID", "POS", oct5, line(product(11, "Latte", "1"), "1", "5", "2", 0));
+        cashSale.setPaidAmount(new BigDecimal("5"));
+        cashSale.setChangeAmount(new BigDecimal("15"));
+        Payment cashTender = new Payment();
+        cashTender.setSale(cashSale);
+        cashTender.setMethod("CASH");
+        cashTender.setAmount(new BigDecimal("20")); // customer handed $20 for $5 coffee, $15 change returned
+        cashTender.setStatus(Payment.PaymentStatus.COMPLETED);
+        when(payments.findReportPayments(eq(Payment.PaymentStatus.COMPLETED), any(), any())).thenReturn(List.of(cashTender));
+        when(payments.findReportPayments(eq(Payment.PaymentStatus.REFUNDED), any(), any())).thenReturn(List.of());
+        saleList.clear();
+        saleList.add(cashSale);
+
+        var totals = service.income(oct5, oct5, null).getCollectionTotals();
+
+        assertMoney("5", totals.getCashPayments());
+        assertMoney("5", totals.getNetPhysicalCash());
+        assertMoney("5", totals.getImmediatePayments());
+        assertMoney("5", totals.getByMethod().get(0).getAmount());
+    }
 }

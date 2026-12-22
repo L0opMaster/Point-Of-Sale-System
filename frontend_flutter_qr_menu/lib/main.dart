@@ -32,11 +32,13 @@ class QrMenuApp extends ConsumerWidget {
       themeMode: ThemeMode.system,
       theme: ThemeData(
         colorSchemeSeed: const Color(0xFF009CBD),
+        fontFamilyFallback: const ['NotoSansKhmer'],
         useMaterial3: true,
       ),
       darkTheme: ThemeData(
         colorSchemeSeed: const Color(0xFF009CBD),
         brightness: Brightness.dark,
+        fontFamilyFallback: const ['NotoSansKhmer'],
         useMaterial3: true,
       ),
       locale: language.toLocale(),

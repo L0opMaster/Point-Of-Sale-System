@@ -53,6 +53,8 @@ class _SideMenuState extends State<SideMenu> {
         width: widget.compact ? SideMenu.compactWidth : SideMenu.width,
         child: Column(
           children: [
+            _BrandHeader(compact: widget.compact, scheme: scheme),
+            const Divider(height: 1),
             Expanded(
               child: ListView(
                 key: const ValueKey('side-menu'),
@@ -197,6 +199,66 @@ class _SideMenuState extends State<SideMenu> {
             child: Icon(g.icon, color: active ? scheme.primary : null),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _BrandHeader extends StatelessWidget {
+  const _BrandHeader({required this.compact, required this.scheme});
+
+  final bool compact;
+  final ColorScheme scheme;
+
+  @override
+  Widget build(final BuildContext context) {
+    final Widget mark = ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: Image.asset(
+        'assets/icons/app_icon.png',
+        key: const ValueKey('side-menu-logo'),
+        width: 34,
+        height: 34,
+        fit: BoxFit.cover,
+      ),
+    );
+    if (compact) {
+      return SizedBox(
+        height: kToolbarHeight,
+        child: Center(
+          child: Tooltip(
+            message: 'KAKNNEA Admin',
+            child: mark,
+          ),
+        ),
+      );
+    }
+    return Container(
+      height: kToolbarHeight,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: [
+          mark,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'KAKNNEA Admin',
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: scheme.onSurface),
+                ),
+                Text(
+                  'Back Office',
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

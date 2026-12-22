@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:pos_core_commons/pos_core_commons.dart';
 
+import '../api/local_api_cache.dart';
 import '../api/web_client_interceptor.dart';
 import '../config/app_config.dart';
 import 'session_store.dart';
@@ -125,7 +126,7 @@ class AuthException implements Exception {
 /// The token and the user are saved in [SessionStore] (localStorage on the web) and read back by [restore] when the panel starts, so a
 /// reload keeps the user signed in until the token expires or the server answers 401.
 class AuthService {
-  AuthService({Dio? dio, SessionStore? store})
+  AuthService({Dio? dio, SessionStore? store, LocalApiCache? cache})
       : _dio = dio ??
             Dio(BaseOptions(
               baseUrl: AppConfig.apiBaseUrl,
@@ -133,10 +134,12 @@ class AuthService {
               receiveTimeout: const Duration(seconds: 30),
               sendTimeout: const Duration(seconds: 30),
             )),
-        _store = store ?? SharedPrefsSessionStore() {
+        _store = store ?? SharedPrefsSessionStore(),
+        _cache = cache ?? LocalApiCache(persistToPrefs: store == null || store is SharedPrefsSessionStore) {
     _dio.interceptors
       ..add(WebClientInterceptor())
       ..add(BearerTokenInterceptor(() => _token))
+      ..add(LocalReadCacheInterceptor(_cache))
       ..add(InterceptorsWrapper(onError: (e, handler) {
         // the session was revoked or has expired on the server: sign out
         // (a wrong password at login or self-service credential change is not a session ending)
@@ -157,8 +160,12 @@ class AuthService {
 
   final Dio _dio;
   final SessionStore _store;
+  final LocalApiCache _cache;
   String? _token;
   AdminUser? _user;
+
+  /// Clears all locally cached API reads in memory and browser storage.
+  Future<void> clearLocalCache() => _cache.clear();
 
   /// Called when the server answers 401 to a signed-in request (the session provider signs out).
   void Function()? onUnauthorized;
@@ -183,6 +190,7 @@ class AuthService {
     try {
       _token = saved.token;
       _user = AdminUser.fromJson(saved.user);
+      _cache.setScope(_user?.id);
       return _user;
     } catch (_) {
       await logout();
@@ -199,6 +207,7 @@ class AuthService {
       final Map<String, dynamic> body = response.data ?? const {};
       _token = body['token'] as String?;
       _user = AdminUser.fromJson(body['user'] as Map<String, dynamic>);
+      _cache.setScope(_user?.id);
     } on DioException catch (e) {
       throw AuthException.from(e, 'Could not sign in');
     }
@@ -223,6 +232,7 @@ class AuthService {
         // the POS's order: `permissions`, else `effectivePermissions` (equal today; the latter is for a future per-store role)
         'permissions': me['permissions'] ?? me['effectivePermissions'] ?? old?.permissions ?? const <String>[],
       });
+      _cache.setScope(_user?.id);
       await _save();
       return _user!;
     } on DioException catch (e) {
@@ -267,6 +277,8 @@ class AuthService {
   Future<void> logout() async {
     _token = null;
     _user = null;
+    _cache.setScope(null);
+    await _cache.clear();
     await _store.clear();
   }
 

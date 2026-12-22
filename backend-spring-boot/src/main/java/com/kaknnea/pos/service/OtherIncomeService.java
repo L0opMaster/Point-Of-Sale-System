@@ -164,6 +164,9 @@ public class OtherIncomeService {
     public OtherIncomeDtos.IncomeResponse approve(Long id) {
         User actor = userRepository.findByEmail(SecurityUtil.currentUsername()).orElseThrow();
         OtherIncome income = incomeRepository.findById(id).orElseThrow(() -> new ApiException("Other income not found"));
+        if (financeStores != null) {
+            financeStores.authorizeRow(income.getStore() == null ? null : income.getStore().getId(), "other income " + id);
+        }
         if ("APPROVED".equals(income.getStatus())) {
             return toResponse(income);
         }

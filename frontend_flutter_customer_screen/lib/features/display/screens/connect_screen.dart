@@ -142,7 +142,21 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                 // Follows the app's live main color (Settings > color
                 // picker) instead of a fixed green — was hardcoded, so it
                 // never matched a venue's chosen brand color.
-                Icon(Icons.tv, size: 72, color: ref.watch(mainColorProvider)),
+                Center(
+                  child: ClipOval(
+                    child: Image.asset(
+                      'assets/icons/brand_logo.png',
+                      width: 84,
+                      height: 84,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Icon(
+                        Icons.tv,
+                        size: 72,
+                        color: ref.watch(mainColorProvider),
+                      ),
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 16),
                 Text(
                   strings.connectTitle,

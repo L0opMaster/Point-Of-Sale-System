@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../../../core/services/printing/brand_print_logo.dart';
 import '../../../../core/utils/print_khmer_boost.dart';
 
 /// Small, self-contained widgets for rasterizing a single Khmer-containing
@@ -120,6 +121,16 @@ class WaitingNumberTicketContent extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Center(
+          child: Image.asset(
+            BrandPrintLogo.thermalAsset,
+            width: 104,
+            height: 104,
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+          ),
+        ),
+        const SizedBox(height: 6),
         if (hasBusinessName) ...[
           Text(
             businessName!,

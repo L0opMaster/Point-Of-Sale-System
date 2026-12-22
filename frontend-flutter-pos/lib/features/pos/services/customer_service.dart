@@ -70,6 +70,9 @@ class ApiCustomerService extends CustomerService {
       '/api/customers',
       data: request.toJson(),
     );
+    try {
+      await OfflineDatabase.instance.upsertCachedCustomer(response);
+    } catch (_) {}
     return Customer.fromJson(response);
   }
 
@@ -79,12 +82,18 @@ class ApiCustomerService extends CustomerService {
       '/api/customers/$id',
       data: request.toJson(),
     );
+    try {
+      await OfflineDatabase.instance.upsertCachedCustomer(response);
+    } catch (_) {}
     return Customer.fromJson(response);
   }
 
   @override
   Future<void> deleteCustomer(int id) async {
     await _api.delete<void>('/api/customers/$id');
+    try {
+      await OfflineDatabase.instance.deleteCachedCustomer(id);
+    } catch (_) {}
   }
 
   @override

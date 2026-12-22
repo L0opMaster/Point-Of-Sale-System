@@ -95,10 +95,8 @@ List<List<String>> _section(List<List<String>> rows, String title) {
 Map<String, String> _kv(List<List<String>> rows) => {for (final r in rows.where((r) => r.length >= 2)) r.first: r.last};
 
 int _pageCount(List<int> bytes) => RegExp(r'/Type\s*/Page[^s]').allMatches(String.fromCharCodes(bytes)).length;
-bool _hasImage(List<int> bytes) {
-  final t = String.fromCharCodes(bytes);
-  return t.contains('/Subtype /Image') || t.contains('/Subtype/Image');
-}
+int _imageCount(List<int> bytes) =>
+    RegExp(r'/Subtype\s*/Image').allMatches(String.fromCharCodes(bytes)).length;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -449,7 +447,7 @@ void main() {
       expect(String.fromCharCodes(bytes.sublist(0, 5)), '%PDF-');
       expect(RegExp(r'/MediaBox\s*\[\s*0(\.0+)?\s+0(\.0+)?\s+595\.2[0-9]*\s+841\.8[0-9]*\s*\]').hasMatch(String.fromCharCodes(bytes)), isTrue);
       expect(_pageCount(bytes), inInclusiveRange(1, 4));
-      expect(_hasImage(bytes), isFalse); // plain English in USD: the vector path
+      expect(_imageCount(bytes), lessThanOrEqualTo(2)); // plain English in USD: header logo only, vector text
     });
 
     testWidgets('a cancelled save/share reports false and builds nothing twice', (tester) async {
@@ -468,9 +466,9 @@ void main() {
         return out;
       }
 
-      expect(_hasImage((await tester.runAsync(() => build(_km, 'KHR')))!), isTrue);
-      expect(_hasImage((await tester.runAsync(() => build(_en, 'KHR')))!), isTrue);
-      expect(_hasImage((await tester.runAsync(() => build(_en, 'USD')))!), isFalse);
+      expect(_imageCount((await tester.runAsync(() => build(_km, 'KHR')))!), greaterThan(2));
+      expect(_imageCount((await tester.runAsync(() => build(_en, 'KHR')))!), greaterThan(2));
+      expect(_imageCount((await tester.runAsync(() => build(_en, 'USD')))!), lessThanOrEqualTo(2));
     });
 
     testWidgets('pagination: many methods, many shifts and long notes flow onto more pages without a page cap', (tester) async {

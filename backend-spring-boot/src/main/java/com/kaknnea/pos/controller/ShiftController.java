@@ -70,7 +70,13 @@ public class ShiftController {
 
     @PostMapping("/open")
     @PreAuthorize(OPEN)
-    public ShiftDtos.ShiftResponse open(@Valid @RequestBody ShiftDtos.OpenShiftRequest request) {
+    public ShiftDtos.ShiftResponse open(
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @Valid @RequestBody ShiftDtos.OpenShiftRequest request) {
+        if ((request.getClientRef() == null || request.getClientRef().isBlank())
+                && idempotencyKey != null && !idempotencyKey.isBlank()) {
+            request.setClientRef(idempotencyKey.trim());
+        }
         return shiftService.open(request);
     }
 

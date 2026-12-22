@@ -1,12 +1,15 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:sqflite/sqflite.dart';
+
+import 'offline_db_factory_stub.dart'
+    if (dart.library.io) 'offline_db_factory_io.dart' as db_factory;
+import 'web_offline_cache.dart';
 
 /// Outbox sync lifecycle states.
 class SyncOutboxStatus {
@@ -122,9 +125,7 @@ class OfflineDatabase {
 
   OfflineDatabase.inMemory()
       : dbPath = inMemoryDatabasePath,
-        _explicitFactory = databaseFactoryFfiNoIsolate {
-    sqfliteFfiInit();
-  }
+        _explicitFactory = db_factory.createInMemoryDatabaseFactory();
 
   static OfflineDatabase? _shared;
   static OfflineDatabase get instance => _shared ??= OfflineDatabase._();
@@ -133,12 +134,14 @@ class OfflineDatabase {
 
   final String? dbPath;
   final DatabaseFactory? _explicitFactory;
+  final WebOfflineCache _webCache = WebOfflineCache();
   Database? _db;
   Future<Database>? _opening;
 
-  static bool _ffiInitialized = false;
-
   bool get _isWebUnsupported => kIsWeb && _explicitFactory == null;
+
+  /// Clears browser-persisted master data when signing out on Flutter Web.
+  Future<void> clearWebCache() => _webCache.clear();
 
   Future<Database> open() {
     if (_isWebUnsupported) {
@@ -186,21 +189,7 @@ class OfflineDatabase {
   DatabaseFactory _resolveFactory() {
     final explicit = _explicitFactory;
     if (explicit != null) return explicit;
-    if (_isWidgetTest) {
-      if (!_ffiInitialized) {
-        sqfliteFfiInit();
-        _ffiInitialized = true;
-      }
-      return databaseFactoryFfiNoIsolate;
-    }
-    if (!kIsWeb && (Platform.isLinux || Platform.isWindows || Platform.isMacOS)) {
-      if (!_ffiInitialized) {
-        sqfliteFfiInit();
-        _ffiInitialized = true;
-      }
-      return databaseFactoryFfi;
-    }
-    return databaseFactory;
+    return db_factory.resolvePlatformDatabaseFactory(isWidgetTest: _isWidgetTest);
   }
 
   Future<String> _resolvePath() async {
@@ -395,7 +384,17 @@ class OfflineDatabase {
     required final List<Map<String, dynamic>> customersJson,
     required final String generatedAt,
   }) async {
-    if (_isWebUnsupported) return;
+    if (_isWebUnsupported) {
+      return _webCache.replaceBootstrapSnapshot(
+        storeId: storeId,
+        settingsJson: settingsJson,
+        categoriesJson: categoriesJson,
+        productsJson: productsJson,
+        paymentMethodsJson: paymentMethodsJson,
+        customersJson: customersJson,
+        generatedAt: generatedAt,
+      );
+    }
     final db = await open();
     final nowIso = DateTime.now().toUtc().toIso8601String();
     await db.transaction((final Transaction txn) async {
@@ -562,7 +561,15 @@ class OfflineDatabase {
     final int? limit,
     final int? offset,
   }) async {
-    if (_isWebUnsupported) return const <Map<String, dynamic>>[];
+    if (_isWebUnsupported) {
+      return _webCache.queryCachedProducts(
+        storeId: storeId,
+        query: query,
+        categoryId: categoryId,
+        limit: limit,
+        offset: offset,
+      );
+    }
     final db = await open();
     final whereParts = <String>['store_id = ?'];
     final args = <Object?>[storeId];
@@ -592,7 +599,12 @@ class OfflineDatabase {
     required final int storeId,
     required final String barcode,
   }) async {
-    if (_isWebUnsupported) return null;
+    if (_isWebUnsupported) {
+      return _webCache.findCachedProductByBarcode(
+        storeId: storeId,
+        barcode: barcode,
+      );
+    }
     final norm = barcode.trim();
     if (norm.isEmpty) return null;
     final db = await open();
@@ -608,7 +620,7 @@ class OfflineDatabase {
   }
 
   Future<List<Map<String, dynamic>>> queryCachedCategories() async {
-    if (_isWebUnsupported) return const <Map<String, dynamic>>[];
+    if (_isWebUnsupported) return _webCache.queryCachedCategories();
     final db = await open();
     final rows = await db.query(
       'cached_categories',
@@ -626,7 +638,7 @@ class OfflineDatabase {
   }
 
   Future<List<Map<String, dynamic>>> queryCachedPaymentMethods() async {
-    if (_isWebUnsupported) return const <Map<String, dynamic>>[];
+    if (_isWebUnsupported) return _webCache.queryCachedPaymentMethods();
     final db = await open();
     final rows = await db.query(
       'cached_payment_methods',
@@ -645,7 +657,7 @@ class OfflineDatabase {
   }
 
   Future<List<Map<String, dynamic>>> queryCachedCustomers({final String? query}) async {
-    if (_isWebUnsupported) return const <Map<String, dynamic>>[];
+    if (_isWebUnsupported) return _webCache.queryCachedCustomers(query: query);
     final db = await open();
     final trimmed = query?.trim() ?? '';
     final List<Map<String, Object?>> rows;
@@ -673,7 +685,7 @@ class OfflineDatabase {
   }
 
   Future<Map<String, dynamic>?> getCachedSettings(final int storeId) async {
-    if (_isWebUnsupported) return null;
+    if (_isWebUnsupported) return _webCache.getCachedSettings(storeId);
     final db = await open();
     final rows = await db.query(
       'cached_settings',
@@ -687,7 +699,7 @@ class OfflineDatabase {
   }
 
   Future<String?> getMetadata(final String key) async {
-    if (_isWebUnsupported) return null;
+    if (_isWebUnsupported) return _webCache.getMetadata(key);
     final db = await open();
     final rows = await db.query(
       'sync_metadata',
@@ -701,12 +713,109 @@ class OfflineDatabase {
   }
 
   Future<void> setMetadata(final String key, final String value) async {
-    if (_isWebUnsupported) return;
+    if (_isWebUnsupported) {
+      await _webCache.setMetadata(key, value);
+      return;
+    }
     final db = await open();
     await db.insert(
       'sync_metadata',
       <String, Object?>{'meta_key': key, 'meta_value': value},
       conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> upsertCachedProduct({
+    required final int storeId,
+    required final Map<String, dynamic> productJson,
+  }) async {
+    if (_isWebUnsupported) {
+      await _webCache.upsertCachedProduct(storeId: storeId, productJson: productJson);
+      return;
+    }
+    final int? id = (productJson['id'] as num?)?.toInt();
+    if (id == null) return;
+    final db = await open();
+    await db.insert(
+      'cached_products',
+      <String, Object?>{
+        'id': id,
+        'store_id': storeId,
+        'sku': productJson['sku']?.toString(),
+        'barcode': productJson['barcode']?.toString(),
+        'name_en': productJson['nameEn']?.toString() ?? '',
+        'name_km': productJson['nameKm']?.toString(),
+        'price': (productJson['price'] as num?)?.toDouble() ?? 0.0,
+        'effective_tax_rate': (productJson['effectiveTaxRate'] as num?)?.toDouble() ?? 0.0,
+        'tax_rate': (productJson['taxRate'] as num?)?.toDouble() ?? 0.0,
+        'tax_enabled': (productJson['taxEnabled'] as bool? ?? false) ? 1 : 0,
+        'track_inventory': (productJson['trackInventory'] as bool? ?? false) ? 1 : 0,
+        'available_sale_qty': (productJson['availableSaleQty'] as num?)?.toDouble() ??
+            (productJson['stock'] as num?)?.toDouble() ??
+            0.0,
+        'sale_unit_allows_fraction':
+            (productJson['saleUnitAllowsFraction'] as bool? ?? true) ? 1 : 0,
+        'category_id': (productJson['categoryId'] as num?)?.toInt(),
+        'json_payload': jsonEncode(productJson),
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> deleteCachedProduct({
+    required final int storeId,
+    required final int productId,
+  }) async {
+    if (_isWebUnsupported) {
+      await _webCache.deleteCachedProduct(storeId: storeId, productId: productId);
+      return;
+    }
+    final db = await open();
+    await db.delete(
+      'cached_products',
+      where: 'id = ? AND store_id = ?',
+      whereArgs: <Object?>[productId, storeId],
+    );
+  }
+
+  Future<void> upsertCachedCustomer(final Map<String, dynamic> customerJson) async {
+    if (_isWebUnsupported) {
+      await _webCache.upsertCachedCustomer(customerJson);
+      return;
+    }
+    final int? id = (customerJson['id'] as num?)?.toInt();
+    if (id == null) return;
+    final db = await open();
+    await db.insert(
+      'cached_customers',
+      <String, Object?>{
+        'id': id,
+        'code': customerJson['code']?.toString(),
+        'display_name': customerJson['displayName']?.toString() ??
+            customerJson['nameEn']?.toString() ??
+            '',
+        'phone': customerJson['phone']?.toString(),
+        'email': customerJson['email']?.toString(),
+        'loyalty_points': (customerJson['loyaltyPoints'] as num?)?.toInt() ?? 0,
+        'credit_limit': (customerJson['creditLimit'] as num?)?.toDouble() ?? 0.0,
+        'credit_balance': (customerJson['creditBalance'] as num?)?.toDouble() ?? 0.0,
+        'json_payload': jsonEncode(customerJson),
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> deleteCachedCustomer(final int customerId) async {
+    if (_isWebUnsupported) {
+      await _webCache.deleteCachedCustomer(customerId);
+      return;
+    }
+    final db = await open();
+    await db.delete(
+      'cached_customers',
+      where: 'id = ?',
+      whereArgs: <Object?>[customerId],
     );
   }
 

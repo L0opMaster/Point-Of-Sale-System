@@ -22,6 +22,8 @@ public class DeviceController {
     // Top management only: the permission here, and all-stores access in the service
     private static final String REINSTATE = "hasAnyAuthority('PERM_DEVICE_TERMINATE_ALL')";
     private static final String ASSIGN_STORE = "hasAnyAuthority('PERM_SHIFTS_REGISTERS_BIND_DEVICE')";
+    private static final String CREATE = "hasAnyAuthority('PERM_SHIFTS_REGISTERS_MANAGE', 'PERM_SHIFTS_REGISTERS_BIND_DEVICE')";
+    private static final String DELETE = "hasAnyAuthority('PERM_SHIFTS_REGISTERS_MANAGE', 'PERM_DEVICE_TERMINATE', 'PERM_DEVICE_TERMINATE_ALL')";
     private static final String LIST = "hasAnyAuthority('PERM_SHIFTS_REGISTERS_VIEW', 'PERM_SHIFTS_REGISTERS_MANAGE', 'PERM_SHIFTS_REGISTERS_BIND_DEVICE')";
 
     private final DeviceService deviceService;
@@ -46,6 +48,18 @@ public class DeviceController {
             ).toList();
         }
         return page != null ? com.kaknnea.pos.dto.PageResponse.slice(all, page, size) : all;
+    }
+
+    @PostMapping
+    @PreAuthorize(CREATE)
+    public DeviceDtos.DeviceResponse create(@Valid @RequestBody DeviceDtos.CreateDeviceRequest request) {
+        return deviceService.create(request);
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize(DELETE)
+    public void delete(@PathVariable Long id) {
+        deviceService.delete(id);
     }
 
     @PutMapping("/{id}/name")

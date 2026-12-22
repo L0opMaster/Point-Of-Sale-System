@@ -49,6 +49,7 @@ class _RegisterDeviceScreenState extends ConsumerState<RegisterDeviceScreen> {
     final mgmt = ref.watch(registerManagementProvider);
     final user = ref.watch(currentUserProvider);
     final canManage = RegisterAccess.canManageDeviceRegister(user);
+    final canSelfRegister = RegisterAccess.canSelfRegisterDevice(user);
     final canForceUnbind = RegisterAccess.canForceUnbindDevice(user);
     final policy = ref.watch(deviceControlPolicyProvider);
     final enrolled = ref.watch(deviceEnrolledProvider).valueOrNull;
@@ -89,6 +90,7 @@ class _RegisterDeviceScreenState extends ConsumerState<RegisterDeviceScreen> {
             data: (context0) => _DeviceCard(
               context0: context0,
               canManage: canManage,
+              canSelfRegister: canSelfRegister,
               mgmt: mgmt,
               onAssign: (c) => _assign(c, rebind: false),
               onChange: (c) => _assign(c, rebind: true),
@@ -181,7 +183,10 @@ class _RegisterDeviceScreenState extends ConsumerState<RegisterDeviceScreen> {
     );
     if (confirmed != true || !mounted) return;
 
-    final ok = await notifier.assign(deviceId, chosen.id, rebind: rebind);
+    final bool canManage = RegisterAccess.canManageDeviceRegister(ref.read(currentUserProvider));
+    final ok = (!canManage && !rebind)
+        ? await notifier.assignCurrent(chosen.id)
+        : await notifier.assign(deviceId, chosen.id, rebind: rebind);
     if (ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(rebind ? context.l10n.registerDeviceChanged : context.l10n.registerDeviceAssigned),
@@ -289,6 +294,7 @@ class _DeviceCard extends StatelessWidget {
   const _DeviceCard({
     required this.context0,
     required this.canManage,
+    required this.canSelfRegister,
     required this.mgmt,
     required this.onAssign,
     required this.onChange,
@@ -297,6 +303,7 @@ class _DeviceCard extends StatelessWidget {
 
   final DeviceRegisterContext? context0;
   final bool canManage;
+  final bool canSelfRegister;
   final RegisterManagementState mgmt;
   final ValueChanged<DeviceRegisterContext> onAssign;
   final ValueChanged<DeviceRegisterContext> onChange;
@@ -380,7 +387,7 @@ class _DeviceCard extends StatelessWidget {
           const SizedBox(height: 16),
           if (c != null && !known)
             Text(l10n.registerDeviceUnknownDevice, key: const ValueKey('register-device-unknown'))
-          else if (c != null && canManage)
+          else if (c != null && (canManage || (!bound && canSelfRegister)))
             ..._actions(context, c, bound)
           else if (c != null && !bound)
             Text(l10n.registerDeviceContactManager, key: const ValueKey('register-device-contact-manager')),

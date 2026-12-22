@@ -34,9 +34,9 @@ class CartItem {
     return '${product.id}|${ids.join(',')}|${note ?? ''}';
   }
 
-  CartItem copyWith({int? quantity}) => CartItem(
+  CartItem copyWith({int? quantity, Product? product}) => CartItem(
     lineId: lineId,
-    product: product,
+    product: product ?? this.product,
     quantity: quantity ?? this.quantity,
     modifiers: modifiers,
     note: note,

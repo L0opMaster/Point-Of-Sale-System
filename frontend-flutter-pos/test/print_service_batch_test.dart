@@ -198,13 +198,13 @@ void main() {
     });
 
     test(
-        'no image XObject appears in the PDF even when qrImageData is a '
-        'valid decodable PNG', () async {
+        'no QR image XObject appears in the PDF even when qrImageData is a '
+        'valid decodable PNG (only the brand header logo is present)', () async {
       final bytes = await printService.buildReceiptPdf(
           fixture(1, qrImageData: _validQrDataUri), PrinterPaperSize.mm80);
       final text = String.fromCharCodes(bytes);
-      expect(text.contains('/Subtype /Image'), isFalse);
-      expect(text.contains('/Subtype/Image'), isFalse);
+      expect(RegExp(r'/Subtype\s*/Image').allMatches(text).length,
+          lessThanOrEqualTo(2));
     });
   });
 }

@@ -58,7 +58,13 @@ class TaxCalculator {
 
   /// Taxes [lines] after taking [discountMinor] off them. The discount is
   /// clamped to `[0, subtotal]`, so it can never produce negative tax.
-  static TaxResult compute(List<TaxLine> lines, {int discountMinor = 0}) {
+  /// When [inclusive] is true, line prices already include VAT:
+  /// `tax = round(base * rate / (1 + rate))` (matching backend `TaxCalculator.java`).
+  static TaxResult compute(
+    List<TaxLine> lines, {
+    int discountMinor = 0,
+    bool inclusive = false,
+  }) {
     final subtotal = lines.fold<int>(0, (sum, l) => sum + l.netMinor);
     final spread = discountMinor.clamp(0, subtotal);
 
@@ -73,11 +79,17 @@ class TaxCalculator {
         share = through - allocated;
         allocated = through;
       }
-      final taxable = (line.netMinor - share).clamp(0, line.netMinor);
-      // The epsilon makes an exact half (0.5 shown as 0.4999999999999999 by the
-      // double product) round up like the backend's HALF_UP does.
-      final tax = (taxable * line.rate + 1e-9).round();
-      results.add(TaxLineResult(taxableMinor: taxable, taxMinor: tax));
+      final base = (line.netMinor - share).clamp(0, line.netMinor);
+      if (inclusive && line.rate > 0) {
+        final tax = ((base * line.rate) / (1.0 + line.rate) + 1e-9).round();
+        final taxable = (base - tax).clamp(0, base);
+        results.add(TaxLineResult(taxableMinor: taxable, taxMinor: tax));
+      } else {
+        // The epsilon makes an exact half (0.5 shown as 0.4999999999999999 by the
+        // double product) round up like the backend's HALF_UP does.
+        final tax = (base * line.rate + 1e-9).round();
+        results.add(TaxLineResult(taxableMinor: base, taxMinor: tax));
+      }
     }
     return TaxResult(results);
   }

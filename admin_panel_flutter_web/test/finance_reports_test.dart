@@ -261,11 +261,63 @@ void main() {
       expect(find.byKey(const ValueKey('shift-x-7')), findsOneWidget);
       expect(find.byKey(const ValueKey('shift-z-8')), findsOneWidget);
       expect(find.byKey(const ValueKey('shift-z-7')), findsNothing);
+      expect(find.byKey(const ValueKey('shift-force-close-7')), findsNothing,
+          reason: 'force close requires SHIFTS_CURRENT_FORCE_CLOSE');
       await tester.tap(find.byKey(const ValueKey('shift-x-7')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('shift-report-dialog')), findsOneWidget);
       expect(b.to('/api/shifts/7/x-report'), hasLength(1));
       expect(find.text('  ABA (1)'), findsOneWidget, reason: 'payment methods as their own lines');
+    });
+
+    testWidgets('shift history: Force close appears on OPEN shifts with SHIFTS_CURRENT_FORCE_CLOSE and posts /close', (tester) async {
+      final b = await _pump(
+        tester,
+        'shift-history',
+        store: 1,
+        permissions: [..._all, 'SHIFTS_CURRENT_FORCE_CLOSE'],
+        extra: {
+          'POST /api/shifts/7/close': {
+            'id': 7,
+            'status': 'CLOSED',
+            'openedAt': _ago(2),
+            'closedAt': _ago(0),
+            'storeName': 'Central',
+            'registerName': 'Till 1',
+            'openedByName': 'Dara',
+          },
+        },
+      );
+      expect(find.byKey(const ValueKey('shift-force-close-7')), findsOneWidget);
+      expect(find.byKey(const ValueKey('shift-force-close-8')), findsNothing, reason: 'closed shifts cannot be force-closed');
+
+      await tester.tap(find.byKey(const ValueKey('shift-force-close-7')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('shift-force-close-dialog')), findsOneWidget);
+
+      // Validation guard: missing counted cash does not hit the server
+      await tester.tap(find.byKey(const ValueKey('force-close-submit')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('force-close-error')), findsOneWidget);
+      expect(b.to('/api/shifts/7/close'), isEmpty);
+
+      await tester.enterText(find.byKey(const ValueKey('force-close-cash')), '150');
+      await tester.enterText(find.byKey(const ValueKey('force-close-reason')), 'Abandoned till');
+      await tester.enterText(find.byKey(const ValueKey('force-close-password')), 'secret');
+      await tester.tap(find.byKey(const ValueKey('force-close-submit')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('shift-force-close-dialog')), findsNothing);
+      expect(b.to('/api/shifts/7/close'), hasLength(1));
+      expect(lastBody(b, 'POST', '/api/shifts/7/close'), {
+        'closingCash': 150.0,
+        'forceClose': true,
+        'managerEmail': 'owner@k',
+        'managerPassword': 'secret',
+        'overrideReason': 'Abandoned till',
+      });
+      expect(find.text('Shift #7 force-closed'), findsOneWidget);
+      expect(b.to('/api/shifts/history').length, greaterThanOrEqualTo(2));
     });
 
     testWidgets('X report: a running shift is chosen from the list (the web has no register of its own)', (tester) async {

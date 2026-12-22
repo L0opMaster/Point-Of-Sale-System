@@ -9,10 +9,16 @@ import '../../../l10n/generated/app_localizations.dart';
 /// "Table T05 — First Floor" — so the customer never loses context while
 /// browsing. Also carries a small EN/KM language toggle.
 class TableHeader extends ConsumerWidget implements PreferredSizeWidget {
-  const TableHeader({super.key, required this.info, this.showBack = false});
+  const TableHeader({
+    super.key,
+    required this.info,
+    this.showBack = false,
+    this.onBack,
+  });
 
   final TableInfo info;
   final bool showBack;
+  final VoidCallback? onBack;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -27,13 +33,35 @@ class TableHeader extends ConsumerWidget implements PreferredSizeWidget {
       if (info.section?.isNotEmpty == true) info.section!,
     ];
 
+    final Widget? leading = showBack
+        ? IconButton(
+            icon: const Icon(Icons.arrow_back),
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            onPressed: onBack ??
+                () {
+                  if (Navigator.of(context).canPop()) {
+                    Navigator.of(context).pop();
+                  }
+                },
+          )
+        : null;
+
     return AppBar(
-      automaticallyImplyLeading: showBack,
+      automaticallyImplyLeading: false,
+      leading: leading,
       titleSpacing: showBack ? 0 : 16,
       title: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.table_bar, size: 20),
+          ClipOval(
+            child: Image.asset(
+              'assets/icons/brand_logo.png',
+              width: 28,
+              height: 28,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => const Icon(Icons.table_bar, size: 20),
+            ),
+          ),
           const SizedBox(width: 8),
           Flexible(
             child: Column(

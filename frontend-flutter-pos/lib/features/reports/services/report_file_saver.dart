@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
@@ -18,6 +19,9 @@ class DownloadsFileSaver implements ReportFileSaver {
   final Directory? directory;
 
   Directory _target() {
+    if (kIsWeb) {
+      throw UnsupportedError('No downloads folder on web');
+    }
     if (directory != null) return directory!;
     final env = Platform.environment;
     final home = Platform.isWindows ? env['USERPROFILE'] : env['HOME'];

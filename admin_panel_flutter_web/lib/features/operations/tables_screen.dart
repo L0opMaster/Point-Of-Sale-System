@@ -123,6 +123,11 @@ class _TablesScreenState extends ConsumerState<TablesScreen> {
 
   @override
   Widget build(final BuildContext context) {
+    ref.listen<StoreSelection>(storeSelectionProvider, (prev, next) {
+      if (prev != next && _page != 0) {
+        setState(() => _page = 0);
+      }
+    });
     final AdminUser? user = ref.watch(currentUserProvider);
     final bool qrMenuEnabled = user?.hasModule(ModuleKeys.qrMenu) ?? true;
     final bool canEdit = user?.can('DINING_TABLES_EDIT') ?? false;
@@ -286,7 +291,7 @@ class _TablesScreenState extends ConsumerState<TablesScreen> {
                       ],
                     ),
             ),
-            if (p.totalPages > 1)
+            if (p.totalPages > 1 || _page > 0)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: Row(

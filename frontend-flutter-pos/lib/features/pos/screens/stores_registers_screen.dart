@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:pos_core_commons/pos_core_commons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +8,7 @@ import '../../../core/config/pos_theme.dart';
 import '../../../core/models/register_option.dart';
 import '../../../core/models/store_type.dart';
 import '../../../core/providers/auth_provider.dart';
+import '../../../core/providers/device_register_provider.dart';
 import '../../../core/providers/me_provider.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/services/store_admin_service.dart';
@@ -258,6 +261,9 @@ class _StoresRegistersScreenState extends ConsumerState<StoresRegistersScreen> {
         content: Text(l10n.storesRegistersUnbindAllDone(count)),
         backgroundColor: PosTheme.successGreen,
       ));
+      if (ref.exists(deviceRegisterProvider)) {
+        unawaited(ref.read(deviceRegisterProvider.notifier).refresh().catchError((_) {}));
+      }
     } catch (e) {
       if (!mounted) return;
       final forbidden = e is ApiException && e.statusCode == 403;
@@ -274,6 +280,30 @@ class _StoresRegistersScreenState extends ConsumerState<StoresRegistersScreen> {
 
   Future<void> _setActive(RegisterOption r, bool active) =>
       _run(() => ref.read(storeAdminServiceProvider).updateRegister(r.id, active: active));
+
+  Future<void> _deleteRegister(RegisterOption r) async {
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => HeaderedAlertDialog(
+        key: const ValueKey('register-delete-confirm'),
+        icon: Icons.delete_outline,
+        title: Text('Delete ${r.code}?'),
+        content: Text('Delete register ${r.label}? Any bound device will be detached. Registers with shift history must be deactivated instead.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(l10n.commonCancel)),
+          FilledButton(
+            key: const ValueKey('register-delete-go'),
+            style: FilledButton.styleFrom(backgroundColor: PosTheme.errorRed),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _run(() => ref.read(storeAdminServiceProvider).deleteRegister(r.id));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -433,6 +463,12 @@ class _StoresRegistersScreenState extends ConsumerState<StoresRegistersScreen> {
                           icon: const Icon(Icons.edit_outlined),
                           tooltip: l10n.storesRegistersEditRegister,
                           onPressed: _busy ? null : () => _editRegister(r),
+                        ),
+                        IconButton(
+                          key: ValueKey('register-delete-${r.id}'),
+                          icon: const Icon(Icons.delete_outline, color: PosTheme.errorRed),
+                          tooltip: 'Delete ${r.code}',
+                          onPressed: (_busy || r.inUse) ? null : () => _deleteRegister(r),
                         ),
                       ] else
                         // read only: what the register is, without the switch

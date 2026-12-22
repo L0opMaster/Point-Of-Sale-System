@@ -169,7 +169,7 @@ class _TransferOrdersScreenState extends ConsumerState<TransferOrdersScreen> {
       businessAddress: '${company['address'] ?? ''}',
       businessPhone: '${company['phone'] ?? ''}',
       details: details,
-      columns: [l10n.inventoryProductLabel, l10n.cartQty, l10n.formStore],
+      columns: [l10n.inventoryProductLabel, l10n.cartQty, l10n.dailyPurchasesUnit],
       rows: rows,
       columnAlignments: const {1: pw.Alignment.centerRight},
       generatedAt: DateTime.now(),

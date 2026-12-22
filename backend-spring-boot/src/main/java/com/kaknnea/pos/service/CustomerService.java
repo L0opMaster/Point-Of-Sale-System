@@ -63,7 +63,7 @@ public class CustomerService {
                 .map(this::toCustomerResponse);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public CustomerDtos.CustomerResponse getById(Long id) {
         creditCollectionService.synchronizeCustomerState(id);
         Customer customer = customerRepository.findById(id)
@@ -261,7 +261,7 @@ public class CustomerService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.kaknnea.pos.security.StoreAccessService storeAccess;
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<CustomerDtos.CustomerSaleResponse> history(Long customerId, Integer page, Integer size) {
         creditCollectionService.synchronizeCustomerState(customerId);
         List<com.kaknnea.pos.domain.Sale> sales;

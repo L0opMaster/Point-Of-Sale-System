@@ -29,6 +29,8 @@ public class CartService {
     /** Roles-release price/discount policy; optional so hand-built instances (unit tests) run without it. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private PolicyGate policyGate;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.kaknnea.pos.security.StoreAccessService storeAccess;
     private final ProductRepository productRepository;
     private final CustomerRepository customerRepository;
     private final StoreRepository storeRepository;
@@ -49,8 +51,11 @@ public class CartService {
                     .orElseThrow(() -> new ApiException("Customer not found: " + customerId));
             cart.setCustomer(customer);
         }
-        // Store is optional for now
+        // Store is optional for now, but when supplied the caller must have access to that store.
         if (storeId != null) {
+            if (storeAccess != null && !storeAccess.hasAllStoresAccess()) {
+                storeAccess.requireStoreAccess(storeId);
+            }
             Store store = storeRepository.findById(storeId)
                     .orElseThrow(() -> new ApiException("Store not found: " + storeId));
             cart.setStore(store);
@@ -70,8 +75,12 @@ public class CartService {
         log.debug("Fetching cart: {}", cartId);
         // Use the entity-graph query so customer/store/items are initialized
         // inside this transaction (open-in-view is disabled).
-        return cartRepository.findWithDetailsById(cartId)
+        Cart cart = cartRepository.findWithDetailsById(cartId)
                 .orElseThrow(() -> new ApiException("Cart not found: " + cartId));
+        if (storeAccess != null && !storeAccess.hasAllStoresAccess() && cart.getStore() != null) {
+            storeAccess.requireStoreAccess(cart.getStore().getId());
+        }
+        return cart;
     }
 
     /**

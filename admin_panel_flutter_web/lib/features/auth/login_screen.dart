@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/auth/auth_service.dart';
 import '../../core/auth/session_provider.dart';
 
+const String _prefillEmail = String.fromEnvironment('PREFILL_LOGIN_EMAIL');
+const String _prefillPassword = String.fromEnvironment('PREFILL_LOGIN_PASSWORD');
+
 /// Back-office sign-in: email and password, no device. A successful sign-in is saved (see SessionNotifier), and the AuthGate swaps to
 /// the shell.
 class LoginScreen extends ConsumerStatefulWidget {
@@ -15,8 +18,8 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final GlobalKey<FormState> _form = GlobalKey<FormState>();
-  final TextEditingController _email = TextEditingController();
-  final TextEditingController _password = TextEditingController();
+  final TextEditingController _email = TextEditingController(text: _prefillEmail);
+  final TextEditingController _password = TextEditingController(text: _prefillPassword);
   bool _obscure = true;
   bool _busy = false;
   String? _error;
@@ -65,8 +68,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Icon(Icons.storefront_rounded, size: 40, color: scheme.primary),
-                        const SizedBox(height: 12),
+                        Center(
+                          child: Container(
+                            key: const ValueKey('admin-login-logo'),
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: scheme.primary.withValues(alpha: 0.28),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(14),
+                              child: Image.asset('assets/icons/app_icon.png', fit: BoxFit.cover),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
                         Text('KAKNNEA Admin', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700), textAlign: TextAlign.center),
                         const SizedBox(height: 4),
                         Text('Back Office & Multi-Store Management', style: TextStyle(color: scheme.onSurfaceVariant), textAlign: TextAlign.center),

@@ -171,7 +171,9 @@ class _OrderStatusScreenState extends ConsumerState<OrderStatusScreen> {
               widget.result.tableNumber != null
                   ? l10n.ticketTable(widget.result.tableNumber!)
                   : l10n.ticketNoTable,
-              style: const TextStyle(color: WaiterTheme.textSecondary),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: WaiterTheme.spacingXxl),
             Center(

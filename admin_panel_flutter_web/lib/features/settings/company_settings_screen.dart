@@ -7,6 +7,7 @@ import '../../core/auth/session_provider.dart';
 import '../../core/stores/store_scope.dart';
 import '../../core/widgets/data_view.dart';
 import '../../core/widgets/form_page.dart';
+import '../../core/format/currency.dart' show currencyCodeProvider;
 import '../employees/employee_form_screen.dart' show apiErrorText;
 import 'settings_api.dart';
 
@@ -20,6 +21,7 @@ class CompanySettingsScreen extends ConsumerWidget {
   @override
   Widget build(final BuildContext context, final WidgetRef ref) {
     final AdminUser? me = ref.watch(currentUserProvider);
+    final bool allStores = ref.watch(canSwitchStoreProvider);
     bool any(final List<String> p) => me?.canAny(p) ?? false;
     final cards = <Widget>[
       if (any(const ['SETTINGS_COMPANY_VIEW', 'SETTINGS_COMPANY_MANAGE']))
@@ -28,7 +30,8 @@ class CompanySettingsScreen extends ConsumerWidget {
           title: 'Company profile',
           icon: Icons.business,
           path: '/api/settings/company-profile',
-          canSave: any(const ['SETTINGS_COMPANY_MANAGE']),
+          canSave: allStores && any(const ['SETTINGS_COMPANY_MANAGE']),
+          fullSubmit: true,
           fields: const [
             _F('businessName', 'Business name', SettingKind.text),
             _F('phone', 'Phone', SettingKind.text),
@@ -44,7 +47,7 @@ class CompanySettingsScreen extends ConsumerWidget {
           title: 'General',
           icon: Icons.tune,
           path: '/api/settings/general',
-          canSave: any(const ['SETTINGS_GENERAL_MANAGE']),
+          canSave: allStores && any(const ['SETTINGS_GENERAL_MANAGE']),
           fields: const [
             _F('defaultLanguage', 'Default language', SettingKind.text, choices: {'en': 'English', 'km': 'Khmer'}),
             _F('currency', 'Main currency (code)', SettingKind.text),
@@ -58,7 +61,7 @@ class CompanySettingsScreen extends ConsumerWidget {
           title: 'Taxes',
           icon: Icons.request_quote_outlined,
           path: '/api/settings/tax',
-          canSave: any(const ['SETTINGS_TAX_MANAGE']),
+          canSave: allStores && any(const ['SETTINGS_TAX_MANAGE']),
           fields: const [
             _F('taxEnabled', 'Charge tax', SettingKind.flag),
             _F('taxRate', 'Tax rate (%)', SettingKind.number, isPercentFraction: true),
@@ -68,7 +71,7 @@ class CompanySettingsScreen extends ConsumerWidget {
           ],
         ),
       // the defaults are Top Management's (the server refuses anyone without all-stores access)
-      if (ref.watch(canSwitchStoreProvider) && any(const ['SETTINGS_STORE_VIEW', 'SETTINGS_STORE_MANAGE', 'SETTINGS_COMPANY_DEFAULTS_MANAGE']))
+      if (allStores && any(const ['SETTINGS_STORE_VIEW', 'SETTINGS_STORE_MANAGE', 'SETTINGS_COMPANY_DEFAULTS_MANAGE']))
         _RecordCard(
           id: 'defaults',
           title: 'Store defaults',
@@ -80,7 +83,7 @@ class CompanySettingsScreen extends ConsumerWidget {
           lockedKeys: any(const ['SETTINGS_LIMITS_MANAGE']) ? const {} : const {'discountLimitPercent', 'cashOutLimit', 'refundApprovalLimit'},
           fields: [for (final d in companyDefaultSettings) _F(d.key, d.label, d.kind)],
         ),
-      if (any(const ['SETTINGS_CURRENCIES_VIEW', 'SETTINGS_CURRENCIES_MANAGE'])) _CurrenciesCard(canManage: any(const ['SETTINGS_CURRENCIES_MANAGE'])),
+      if (any(const ['SETTINGS_CURRENCIES_VIEW', 'SETTINGS_CURRENCIES_MANAGE'])) _CurrenciesCard(canManage: allStores && any(const ['SETTINGS_CURRENCIES_MANAGE'])),
     ];
     if (cards.isEmpty) {
       return const DataView(filters: [], child: DataViewMessage(icon: Icons.lock_outline, title: 'No company setting you may view'));
@@ -113,7 +116,7 @@ class _F {
 
 /// One settings record: its fields in a two-column grid and a Save that sends only what changed (every PUT keeps a field not sent).
 class _RecordCard extends ConsumerStatefulWidget {
-  const _RecordCard({required this.id, required this.title, required this.icon, required this.path, required this.fields, required this.canSave, this.wrap, this.subtitle, this.lockedKeys = const {}});
+  const _RecordCard({required this.id, required this.title, required this.icon, required this.path, required this.fields, required this.canSave, this.wrap, this.subtitle, this.lockedKeys = const {}, this.fullSubmit = false});
 
   final String id;
   final String title;
@@ -123,6 +126,7 @@ class _RecordCard extends ConsumerStatefulWidget {
   final List<_F> fields;
   final bool canSave;
   final Set<String> lockedKeys;
+  final bool fullSubmit;
 
   /// The record sits under this key ({values: {...}}), read and sent so.
   final String? wrap;
@@ -197,14 +201,28 @@ class _RecordCardState extends ConsumerState<_RecordCard> {
       changed[f.key] = v;
     }
     if (changed.isEmpty) return setState(() => _error = 'Nothing changed.');
+    final Map<String, Object?> payload = widget.fullSubmit
+        ? <String, Object?>{
+            for (final MapEntry(:key, :value) in (_source ?? const <String, dynamic>{}).entries)
+              if (key != 'id') key: value,
+            for (final f in widget.fields)
+              f.key: changed.containsKey(f.key)
+                  ? changed[f.key]
+                  : (f.kind != SettingKind.flag && f.choices == null ? _text[f.key]!.text.trim() : _current(f)),
+          }
+        : changed;
     setState(() {
       _saving = true;
       _error = null;
     });
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await putSettings(ref.read(authServiceProvider), widget.path, widget.wrap == null ? changed : {widget.wrap!: changed});
+      await putSettings(ref.read(authServiceProvider), widget.path, widget.wrap == null ? payload : {widget.wrap!: payload});
       ref.invalidate(settingsRecordProvider(widget.path));
+      if (widget.path == '/api/settings/general') {
+        ref.invalidate(currencyCodeProvider);
+      }
+      if (!mounted) return;
       messenger.showSnackBar(SnackBar(content: Text('${widget.title} saved')));
     } catch (e) {
       if (mounted) setState(() => _error = apiErrorText(e));
@@ -259,11 +277,26 @@ class _RecordCardState extends ConsumerState<_RecordCard> {
                     onChanged: widget.canSave
                         ? (v) => setState(() {
                               _edits[f.key] = v;
-                              // Keep globalTaxModeEnabled and itemTaxModeEnabled mutually exclusive (matches POS).
-                              if (v && f.key == 'globalTaxModeEnabled') {
+                              // Keep taxEnabled, globalTaxModeEnabled and itemTaxModeEnabled consistent (matches POS).
+                              if (f.key == 'taxEnabled') {
+                                if (!v) {
+                                  _edits['globalTaxModeEnabled'] = false;
+                                  _edits['itemTaxModeEnabled'] = false;
+                                } else if (_current(const _F('globalTaxModeEnabled', '', SettingKind.flag)) != true &&
+                                    _current(const _F('itemTaxModeEnabled', '', SettingKind.flag)) != true) {
+                                  _edits['itemTaxModeEnabled'] = true;
+                                }
+                              } else if (v && f.key == 'globalTaxModeEnabled') {
                                 _edits['itemTaxModeEnabled'] = false;
+                                _edits['taxEnabled'] = true;
                               } else if (v && f.key == 'itemTaxModeEnabled') {
                                 _edits['globalTaxModeEnabled'] = false;
+                                _edits['taxEnabled'] = true;
+                              } else if (!v && (f.key == 'globalTaxModeEnabled' || f.key == 'itemTaxModeEnabled')) {
+                                final String otherKey = f.key == 'globalTaxModeEnabled' ? 'itemTaxModeEnabled' : 'globalTaxModeEnabled';
+                                if (_current(_F(otherKey, '', SettingKind.flag)) != true) {
+                                  _edits['taxEnabled'] = false;
+                                }
                               }
                             })
                         : null,
@@ -308,6 +341,7 @@ class _CurrenciesCard extends ConsumerWidget {
 
   @override
   Widget build(final BuildContext context, final WidgetRef ref) {
+    final bool canEditRate = ref.watch(currentUserProvider)?.can('SETTINGS_CURRENCIES_RATE_MANAGE') ?? false;
     Future<void> edit([final CurrencySetting? c]) async {
       final messenger = ScaffoldMessenger.of(context);
       final bool? saved = await showDialog<bool>(context: context, builder: (_) => _CurrencyDialog(currency: c));
@@ -330,9 +364,11 @@ class _CurrenciesCard extends ConsumerWidget {
       key: const ValueKey('settings-card-currencies'),
       title: 'Currencies',
       icon: Icons.currency_exchange,
-      trailing: canManage
+      trailing: canManage && canEditRate
           ? FilledButton.icon(key: const ValueKey('currency-add'), onPressed: edit, icon: const Icon(Icons.add, size: 18), label: const Text('Add currency'))
-          : const Chip(label: Text('View only')),
+          : canManage
+              ? const Chip(label: Text('Add requires rate permission'))
+              : const Chip(label: Text('View only')),
       child: ref.watch(currenciesProvider).when(
             loading: () => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
             error: (e, _) => Row(

@@ -11,6 +11,7 @@
 //
 // Store scope: every read follows inventoryReadScopeProvider (the App Bar's store, every store, or a branch manager's own); an endpoint that
 // has no allStores flag gets no store on "All stores" - an all-stores caller who names none gets every store. The server checks it again.
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/auth/auth_service.dart';
@@ -210,11 +211,18 @@ final inventorySummaryProvider = FutureProvider.autoDispose.family<InventorySumm
   final InventoryReadScope scope = ref.watch(inventoryReadScopeProvider);
   final client = ref.watch(authServiceProvider).client;
   final Map<String, dynamic> query = {...span.query, ...scope.query(allStoresFlag: false)};
+  final Future<Response<Map<String, dynamic>>?> purchasesFuture = client
+      .get<Map<String, dynamic>>('/api/reports/purchase-summary', queryParameters: query)
+      .then<Response<Map<String, dynamic>>?>((r) => r)
+      .catchError((Object e) {
+    if (e is DioException && e.response?.statusCode == 403) return null;
+    throw e;
+  });
   final (purchases, moves) = await (
-    client.get<Map<String, dynamic>>('/api/reports/purchase-summary', queryParameters: query),
+    purchasesFuture,
     client.get<List<dynamic>>('/api/reports/stock-movements', queryParameters: query),
   ).wait;
-  final Map<String, dynamic> p = purchases.data ?? const {};
+  final Map<String, dynamic> p = purchases?.data ?? const {};
   double stockIn = 0, stockOut = 0;
   final Map<String, double> byType = {};
   final List<dynamic> rows = moves.data ?? const [];

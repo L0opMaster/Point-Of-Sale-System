@@ -87,7 +87,7 @@ class _Sales extends SaleService {
 
   @override
   Future<SaleResponse> refundSale(int saleId,
-      {required double amount, required String method, String? reason, String? managerEmail, String? managerPassword, String? approvalToken}) async {
+      {required double amount, required String method, String? reason, String? managerEmail, String? managerPassword, String? approvalToken, String? idempotencyKey}) async {
     refunds.add((amount: amount, email: managerEmail, token: approvalToken));
     return SaleResponse(id: saleId, status: 'REFUNDED', grandTotal: total, paidAmount: 0);
   }

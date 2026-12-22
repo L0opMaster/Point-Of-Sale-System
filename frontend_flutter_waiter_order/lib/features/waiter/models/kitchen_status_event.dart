@@ -15,6 +15,11 @@ enum KitchenStatusEventType {
   /// COOKING/FINISHED/CANCELLED.
   statusChanged,
 
+  /// Wire type `ORDER_ACCEPTED` — POS accepted a SUBMITTED order; when KDS
+  /// is disabled no kitchen ticket is created, so this moves the waiter's
+  /// view from SUBMITTED to ACCEPTED immediately.
+  orderAccepted,
+
   /// Wire type `ORDER_REJECTED` — POS declined a SUBMITTED order this
   /// waiter placed (see `QrOrderBroadcastService#broadcastOrderRejected`
   /// on the backend). Unlike [created]/[statusChanged], this never becomes
@@ -38,6 +43,8 @@ KitchenStatusEventType _typeFromWire(final String? raw) {
       return KitchenStatusEventType.created;
     case 'KITCHEN_STATUS_CHANGED':
       return KitchenStatusEventType.statusChanged;
+    case 'ORDER_ACCEPTED':
+      return KitchenStatusEventType.orderAccepted;
     case 'ORDER_REJECTED':
       return KitchenStatusEventType.orderRejected;
     case 'CATALOG_UPDATED':

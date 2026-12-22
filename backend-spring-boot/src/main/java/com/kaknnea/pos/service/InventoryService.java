@@ -31,6 +31,8 @@ public class InventoryService {
     private final StoreRepository storeRepository;
     private final AuditService auditService;
     private final UserRepository userRepository;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private StockBatchService stockBatchService;
     private final InventorySnapshotRepository inventorySnapshotRepository;
 
     public InventoryService(StockItemRepository stockItemRepository,
@@ -69,6 +71,9 @@ public class InventoryService {
                 .orElseGet(() -> newStockItem(product, store));
         item.setQuantity(item.getQuantity().add(quantity));
         StockItem saved = stockItemRepository.save(item);
+        if (stockBatchService != null) {
+            stockBatchService.receiveIfTrackedOrSpecified(store, product, quantity, null, null, null, product.getCost());
+        }
         StockMovement movement = new StockMovement();
         movement.setProduct(product);
         movement.setStore(store);
@@ -105,6 +110,9 @@ public class InventoryService {
         StockItem item = existing != null ? existing : newStockItem(product, store);
         item.setQuantity(newQty);
         StockItem saved = stockItemRepository.save(item);
+        if (stockBatchService != null) {
+            stockBatchService.adjustIfTracked(store, product, delta, request.getReason());
+        }
         StockMovement movement = new StockMovement();
         movement.setProduct(product);
         movement.setStore(store);
@@ -379,6 +387,9 @@ public class InventoryService {
             }
             stockItem.setQuantity(after);
             stockItemRepository.save(stockItem);
+            if (stockBatchService != null) {
+                stockBatchService.adjustIfTracked(store, snapshot.getProduct(), applied, "INVENTORY_COUNT");
+            }
 
             StockMovement movement = new StockMovement();
             movement.setProduct(snapshot.getProduct());

@@ -51,6 +51,8 @@ public class ShiftService {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.kaknnea.pos.repository.UserStoreRepository userStoreRepository;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.transaction.PlatformTransactionManager transactionManager;
 
     public ShiftService(ShiftRepository shiftRepository, UserRepository userRepository,
             StoreRepository storeRepository, CashEventRepository cashEventRepository, SaleRepository saleRepository, AuditService auditService,
@@ -112,15 +114,30 @@ public class ShiftService {
         // for a different register is refused here, before anything is written - the header is never
         // silently dropped in favour of the binding. (The header is not otherwise used to open a shift.)
         ShiftResolver.effectiveRegisterId();
+        String clientRef = (request.getClientRef() != null && !request.getClientRef().trim().isEmpty())
+                ? request.getClientRef().trim()
+                : null;
+        if (clientRef != null) {
+            if (clientRef.length() > 64) {
+                throw new ApiException("clientRef must be at most 64 characters");
+            }
+            var existingByRef = shiftRepository.findByClientRef(clientRef);
+            if (existingByRef.isPresent()) {
+                requireShiftStoreAccess(existingByRef.get());
+                return toResponse(existingByRef.get());
+            }
+        }
         // The register comes from the device's binding; an explicit registerId may only repeat it (it is
         // otherwise for administrative use and for devices that are not bound yet).
+        boolean requireBinding = platformSecurityPolicyService == null
+                || platformSecurityPolicyService.isRequireDeviceRegisterBinding();
         Long bound = ShiftResolver.boundRegisterId();
-        if (bound != null && request.getRegisterId() != null && !bound.equals(request.getRegisterId())) {
+        if (requireBinding && bound != null && request.getRegisterId() != null && !bound.equals(request.getRegisterId())) {
             throw new ApiException("This device is bound to a different register than the one requested");
         }
         Store store;
-        Register register;
-        if (bound != null) {
+        Register register = null;
+        if (bound != null && requireBinding) {
             request.setRegisterId(bound);
             store = resolveStore(request, actor);
             register = registerService.resolveForOpen(store, request.getRegisterId());
@@ -128,8 +145,6 @@ public class ShiftService {
             store = resolveStore(request, actor);
             register = registerService.resolveForOpen(store, request.getRegisterId());
         } else {
-            boolean requireBinding = platformSecurityPolicyService == null
-                    || platformSecurityPolicyService.isRequireDeviceRegisterBinding();
             if (requireBinding) {
                 // An unbound device naming no register: nothing is guessed (no "only register", no auto-created MAIN).
                 // A manager binds the device first. (An explicit registerId stays the administrative path.)
@@ -155,7 +170,19 @@ public class ShiftService {
                         : ("#" + pendingApproval.getId());
                 throw new ApiException("Your shift on register " + regCode + " is waiting for manager approval");
             }
-            register = registerService.resolveOrProvisionDefaultForOpen(store);
+            if (bound != null) {
+                try {
+                    Register candidate = registerService.resolveForOpen(store, bound);
+                    if (shiftRepository.findByRegisterIdAndStatusIn(candidate.getId(), ShiftResolver.ACTIVE_STATUSES).isEmpty()) {
+                        register = candidate;
+                    }
+                } catch (ApiException ignored) {
+                    // Easy Mode: if a previously bound register is now inactive/other store/busy, fall back cleanly.
+                }
+            }
+            if (register == null) {
+                register = registerService.resolveOrProvisionDefaultForOpen(store);
+            }
         }
         // A register has one drawer: one active (OPEN or PENDING_APPROVAL) shift at a time. The database also
         // enforces this (uk_shifts_active_register), so two simultaneous opens cannot both succeed.
@@ -169,10 +196,17 @@ public class ShiftService {
         shift.setRegister(register);
         shift.setOpeningCash(request.getOpeningCash());
         shift.setStatus("OPEN");
+        shift.setClientRef(clientRef);
         Shift saved;
         try {
             saved = shiftRepository.saveAndFlush(shift);
         } catch (DataIntegrityViolationException e) {
+            if (clientRef != null) {
+                ShiftDtos.ShiftResponse raced = findRacedShiftByClientRefInNewTx(clientRef);
+                if (raced != null) {
+                    return raced;
+                }
+            }
             throw new ApiException("Register " + register.getCode() + " already has an active shift");
         }
         cashEventService.recordInternal(
@@ -183,6 +217,22 @@ public class ShiftService {
                 null,
                 actor);
         return toResponse(saved);
+    }
+
+    private ShiftDtos.ShiftResponse findRacedShiftByClientRefInNewTx(String clientRef) {
+        if (transactionManager != null) {
+            var tx = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+            tx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            tx.setReadOnly(true);
+            return tx.execute(status -> shiftRepository.findByClientRef(clientRef).map(existing -> {
+                requireShiftStoreAccess(existing);
+                return toResponse(existing);
+            }).orElse(null));
+        }
+        return shiftRepository.findByClientRef(clientRef).map(existing -> {
+            requireShiftStoreAccess(existing);
+            return toResponse(existing);
+        }).orElse(null);
     }
 
     @Transactional
@@ -703,6 +753,20 @@ public class ShiftService {
     }
 
     private void recordApproverFailure(User manager) {
+        if (transactionManager != null && manager.getId() != null) {
+            var tx = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+            tx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            tx.executeWithoutResult(status -> {
+                User fresh = userRepository.findById(manager.getId()).orElse(manager);
+                fresh.setFailedLoginAttempts(fresh.getFailedLoginAttempts() + 1);
+                if (fresh.getFailedLoginAttempts() >= 5) {
+                    fresh.setLockoutUntil(Instant.now().plusSeconds(15 * 60));
+                    fresh.setFailedLoginAttempts(0);
+                }
+                userRepository.saveAndFlush(fresh);
+            });
+            return;
+        }
         manager.setFailedLoginAttempts(manager.getFailedLoginAttempts() + 1);
         if (manager.getFailedLoginAttempts() >= 5) {
             manager.setLockoutUntil(Instant.now().plusSeconds(15 * 60));

@@ -78,8 +78,8 @@ public class ApprovalService {
         if (required == null) {
             throw new ApiException("Unknown approval action: " + request.actionType());
         }
-        if (request.amount() == null && !"POS_REFUND".equals(action)) {
-            throw new ApiException("An amount is required for this approval");
+        if (request.amount() == null || request.amount().signum() <= 0) {
+            throw new ApiException("A positive amount is required for this approval");
         }
         User requester = userRepository.findByEmail(SecurityUtil.currentUsername()).orElseThrow(() -> new ApiException("Not signed in"));
         User approver = verifyApprover(request.approverEmail(), request.approverPassword());
@@ -183,6 +183,9 @@ public class ApprovalService {
             return Optional.empty();
         }
         BigDecimal boundAmount = (BigDecimal) row.get("amount");
+        if (amount != null && boundAmount == null) {
+            return Optional.empty();
+        }
         if (boundAmount != null && (amount == null || boundAmount.compareTo(amount.setScale(2, java.math.RoundingMode.HALF_UP)) != 0)) {
             return Optional.empty();
         }

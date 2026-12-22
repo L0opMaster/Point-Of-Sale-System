@@ -1276,11 +1276,11 @@ public class ReportService {
                 html.append("<div class='header'>")
                                 .append("<div class='title'>DAILY Z-REPORT</div>");
                 if (settings != null) {
-                        html.append("<div>").append(settings.getBusinessName()).append("</div>")
-                                        .append("<div>").append(settings.getAddress()).append("</div>")
-                                        .append("<div>").append(settings.getPhone()).append("</div>");
+                        html.append("<div>").append(escHtml(settings.getBusinessName())).append("</div>")
+                                        .append("<div>").append(escHtml(settings.getAddress())).append("</div>")
+                                        .append("<div>").append(escHtml(settings.getPhone())).append("</div>");
                 }
-                html.append("<div>Report Date: ").append(report.getDate()).append("</div>")
+                html.append("<div>Report Date: ").append(escHtml(report.getDate())).append("</div>")
                                 .append("<div>Generated: ").append(java.time.LocalDateTime.now()).append("</div>")
                                 .append("</div>");
 
@@ -1304,7 +1304,7 @@ public class ReportService {
                                 .append("<table>")
                                 .append("<tr><th>Method</th><th class='text-right'>Amount</th></tr>");
                 paymentBreakdown.forEach((method, total) -> {
-                        html.append("<tr><td>").append(method).append("</td><td class='text-right'>៛")
+                        html.append("<tr><td>").append(escHtml(method)).append("</td><td class='text-right'>៛")
                                         .append(String.format("%,.2f", total)).append("</td></tr>");
                 });
                 html.append("</table></div>");
@@ -1315,9 +1315,9 @@ public class ReportService {
                                 .append("<tr><th>Shift ID</th><th>Opened By</th><th>Status</th><th class='text-right'>Variance</th></tr>");
                 report.getShifts().forEach(shift -> {
                         html.append("<tr><td>").append(shift.getShiftId()).append("</td>")
-                                        .append("<td>").append(shift.getOpenedBy() != null ? shift.getOpenedBy() : "-")
+                                        .append("<td>").append(shift.getOpenedBy() != null ? escHtml(shift.getOpenedBy()) : "-")
                                         .append("</td>")
-                                        .append("<td>").append(shift.getStatus()).append("</td>")
+                                        .append("<td>").append(escHtml(shift.getStatus())).append("</td>")
                                         .append("<td class='text-right'>")
                                         .append(shift.getVariance() != null
                                                         ? String.format("៛%,.2f", shift.getVariance())
@@ -1328,6 +1328,10 @@ public class ReportService {
 
                 html.append("</body></html>");
                 return html.toString();
+        }
+
+        private static String escHtml(String value) {
+                return value == null ? "" : org.springframework.web.util.HtmlUtils.htmlEscape(value);
         }
 
         private List<Sale> filterSalesByRange(java.time.Instant start, java.time.Instant end) {
@@ -2440,8 +2444,6 @@ public class ReportService {
                         return createEodRunResponse(snapshot.getId(), "COMPLETED", "EOD report generated successfully");
 
                 } catch (Exception e) {
-                        snapshot.setStatus("FAILED");
-                        eodSnapshotRepository.save(snapshot);
                         throw new ApiException("Failed to generate EOD report: " + e.getMessage());
                 } finally {
                         if (reportStoreScope != null) {
@@ -2660,14 +2662,27 @@ public class ReportService {
                                 .map(Sale::getGrandTotal)
                                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-                BigDecimal cashCollectedToday = todaySales.stream()
-                                .flatMap(sale -> sale.getPayments().stream())
-                                .filter(payment -> com.kaknnea.pos.util.BusinessTime.dateOf(payment.getCreatedAt()).equals(eodDate))
-                                .filter(payment -> "CASH".equals(payment.getMethod()) ||
-                                                "CARD".equals(payment.getMethod()) ||
-                                                "QR".equals(payment.getMethod()))
-                                .map(Payment::getAmount)
-                                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                BigDecimal cashCollectedToday = BigDecimal.ZERO;
+                for (Sale sale : todaySales) {
+                        List<Payment> salePayments = sale.getPayments();
+                        if (salePayments == null || salePayments.isEmpty()) {
+                                continue;
+                        }
+                        List<BigDecimal> kept = PaymentNetting.keptAmounts(salePayments, sale.getPaidAmount());
+                        for (int i = 0; i < salePayments.size(); i++) {
+                                Payment payment = salePayments.get(i);
+                                if (payment.getCreatedAt() == null
+                                                || !com.kaknnea.pos.util.BusinessTime.dateOf(payment.getCreatedAt()).equals(eodDate)
+                                                || payment.getStatus() == Payment.PaymentStatus.VOID
+                                                || payment.getStatus() == Payment.PaymentStatus.FAILED
+                                                || payment.getStatus() == Payment.PaymentStatus.REFUNDED) {
+                                        continue;
+                                }
+                                if (kept.get(i).signum() > 0) {
+                                        cashCollectedToday = cashCollectedToday.add(kept.get(i));
+                                }
+                        }
+                }
 
                 BigDecimal newCreditToday = todaySales.stream()
                                 .filter(sale -> "CREDIT".equals(sale.getStatus()))
@@ -2703,8 +2718,8 @@ public class ReportService {
                                         sale.getCustomer() != null ? sale.getCustomer().getNameEn() : "Walk-in");
                         invoiceSnapshot.setTotalSale(sale.getGrandTotal());
 
-                        BigDecimal paidAmount = sale.getPayments().stream()
-                                        .map(Payment::getAmount)
+                        List<Payment> salePayments = sale.getPayments() == null ? List.of() : sale.getPayments();
+                        BigDecimal paidAmount = PaymentNetting.keptAmounts(salePayments, sale.getPaidAmount()).stream()
                                         .reduce(BigDecimal.ZERO, BigDecimal::add);
                         invoiceSnapshot.setPaidAmount(paidAmount);
 
@@ -2735,20 +2750,36 @@ public class ReportService {
                 var start = com.kaknnea.pos.util.BusinessTime.startOfDay(eodDate);
                 var end = com.kaknnea.pos.util.BusinessTime.endExclusive(eodDate);
 
-                Map<String, List<Payment>> paymentsByMethod = filterSalesByRange(start, end).stream()
-                                .flatMap(sale -> sale.getPayments().stream())
-                                .collect(Collectors.groupingBy(Payment::getMethod));
+                Map<String, BigDecimal> totalsByMethod = new java.util.LinkedHashMap<>();
+                Map<String, Integer> countsByMethod = new java.util.LinkedHashMap<>();
+                for (Sale sale : filterSalesByRange(start, end)) {
+                        List<Payment> salePayments = sale.getPayments();
+                        if (salePayments == null || salePayments.isEmpty()) {
+                                continue;
+                        }
+                        List<BigDecimal> kept = PaymentNetting.keptAmounts(salePayments, sale.getPaidAmount());
+                        for (int i = 0; i < salePayments.size(); i++) {
+                                Payment payment = salePayments.get(i);
+                                if (payment.getCreatedAt() == null
+                                                || !com.kaknnea.pos.util.BusinessTime.dateOf(payment.getCreatedAt()).equals(eodDate)
+                                                || payment.getStatus() == Payment.PaymentStatus.VOID
+                                                || payment.getStatus() == Payment.PaymentStatus.FAILED) {
+                                        continue;
+                                }
+                                String method = payment.getMethod() == null || payment.getMethod().isBlank()
+                                                ? "OTHER" : payment.getMethod().trim().toUpperCase(java.util.Locale.ROOT);
+                                totalsByMethod.merge(method, kept.get(i), BigDecimal::add);
+                                countsByMethod.merge(method, 1, Integer::sum);
+                        }
+                }
 
-                List<EodCollectionSummary> collectionSummaries = paymentsByMethod.entrySet().stream()
+                List<EodCollectionSummary> collectionSummaries = totalsByMethod.entrySet().stream()
                                 .map(entry -> {
                                         EodCollectionSummary summary = new EodCollectionSummary();
                                         summary.setEodSnapshot(snapshot);
                                         summary.setPaymentMethod(entry.getKey());
-                                        BigDecimal total = entry.getValue().stream()
-                                                        .map(Payment::getAmount)
-                                                        .reduce(BigDecimal.ZERO, BigDecimal::add);
-                                        summary.setTotalAmount(total);
-                                        summary.setTransactionCount(entry.getValue().size());
+                                        summary.setTotalAmount(entry.getValue());
+                                        summary.setTransactionCount(countsByMethod.getOrDefault(entry.getKey(), 0));
                                         return summary;
                                 })
                                 .collect(Collectors.toList());

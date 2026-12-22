@@ -257,7 +257,7 @@ class _ReceiptDetailDialogState extends ConsumerState<_ReceiptDetailDialog> {
       context: context,
       builder: (_) => _RefundDialog(
         saleId: widget.row.id,
-        maxAmount: detail.grandTotal,
+        maxAmount: detail.remainingRefundable,
         currency: detail.currency ?? widget.currency,
         defaultManagerEmail: widget.defaultManagerEmail,
       ),
@@ -363,6 +363,7 @@ class _RefundDialogState extends ConsumerState<_RefundDialog> {
   final TextEditingController _reason = TextEditingController();
   late final TextEditingController _email = TextEditingController(text: widget.defaultManagerEmail);
   final TextEditingController _password = TextEditingController();
+  final String _idempotencyKey = TerminalIdStore.uuidV4();
   String _method = 'CASH';
   bool _busy = false;
   String? _error;
@@ -395,6 +396,7 @@ class _RefundDialogState extends ConsumerState<_RefundDialog> {
         reason: _reason.text,
         managerEmail: _email.text,
         managerPassword: _password.text,
+        idempotencyKey: _idempotencyKey,
       );
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {

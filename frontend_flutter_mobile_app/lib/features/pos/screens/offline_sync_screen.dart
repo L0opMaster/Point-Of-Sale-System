@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/currency_utils.dart';
 import '../../../core/config/pos_theme.dart';
 import '../../../core/providers/auth_provider.dart';
 import '../../../core/providers/connectivity_provider.dart';
+import '../../../core/providers/currency_provider.dart';
 import '../../../core/providers/store_context_provider.dart';
 import '../../../core/services/offline_pin_store.dart';
 import '../../../core/services/store_scoped_reads.dart';
@@ -116,8 +118,10 @@ class _OfflineSyncScreenState extends ConsumerState<OfflineSyncScreen> {
 
     final saved = await showDialog<bool>(
       context: context,
-      builder: (final BuildContext ctx) => StatefulBuilder(
-        builder: (final BuildContext ctx, final StateSetter setLocal) {
+      builder: (final BuildContext ctx) => _SyncDialogControllerOwner(
+        controllers: [pinCtl, confirmCtl],
+        child: StatefulBuilder(
+          builder: (final BuildContext ctx, final StateSetter setLocal) {
           final dialogL10n = AppLocalizations.of(ctx);
           return AlertDialog(
             title: Text(
@@ -187,10 +191,9 @@ class _OfflineSyncScreenState extends ConsumerState<OfflineSyncScreen> {
             ],
           );
         },
+        ),
       ),
     );
-    pinCtl.dispose();
-    confirmCtl.dispose();
 
     if (saved == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -286,6 +289,7 @@ class _OfflineSyncScreenState extends ConsumerState<OfflineSyncScreen> {
   Widget build(final BuildContext context) {
     final l10n = context.l10n;
     final conn = ref.watch(connectivityStatusProvider);
+    final currencyCode = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
     final pendingTotal = _sales
         .where((s) => s.syncStatus != SyncOutboxStatus.synced)
         .fold<double>(0.0, (sum, s) => sum + s.grandTotal);
@@ -366,7 +370,7 @@ class _OfflineSyncScreenState extends ConsumerState<OfflineSyncScreen> {
                       color: conn.pendingCount > 0 ? warnColor : okColor,
                       label: l10n.offlinePendingSummary(
                         conn.pendingCount,
-                        pendingTotal.toStringAsFixed(2),
+                        formatAmount(pendingTotal, currencyCode),
                       ),
                     ),
                     _summaryChip(
@@ -576,4 +580,33 @@ class _OfflineSyncScreenState extends ConsumerState<OfflineSyncScreen> {
       ),
     );
   }
+}
+
+
+class _SyncDialogControllerOwner extends StatefulWidget {
+  const _SyncDialogControllerOwner({
+    required this.controllers,
+    required this.child,
+  });
+
+  final List<TextEditingController> controllers;
+  final Widget child;
+
+  @override
+  State<_SyncDialogControllerOwner> createState() =>
+      _SyncDialogControllerOwnerState();
+}
+
+class _SyncDialogControllerOwnerState
+    extends State<_SyncDialogControllerOwner> {
+  @override
+  void dispose() {
+    for (final c in widget.controllers) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

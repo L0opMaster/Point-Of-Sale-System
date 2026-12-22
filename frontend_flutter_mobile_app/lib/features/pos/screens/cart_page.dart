@@ -10,7 +10,10 @@ import '../../../core/providers/connectivity_provider.dart';
 import '../../../core/providers/store_context_provider.dart';
 import '../../../core/providers/language_provider.dart';
 import '../../../core/utils/bilingual.dart';
+import '../../../core/utils/customers_access.dart';
 import '../../../core/utils/l10n_extensions.dart';
+import '../../../core/utils/permissions.dart';
+import '../../../core/utils/pos_access.dart';
 import '../models/cart_models.dart';
 import '../providers/cart_provider.dart';
 import '../providers/held_ticket_provider.dart';
@@ -309,7 +312,12 @@ class _CustomerAndDiscountRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final lang = ref.watch(appLanguageProvider);
-    final bool customersEnabled = ref.watch(currentUserProvider)?.hasModule(ModuleKeys.customersLoyalty) ?? true;
+    final user = ref.watch(currentUserProvider);
+    final bool customersEnabled =
+        (user?.hasModule(ModuleKeys.customersLoyalty) ?? true) &&
+        (user == null ||
+            CustomersAccess.canOpenList(user) ||
+            Permissions.hasAny(user, PosAccess.register));
     final customerId = customersEnabled ? cart.customerId : null;
     final name = customerId == null
         ? l10n.cartPanelWalkIn

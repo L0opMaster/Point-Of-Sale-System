@@ -66,8 +66,8 @@ class WaiterHomeScreen extends ConsumerWidget {
     }
     if (user?.hasModule(ModuleKeys.kitchenDisplay) ?? true) {
       ref.watch(kitchenStatusEventsProvider);
+      ref.watch(catalogRefreshProvider);
     }
-    ref.watch(catalogRefreshProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -227,18 +227,18 @@ class _HomeTile extends StatelessWidget {
               const SizedBox(height: WaiterTheme.spacingMd),
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: WaiterTheme.fontSizeLg,
                   fontWeight: FontWeight.w600,
-                  color: WaiterTheme.textPrimary,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               const SizedBox(height: WaiterTheme.spacingXs),
               Text(
                 subtitle,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: WaiterTheme.fontSizeSm,
-                  color: WaiterTheme.textSecondary,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ],

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/category.dart';
 import '../models/product.dart';
+import 'cart_provider.dart';
 import 'services_providers.dart';
 import 'table_session_provider.dart';
 
@@ -226,6 +227,7 @@ class MenuProductsNotifier extends StateNotifier<MenuProductsState> {
         hasMore: _moreAfter(list.length, size),
         currentPage: size ~/ pageSize - 1,
       );
+      _ref.read(cartProvider.notifier).reconcileProducts(state.products);
     } catch (error) {
       if (requestId != _requestId) return;
       // A silent refresh keeps what is on screen (the next catalog event

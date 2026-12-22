@@ -30,50 +30,82 @@ class OrderStatusScreen extends ConsumerStatefulWidget {
   ConsumerState<OrderStatusScreen> createState() => _OrderStatusScreenState();
 }
 
-class _OrderStatusScreenState extends ConsumerState<OrderStatusScreen> {
-  /// How often to re-check the order status while it's still in flight.
-  ///
-  /// The backend exposes no push channel for the customer QR menu (the
-  /// POS app's `qr_order_events` WebSocket is cashier-side), so this screen
-  /// light-polls instead: it re-fetches once per tick until the order
-  /// reaches a terminal state (COMPLETED/CANCELLED), then stops. 5s is a
-  /// good balance for a dining/retail order — snappy enough to notice
-  /// completion, light enough not to hammer the public API.
-  static const _pollInterval = Duration(seconds: 5);
+class _OrderStatusScreenState extends ConsumerState<OrderStatusScreen>
+    with WidgetsBindingObserver {
+  /// Backoff schedule for status polling while in-flight: starts at 5s and
+  /// backs off up to 60s on network errors or HTTP 429 rate-limit responses.
+  static const List<Duration> _pollBackoff = [
+    Duration(seconds: 5),
+    Duration(seconds: 10),
+    Duration(seconds: 20),
+    Duration(seconds: 30),
+    Duration(seconds: 60),
+  ];
 
   OrderStatusInfo? _status;
   Object? _error;
   bool _initialLoading = true;
   bool _inFlight = false;
+  bool _paused = false;
+  int _consecutiveErrors = 0;
   Timer? _pollTimer;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_load());
-    _startPolling();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pollTimer?.cancel();
     super.dispose();
   }
 
-  void _startPolling() {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _paused = false;
+      if (_status == null || _status!.status == OrderStatus.sent) {
+        unawaited(_load(silent: true));
+      }
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      _paused = true;
+      _pollTimer?.cancel();
+      _pollTimer = null;
+    }
+  }
+
+  void _scheduleNextPoll([Duration? overrideDelay]) {
     _pollTimer?.cancel();
-    _pollTimer = Timer.periodic(_pollInterval, (_) => unawaited(_load(silent: true)));
+    if (!mounted || _paused) return;
+    if (_status != null && _status!.status != OrderStatus.sent) return;
+    final idx = _consecutiveErrors.clamp(0, _pollBackoff.length - 1);
+    final delay = overrideDelay ?? _pollBackoff[idx];
+    _pollTimer = Timer(delay, () {
+      _pollTimer = null;
+      if (!mounted || _paused) return;
+      unawaited(_load(silent: true));
+    });
   }
 
   Future<void> _load({bool silent = false}) async {
     if (_inFlight) return;
     _inFlight = true;
+    _pollTimer?.cancel();
+    _pollTimer = null;
     if (!silent && _status == null && mounted) {
       setState(() {
         _initialLoading = true;
         _error = null;
       });
     }
+    Duration? nextDelayOverride;
     try {
       final api = ref.read(qrMenuApiProvider);
       final info = await api.getOrderStatus(
@@ -81,10 +113,7 @@ class _OrderStatusScreenState extends ConsumerState<OrderStatusScreen> {
         token: widget.token,
       );
       if (!mounted) return;
-      if (info.status != OrderStatus.sent) {
-        _pollTimer?.cancel();
-        _pollTimer = null;
-      }
+      _consecutiveErrors = 0;
       setState(() {
         _status = info;
         _error = null;
@@ -92,6 +121,10 @@ class _OrderStatusScreenState extends ConsumerState<OrderStatusScreen> {
       });
     } catch (e) {
       if (!mounted) return;
+      _consecutiveErrors++;
+      if (e is ApiException && e.statusCode == 429) {
+        nextDelayOverride = _pollBackoff[_consecutiveErrors.clamp(1, _pollBackoff.length - 1)];
+      }
       // On silent background poll, keep the last known status visible instead of flashing an error screen.
       if (!silent || _status == null) {
         setState(() {
@@ -101,6 +134,9 @@ class _OrderStatusScreenState extends ConsumerState<OrderStatusScreen> {
       }
     } finally {
       _inFlight = false;
+      if (mounted && !_paused && (_status == null || _status!.status == OrderStatus.sent)) {
+        _scheduleNextPoll(nextDelayOverride);
+      }
     }
   }
 
@@ -115,7 +151,11 @@ class _OrderStatusScreenState extends ConsumerState<OrderStatusScreen> {
     }
 
     return Scaffold(
-      appBar: TableHeader(info: info, showBack: true),
+      appBar: TableHeader(
+        info: info,
+        showBack: true,
+        onBack: () => context.go('/table/${widget.token}/menu'),
+      ),
       body: SafeArea(
         top: false,
         child: Builder(

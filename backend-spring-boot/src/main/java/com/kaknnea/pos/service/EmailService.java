@@ -101,11 +101,11 @@ public class EmailService {
             <p style="color:#6b7280;font-size:12px;">This is an automated message from %s.</p>
             </body></html>
             """,
-            poNumber, recipientName, businessName,
-            poNumber,
+            poNumber, esc(recipientName), esc(businessName),
+            esc(poNumber),
             purchaseOrder.getTotalAmount() != null ? purchaseOrder.getTotalAmount().toPlainString() : "0.00",
-            purchaseOrder.getStatus(),
-            businessName);
+            esc(purchaseOrder.getStatus()),
+            esc(businessName));
 
         try {
             MimeMessage message = mailSender.createMimeMessage();
@@ -151,11 +151,11 @@ public class EmailService {
             <p style="color:#6b7280;font-size:12px;">This is an automated message from %s.</p>
             </body></html>
             """,
-            estimateNumber, recipientName, businessName,
-            estimateNumber,
+            estimateNumber, esc(recipientName), esc(businessName),
+            esc(estimateNumber),
             estimate.getGrandTotal() != null ? estimate.getGrandTotal().toPlainString() : "0.00",
-            estimate.getStatus(),
-            businessName);
+            esc(estimate.getStatus()),
+            esc(businessName));
 
         try {
             MimeMessage message = mailSender.createMimeMessage();
@@ -191,7 +191,11 @@ public class EmailService {
     }
 
     private static String esc(String s) {
-        return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        return s == null ? "" : s.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&#39;");
     }
 
     private String buildInvoiceEmailHtml(ReceiptDtos.ReceiptResponse receipt, String businessName, String recipientName) {
@@ -221,14 +225,14 @@ public class EmailService {
                 BigDecimal lineTotal = line.getLineTotal() != null ? line.getLineTotal() : BigDecimal.ZERO;
                 String modifierSummary = line.getModifierSummary();
                 String modifierHtml = (modifierSummary != null && !modifierSummary.isBlank())
-                        ? "<div style=\"font-size:11px;color:#6b7280;font-style:italic;\">" + modifierSummary + "</div>"
+                        ? "<div style=\"font-size:11px;color:#6b7280;font-style:italic;\">" + esc(modifierSummary) + "</div>"
                         : "";
                 linesHtml.append(String.format("""
                     <tr><td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;">%s%s</td>
                         <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:center;">%s</td>
                         <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:right;">%s %s</td></tr>
                     """,
-                    name, modifierHtml, qty.toPlainString(), symbol, lineTotal.toPlainString()));
+                    esc(name), modifierHtml, qty.toPlainString(), symbol, lineTotal.toPlainString()));
             }
         }
 
@@ -271,10 +275,10 @@ public class EmailService {
             """,
             isPaid ? "#059669" : "#2563eb",
             isPaid ? "Payment Received \u2705" : "Invoice",
-            businessName,
-            recipientName != null ? recipientName : "Valued Customer",
-            saleNumber, statusLabel, symbol, total.toPlainString(),
+            esc(businessName),
+            esc(recipientName != null ? recipientName : "Valued Customer"),
+            esc(saleNumber), statusLabel, symbol, total.toPlainString(),
             linesHtml.toString(),
-            businessName, headerLines.toString(), footerText);
+            esc(businessName), headerLines.toString(), footerText);
     }
 }

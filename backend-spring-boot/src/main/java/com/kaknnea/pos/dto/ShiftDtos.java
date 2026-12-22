@@ -15,6 +15,8 @@ public class ShiftDtos {
         private Long storeId;
         /** The register (drawer) to open the shift on. Optional when the store has exactly one register. */
         private Long registerId;
+        @jakarta.validation.constraints.Size(max = 64)
+        private String clientRef;
     }
 
     @Data

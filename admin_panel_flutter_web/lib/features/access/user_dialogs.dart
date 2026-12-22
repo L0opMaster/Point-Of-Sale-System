@@ -15,6 +15,7 @@ import 'store_assignment_field.dart';
 /// all-stores scope). Null when they could not be read: then no Store column, no store filter and no store section.
 final userMembershipsProvider = FutureProvider.autoDispose<Map<int, Set<int>>?>((ref) async {
   if (!ref.watch(canSwitchStoreProvider)) return null;
+  if (ref.watch(currentUserProvider)?.can('USERS_STORES_MANAGE') != true) return null;
   final List<UserAccount> users = await ref.watch(usersProvider.future);
   final AuthService auth = ref.watch(authServiceProvider);
   final Map<int, Set<int>> out = {};

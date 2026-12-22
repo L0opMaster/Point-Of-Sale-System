@@ -35,7 +35,11 @@ class CartScreen extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: TableHeader(info: info, showBack: true),
+      appBar: TableHeader(
+        info: info,
+        showBack: true,
+        onBack: () => context.go('/table/$token/menu'),
+      ),
       body: SafeArea(
         top: false,
         child: cart.isEmpty

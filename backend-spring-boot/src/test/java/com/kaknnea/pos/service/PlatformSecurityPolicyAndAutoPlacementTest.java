@@ -404,6 +404,7 @@ class PlatformSecurityPolicyAndAutoPlacementTest {
         Store s1 = new Store(); s1.setId(1L); s1.setName("Main Store");
         User cashier = new User(); cashier.setId(7L); cashier.setEmail("c7@kaknnea.local");
         when(userRepo.findByEmail("c7@kaknnea.local")).thenReturn(Optional.of(cashier));
+        when(storeRepo.findById(1L)).thenReturn(Optional.of(s1));
         when(storeAccess.requireStoreAccess(1L)).thenReturn(s1);
 
         Register r1 = new Register(); r1.setId(11L); r1.setCode("MAIN"); r1.setStore(s1);
@@ -428,6 +429,58 @@ class PlatformSecurityPolicyAndAutoPlacementTest {
         assertTrue(ex.getMessage().contains("waiting for manager approval"));
         verify(regService, never()).resolveOrProvisionDefaultForOpen(any());
         RequestContextHolder.resetRequestAttributes();
+    }
+
+    @Test
+    void shiftServiceEasyModeFallsBackToAutoProvision_whenStaleBoundRegisterIsInactive() {
+        ShiftRepository shiftRepo = mock(ShiftRepository.class);
+        UserRepository userRepo = mock(UserRepository.class);
+        StoreRepository storeRepo = mock(StoreRepository.class);
+        RegisterService regService = mock(RegisterService.class);
+        CashEventService cashEventService = mock(CashEventService.class);
+        ShiftCashService shiftCashService = mock(ShiftCashService.class);
+        when(shiftCashService.breakdown(any())).thenReturn(mock(ShiftCashService.Breakdown.class));
+        com.kaknnea.pos.security.StoreAccessService storeAccess = mock(com.kaknnea.pos.security.StoreAccessService.class);
+        PlatformSecurityPolicyService policy = mock(PlatformSecurityPolicyService.class);
+        when(policy.isRequireDeviceRegisterBinding()).thenReturn(false);
+
+        Store s1 = new Store(); s1.setId(1L); s1.setName("Main Store");
+        User cashier = new User(); cashier.setId(7L); cashier.setEmail("c7@kaknnea.local");
+        when(userRepo.findByEmail("c7@kaknnea.local")).thenReturn(Optional.of(cashier));
+        when(storeRepo.findById(1L)).thenReturn(Optional.of(s1));
+        when(storeAccess.requireStoreAccess(1L)).thenReturn(s1);
+
+        Register fallback = new Register(); fallback.setId(12L); fallback.setCode("MAIN"); fallback.setStore(s1); fallback.setActive(true);
+        when(regService.resolveForOpen(s1, 99L)).thenThrow(new ApiException("This register is inactive"));
+        when(regService.resolveOrProvisionDefaultForOpen(s1)).thenReturn(fallback);
+        when(shiftRepo.findByOpenedByIdAndStatus(7L, "OPEN")).thenReturn(List.of());
+        when(shiftRepo.findByOpenedByIdAndStatus(7L, "PENDING_APPROVAL")).thenReturn(List.of());
+        when(shiftRepo.findByRegisterIdAndStatusIn(12L, ShiftResolver.ACTIVE_STATUSES)).thenReturn(List.of());
+        when(shiftRepo.saveAndFlush(any(Shift.class))).thenAnswer(inv -> {
+            Shift s = inv.getArgument(0);
+            s.setId(500L);
+            return s;
+        });
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("c7@kaknnea.local", "x", List.of()));
+        MockHttpServletRequest httpReq = new MockHttpServletRequest();
+        httpReq.setAttribute(com.kaknnea.pos.security.DeviceContextFilter.BOUND_REGISTER_ATTRIBUTE, 99L);
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(httpReq));
+
+        ShiftService shiftService = new ShiftService(
+                shiftRepo, userRepo, storeRepo, null, mock(com.kaknnea.pos.repository.SaleRepository.class), null,
+                cashEventService, null, regService, shiftCashService, null, storeAccess, null, null);
+        ReflectionTestUtils.setField(shiftService, "platformSecurityPolicyService", policy);
+
+        ShiftDtos.OpenShiftRequest req = new ShiftDtos.OpenShiftRequest();
+        req.setStoreId(1L);
+        req.setOpeningCash(java.math.BigDecimal.TEN);
+        var out = shiftService.open(req);
+        assertEquals("MAIN", out.getRegisterCode());
+        verify(regService).resolveOrProvisionDefaultForOpen(s1);
+        RequestContextHolder.resetRequestAttributes();
+        SecurityContextHolder.clearContext();
     }
 
     @Test

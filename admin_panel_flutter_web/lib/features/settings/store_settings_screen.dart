@@ -48,6 +48,7 @@ class _StoreSettingsForm extends ConsumerStatefulWidget {
 
 class _StoreSettingsFormState extends ConsumerState<_StoreSettingsForm> {
   static const Set<String> _approvalLimitKeys = {'discountLimitPercent', 'cashOutLimit', 'refundApprovalLimit'};
+  static const Set<String> _positiveWholeKeys = {'unassignedTicketAlertHours', 'heldTicketStaleTimeoutMinutes'};
   static const List<String> _colorPresets = ['#009688', '#1E88E5', '#E53935', '#FB8C00', '#8E24AA', '#263238'];
 
   static Color? _parseHex(final String raw) {
@@ -105,7 +106,10 @@ class _StoreSettingsFormState extends ConsumerState<_StoreSettingsForm> {
         case SettingKind.number || SettingKind.whole:
           final String t = _text[d.key]!.text.trim();
           final num? n = d.kind == SettingKind.whole ? int.tryParse(t) : double.tryParse(t);
-          if (n == null || n < 0) return setState(() => _error = '${d.label}: enter a number of zero or more.');
+          final int min = _positiveWholeKeys.contains(d.key) ? 1 : 0;
+          if (n == null || n < min) {
+            return setState(() => _error = '${d.label}: enter a number of ${min == 1 ? 'one' : 'zero'} or more.');
+          }
           v = n;
         case SettingKind.color:
           final String t = _text[d.key]!.text.trim();

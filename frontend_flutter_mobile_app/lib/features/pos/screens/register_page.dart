@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pos_core_commons/pos_core_commons.dart';
 
 import '../../../core/providers/auth_provider.dart';
+import '../../../core/providers/store_context_provider.dart';
 
 import '../../../core/config/currency_utils.dart';
 import '../../../core/config/pos_theme.dart';
@@ -99,6 +100,22 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     _toast(result.message, error: !result.added);
   }
 
+  Future<void> _onProductTap(Product product) async {
+    final features = ref.read(selectedStoreFeaturesProvider);
+    if (!features.modifiers || product.modifierGroups.isEmpty) {
+      final res = await ref.read(cartProvider.notifier).addItemFromProduct(product);
+      if (!mounted) return;
+      if (!res.ok) {
+        final msg = res.stockCapAvailableQty != null
+            ? context.l10n.cartOnlyStockAvailable('${res.stockCapAvailableQty}')
+            : (res.message ?? context.l10n.errorValidation);
+        _toast(msg, error: true);
+      }
+      return;
+    }
+    await _pickModifiers(product);
+  }
+
   /// Long-press: choose modifiers before adding.
   Future<void> _pickModifiers(Product product) async {
     final result = await showModalBottomSheet<CartItem>(
@@ -112,7 +129,14 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       builder: (_) => ProductModifierSheet(product: product),
     );
     if (result != null) {
-      await ref.read(cartProvider.notifier).addItem(result);
+      final res = await ref.read(cartProvider.notifier).addItem(result);
+      if (!mounted) return;
+      if (!res.ok) {
+        final msg = res.stockCapAvailableQty != null
+            ? context.l10n.cartOnlyStockAvailable('${res.stockCapAvailableQty}')
+            : (res.message ?? context.l10n.errorValidation);
+        _toast(msg, error: true);
+      }
     }
   }
 
@@ -121,6 +145,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     final l10n = context.l10n;
     final prod = ref.watch(productsProvider);
     final categories = ref.watch(categoriesProvider).valueOrNull ?? const [];
+    final features = ref.watch(selectedStoreFeaturesProvider);
 
     final Widget body;
     if (prod.isLoading && prod.products.isEmpty) {
@@ -147,8 +172,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
         hasMore: prod.hasMore,
         isLoadingMore: prod.isLoadingMore,
         onLoadMore: () => ref.read(productsProvider.notifier).loadMore(),
-        onProductTap: _pickModifiers,
-        onProductLongPress: _pickModifiers,
+        onProductTap: _onProductTap,
+        onProductLongPress: features.modifiers ? _pickModifiers : null,
       );
     }
 

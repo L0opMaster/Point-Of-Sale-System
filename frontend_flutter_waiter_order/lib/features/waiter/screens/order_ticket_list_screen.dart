@@ -332,8 +332,8 @@ class _TicketCard extends ConsumerWidget {
               ticket.tableNumber != null
                   ? l10n.ticketTable(ticket.tableNumber!)
                   : l10n.ticketNoTable,
-              style: const TextStyle(
-                color: WaiterTheme.textSecondary,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: WaiterTheme.fontSizeSm,
               ),
             ),
@@ -341,8 +341,8 @@ class _TicketCard extends ConsumerWidget {
               const SizedBox(height: WaiterTheme.spacingXs),
               Text(
                 _formatTime(ticket.time!),
-                style: const TextStyle(
-                  color: WaiterTheme.textHint,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: WaiterTheme.fontSizeXs,
                 ),
               ),
@@ -368,18 +368,22 @@ class _TicketCard extends ConsumerWidget {
                               line.modifierSummary!.isNotEmpty)
                             Text(
                               line.modifierSummary!,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: WaiterTheme.fontSizeXs,
-                                color: WaiterTheme.textSecondary,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                             ),
                           if (line.note != null && line.note!.isNotEmpty)
                             Text(
                               '${l10n.commonNote}: ${line.note}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: WaiterTheme.fontSizeXs,
                                 fontStyle: FontStyle.italic,
-                                color: WaiterTheme.textSecondary,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                             ),
                         ],

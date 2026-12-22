@@ -2405,7 +2405,7 @@ class _ReceiptsScreenState extends ConsumerState<ReceiptsScreen> {
     // Without VOID_SALE a manager approves through the shared dialog; a holder of the right types a manager's credentials here.
     final needsToken = ApprovalRules.voidNeedsApproval(ref.read(currentUserProvider));
 
-    showDialog(
+    showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
@@ -2449,6 +2449,7 @@ class _ReceiptsScreenState extends ConsumerState<ReceiptsScreen> {
                 );
               }
             } catch (e) {
+              if (!ctx.mounted) return;
               setDialogState(() {
                 submitting = false;
                 error = apiErrorText(context, e);
@@ -2524,6 +2525,9 @@ class _ReceiptsScreenState extends ConsumerState<ReceiptsScreen> {
           );
         },
       ),
-    );
+    ).whenComplete(() {
+      managerEmailCtl.dispose();
+      managerPasswordCtl.dispose();
+    });
   }
 }

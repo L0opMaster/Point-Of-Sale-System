@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pos_core_commons/pos_core_commons.dart';
@@ -61,6 +62,7 @@ class OutboxSyncWorker {
   }
 
   Future<void> refreshQueueCounts() async {
+    if (kIsWeb) return;
     try {
       final counts = await _database.getOutboxCounts();
       if (!_disposed) {
@@ -73,12 +75,14 @@ class OutboxSyncWorker {
   }
 
   Future<void> onConnectedTransition() async {
+    if (kIsWeb) return;
     await refreshQueueCounts();
     await drainNow();
     await _bootstrapSyncService.syncNow(force: true);
   }
 
   Future<void> drainNow() {
+    if (kIsWeb) return Future<void>.value();
     final active = _drainFuture;
     if (active != null) return active;
     final future = _runDrain().whenComplete(() {
@@ -89,6 +93,7 @@ class OutboxSyncWorker {
   }
 
   Future<void> _runDrain() async {
+    if (kIsWeb) return;
     await refreshQueueCounts();
     if (!_connectivity.isOnline) return;
 

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/providers/currency_provider.dart';
 import '../../../core/utils/tax_calculator.dart';
 import '../models/waiter_cart_item.dart';
 import '../models/waiter_product.dart';
@@ -127,22 +128,30 @@ final Provider<double> waiterCartSubtotalProvider = Provider<double>(
 /// one rate across the whole order. A preview of what the backend charges (see
 /// `TaxCalculator`); the submitted order's total comes back from the backend.
 final Provider<double> waiterCartTaxProvider = Provider<double>((final Ref ref) {
-  final result = TaxCalculator.compute([
-    for (final item in ref.watch(waiterCartProvider))
-      TaxLine(
-        netMinor: (item.lineTotal * 100).round(),
-        rate: item.product.effectiveTaxRate,
-      ),
-  ]);
+  final inclusive = ref.watch(taxInclusiveProvider);
+  final result = TaxCalculator.compute(
+    [
+      for (final item in ref.watch(waiterCartProvider))
+        TaxLine(
+          netMinor: (item.lineTotal * 100).round(),
+          rate: item.product.effectiveTaxRate,
+        ),
+    ],
+    inclusive: inclusive,
+  );
   return result.taxMinor / 100;
 });
 
-/// What the customer will be charged: [waiterCartSubtotalProvider] plus
-/// [waiterCartTaxProvider].
-final Provider<double> waiterCartTotalProvider = Provider<double>(
-  (final Ref ref) =>
-      ref.watch(waiterCartSubtotalProvider) + ref.watch(waiterCartTaxProvider),
-);
+/// What the customer will be charged: [waiterCartSubtotalProvider] when prices
+/// are tax-inclusive, or subtotal plus [waiterCartTaxProvider] when tax-exclusive.
+final Provider<double> waiterCartTotalProvider = Provider<double>((
+  final Ref ref,
+) {
+  final subtotal = ref.watch(waiterCartSubtotalProvider);
+  final inclusive = ref.watch(taxInclusiveProvider);
+  if (inclusive) return subtotal;
+  return subtotal + ref.watch(waiterCartTaxProvider);
+});
 
 final Provider<int> waiterCartItemCountProvider = Provider<int>(
   (final Ref ref) => ref

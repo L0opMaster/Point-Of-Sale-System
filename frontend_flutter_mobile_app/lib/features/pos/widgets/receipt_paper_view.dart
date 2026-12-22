@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/services/printing/brand_print_logo.dart';
 import '../../../core/services/printing/print_typography.dart';
 import '../../../core/utils/khmer_text.dart';
 import '../../../core/utils/print_khmer_boost.dart';
+import '../../shell/company_logo_avatar.dart';
 import '../services/printing/receipt_labels.dart';
 import '../services/printing/receipt_layout_spec.dart';
 import '../services/printing/receipt_view_model.dart';
@@ -454,6 +456,25 @@ class ReceiptContent extends StatelessWidget {
         //  HEADER
         // ═══════════════════════════════════════════
         if (!receipt.isBill) const _Spacer(8),
+        if (!forPrint &&
+            receipt.logoUrl != null &&
+            receipt.logoUrl!.trim().isNotEmpty) ...[
+          Center(
+            child: CompanyLogoAvatar(logoUrl: receipt.logoUrl, radius: 28),
+          ),
+          const _Spacer(6),
+        ] else ...[
+          Center(
+            child: Image.asset(
+              forPrint ? BrandPrintLogo.thermalAsset : BrandPrintLogo.colorAsset,
+              width: forPrint ? 144 : 56,
+              height: forPrint ? 144 : 56,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          ),
+          const _Spacer(6),
+        ],
         Center(
           child: _Text(
             receipt.businessName,

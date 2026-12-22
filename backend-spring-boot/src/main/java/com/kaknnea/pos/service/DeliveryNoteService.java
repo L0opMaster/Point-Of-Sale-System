@@ -67,10 +67,24 @@ public class DeliveryNoteService {
     @org.springframework.beans.factory.annotation.Autowired
     private StoreScopeGuard storeScope;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.kaknnea.pos.security.StoreAccessService storeAccess;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private StockBatchService stockBatchService;
+
+    private void authorizeSaleStore(Sale sale) {
+        Long saleStoreId = SaleStores.idOf(sale);
+        if (storeAccess != null && saleStoreId != null) {
+            storeAccess.requireStoreAccess(saleStoreId);
+        }
+    }
+
     @Transactional
     public DeliveryNoteDtos.DeliveryNoteResponse create(DeliveryNoteDtos.DeliveryNoteRequest request) {
         Sale sale = saleRepository.findById(request.getSaleId())
                 .orElseThrow(() -> new ApiException("Sale not found"));
+        authorizeSaleStore(sale);
         assertSaleEligible(sale);
         if (deliveryNoteRepository.existsBySaleIdAndStatusIn(sale.getId(), ACTIVE_NOTE_STATUSES)) {
             throw new ApiException("This sale already has an active delivery note");
@@ -104,6 +118,7 @@ public class DeliveryNoteService {
         }
         Sale sale = saleRepository.findById(request.getSaleId())
                 .orElseThrow(() -> new ApiException("Sale not found"));
+        authorizeSaleStore(sale);
         assertSaleEligible(sale);
         if (deliveryNoteRepository.existsBySaleIdAndStatusInAndIdNot(sale.getId(), ACTIVE_NOTE_STATUSES, note.getId())) {
             throw new ApiException("This sale already has an active delivery note");
@@ -145,6 +160,9 @@ public class DeliveryNoteService {
         if (delivering) {
             sale = saleRepository.findByIdForUpdate(unlocked.getSale().getId())
                     .orElseThrow(() -> new ApiException("Sale not found"));
+            authorizeSaleStore(sale);
+        } else {
+            authorizeSaleStore(unlocked.getSale());
         }
         DeliveryNote note = deliveryNoteRepository.findByIdForUpdate(id).orElseThrow(() -> new ApiException("Delivery note not found"));
         if (delivering && "DELIVERED".equals(note.getStatus())) {
@@ -260,7 +278,9 @@ public class DeliveryNoteService {
                 store = InventoryStoreResolver.resolve(sale, null, storeRepository);
             }
         }
-        for (DeliveryNoteLine noteLine : note.getLines()) {
+        List<DeliveryNoteLine> sortedLines = new ArrayList<>(note.getLines());
+        sortedLines.sort(java.util.Comparator.comparing(nl -> nl.getSaleLine().getProduct().getId()));
+        for (DeliveryNoteLine noteLine : sortedLines) {
             SaleLine saleLine = noteLine.getSaleLine();
             BigDecimal deliveredQty = noteLine.getQuantity();
             BigDecimal remainingDeliveryQty = saleLine.getQuantity().subtract(safeQuantity(saleLine.getDeliveredQuantity()));
@@ -323,18 +343,23 @@ public class DeliveryNoteService {
                     stockItem.setLowStockThreshold(product.getLowStockThreshold());
                     return stockItemRepository.save(stockItem);
                 });
-        BigDecimal nextQty = item.getQuantity().subtract(quantity);
+        BigDecimal stockQuantity = ProductUnitRules.toExactStockUnitQuantity(
+                product, quantity, (product.getNameEn() != null ? product.getNameEn() : "Product") + " stock quantity");
+        BigDecimal nextQty = item.getQuantity().subtract(stockQuantity);
         if (nextQty.compareTo(BigDecimal.ZERO) < 0) {
             throw new ApiException("Insufficient stock for product " + product.getNameEn());
         }
         item.setQuantity(nextQty);
         stockItemRepository.save(item);
+        if (stockBatchService != null) {
+            stockBatchService.deductFefo(store, product, stockQuantity, com.kaknnea.pos.util.BusinessTime.today());
+        }
 
         StockMovement movement = new StockMovement();
         movement.setProduct(product);
         movement.setStore(store);
         movement.setMovementType("SALE");
-        movement.setQuantity(quantity.negate());
+        movement.setQuantity(stockQuantity.negate());
         String reason = "Delivery posted";
         if (sourceProductName != null && !sourceProductName.isBlank()) {
             reason += " - " + sourceProductName;

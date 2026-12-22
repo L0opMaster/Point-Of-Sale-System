@@ -29,6 +29,7 @@ import 'features/pos/providers/catalog_refresh_provider.dart';
 import 'features/pos/providers/order_notifications_provider.dart';
 import 'features/pos/providers/qr_order_events_provider.dart';
 import 'core/services/api_service.dart';
+import 'core/services/store_scoped_reads.dart';
 import 'features/auth/screens/login_screen.dart';
 import 'features/pos/screens/offline_sync_screen.dart';
 import 'features/shell/app_shell.dart';
@@ -181,10 +182,16 @@ class _MobileSessionKeepAlive extends ConsumerWidget {
         ref
             .read(connectivityStatusProvider.notifier)
             .updateQueueCounts(reauthRequired: false);
+        final int? storeId = ref.read(selectedStoreIdProvider) ?? StoreScopedReads.currentStoreId;
         unawaited(
-          worker.drainNow().then(
-            (_) => ref.read(bootstrapSyncServiceProvider).syncNow(),
-          ),
+          Future<void>(() async {
+            await worker.drainNow();
+            if (storeId != null && storeId > 0) {
+              await ref
+                  .read(bootstrapSyncServiceProvider)
+                  .syncNow(storeId: storeId);
+            }
+          }),
         );
       } else if (!kIsWeb &&
           user != null &&
@@ -194,6 +201,19 @@ class _MobileSessionKeepAlive extends ConsumerWidget {
             .read(connectivityStatusProvider.notifier)
             .updateQueueCounts(reauthRequired: false);
       }
+    });
+    ref.listen<int?>(selectedStoreIdProvider, (final prev, final next) {
+      final user = ref.read(authProvider).valueOrNull;
+      if (kIsWeb ||
+          user == null ||
+          next == null ||
+          next <= 0 ||
+          next == prev ||
+          !Permissions.hasAny(user, PosAccess.register) ||
+          ref.read(authProvider.notifier).isOfflineSession) {
+        return;
+      }
+      unawaited(ref.read(bootstrapSyncServiceProvider).syncNow(storeId: next));
     });
     return child;
   }

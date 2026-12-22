@@ -131,6 +131,13 @@ public class StockTransferService {
         return toResponse(saved);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private StockBatchService stockBatchService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private AuditService auditService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.kaknnea.pos.repository.UserRepository userRepository;
+
     @Transactional
     public TransferDtos.TransferResponse complete(Long id) {
         StockTransfer transfer = lockAuthorizedTransfer(id);
@@ -171,7 +178,13 @@ public class StockTransferService {
             toStock.setQuantity(toStock.getQuantity().add(line.getQuantity()));
             stockItemRepository.save(fromStock);
             stockItemRepository.save(toStock);
+            if (stockBatchService != null) {
+                stockBatchService.transferIfTracked(
+                        transfer.getFromStore(), transfer.getToStore(), line.getProduct(), line.getQuantity(),
+                        "TRF-" + transfer.getId());
+            }
 
+            String actorUsername = com.kaknnea.pos.util.SecurityUtil.currentUsername();
             StockMovement out = new StockMovement();
             out.setProduct(line.getProduct());
             out.setStore(transfer.getFromStore());
@@ -180,6 +193,7 @@ public class StockTransferService {
             out.setReason(transfer.getNotes() == null || transfer.getNotes().isBlank()
                     ? "Transfer"
                     : transfer.getNotes());
+            out.setCreatedBy(actorUsername);
             stockMovementRepository.save(out);
 
             StockMovement in = new StockMovement();
@@ -190,11 +204,19 @@ public class StockTransferService {
             in.setReason(transfer.getNotes() == null || transfer.getNotes().isBlank()
                     ? "Transfer"
                     : transfer.getNotes());
+            in.setCreatedBy(actorUsername);
             stockMovementRepository.save(in);
         }
         transfer.setStatus("COMPLETED");
         transfer.setCompletedAt(Instant.now());
-        return toResponse(stockTransferRepository.save(transfer));
+        StockTransfer saved = stockTransferRepository.save(transfer);
+        if (auditService != null) {
+            var actor = userRepository == null ? null
+                    : userRepository.findByEmail(com.kaknnea.pos.util.SecurityUtil.currentUsername()).orElse(null);
+            auditService.log(actor, "STOCK_TRANSFER_COMPLETE", "StockTransfer", String.valueOf(saved.getId()),
+                    "DRAFT", "COMPLETED (" + fromStoreId + "->" + toStoreId + ")");
+        }
+        return toResponse(saved);
     }
 
     @Transactional

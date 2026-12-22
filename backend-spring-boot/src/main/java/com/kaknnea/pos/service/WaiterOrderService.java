@@ -89,8 +89,50 @@ public class WaiterOrderService {
         this.orderAuditLogService = orderAuditLogService;
     }
 
-    @Transactional
     public WaiterOrderDtos.WaiterOrderResponse submitOrder(WaiterOrderDtos.WaiterOrderSubmitRequest request) {
+        try {
+            if (transactionManager != null) {
+                var tx = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+                return tx.execute(status -> submitOrderInTx(request));
+            }
+            return submitOrderInTx(request);
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            WaiterOrderDtos.WaiterOrderResponse raced = findRacedOrderInNewTx(request);
+            if (raced != null) {
+                return raced;
+            }
+            throw ex;
+        }
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.transaction.PlatformTransactionManager transactionManager;
+
+    private WaiterOrderDtos.WaiterOrderResponse findRacedOrderInNewTx(WaiterOrderDtos.WaiterOrderSubmitRequest request) {
+        java.util.function.Supplier<WaiterOrderDtos.WaiterOrderResponse> lookup = () -> {
+            TicketOperationLog replay = ticketOperationLogRepository
+                    .findFirstByActionAndIdempotencyKeyOrderByIdDesc(WAITER_ORDER_ACTION, request.getRoundId())
+                    .orElse(null);
+            if (replay == null) {
+                return null;
+            }
+            Sale replayTicket = replay.getTicket();
+            if (replayTicket == null || replayTicket.getTable() == null
+                    || !replayTicket.getTable().getId().equals(request.getTableId())) {
+                throw new ApiException("Order reference conflict. Please retry.");
+            }
+            return toResponse(replayTicket);
+        };
+        if (transactionManager != null) {
+            var tx = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+            tx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            tx.setReadOnly(true);
+            return tx.execute(status -> lookup.get());
+        }
+        return lookup.get();
+    }
+
+    private WaiterOrderDtos.WaiterOrderResponse submitOrderInTx(WaiterOrderDtos.WaiterOrderSubmitRequest request) {
         RestaurantTable table = tableRepository.findById(request.getTableId())
                 .orElseThrow(() -> new ApiException("Table not found"));
         if (!Boolean.TRUE.equals(table.getIsActive())) {
@@ -115,7 +157,12 @@ public class WaiterOrderService {
                 .findFirstByActionAndIdempotencyKeyOrderByIdDesc(WAITER_ORDER_ACTION, request.getRoundId())
                 .orElse(null);
         if (replay != null) {
-            return toResponse(replay.getTicket());
+            Sale replayTicket = replay.getTicket();
+            if (replayTicket == null || replayTicket.getTable() == null
+                    || !replayTicket.getTable().getId().equals(table.getId())) {
+                throw new ApiException("Order reference conflict. Please retry.");
+            }
+            return toResponse(replayTicket);
         }
 
         Sale sale = new Sale();

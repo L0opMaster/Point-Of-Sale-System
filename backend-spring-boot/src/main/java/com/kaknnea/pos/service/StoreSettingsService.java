@@ -31,6 +31,8 @@ public class StoreSettingsService {
     private final AuditService auditService;
     private final com.kaknnea.pos.repository.UserRepository userRepository;
     private final DocumentNumberService documentNumbers;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.cache.CacheManager cacheManager;
 
     public StoreSettingsService(StoreSettingsRepository storeSettings, BusinessSettingsRepository businessSettings, StoreScopeGuard storeScope,
             SettingsResolver resolver, AuditService auditService,
@@ -47,10 +49,22 @@ public class StoreSettingsService {
     // ── store ───────────────────────────────────────────────────────────
 
     @Transactional
-    @org.springframework.cache.annotation.Cacheable(cacheNames = com.kaknnea.pos.config.CacheConfig.STORE_SETTINGS, key = "'store-' + #storeId")
     public StoreSettingsDtos.StoreSettingsResponse getStore(Long storeId) {
         Store store = storeScope.authorize(storeId, "store settings");
-        return toResponse(store);
+        org.springframework.cache.Cache cache = cacheManager == null ? null
+                : cacheManager.getCache(com.kaknnea.pos.config.CacheConfig.STORE_SETTINGS);
+        String key = "store-" + store.getId();
+        if (cache != null) {
+            StoreSettingsDtos.StoreSettingsResponse cached = cache.get(key, StoreSettingsDtos.StoreSettingsResponse.class);
+            if (cached != null) {
+                return cached;
+            }
+        }
+        StoreSettingsDtos.StoreSettingsResponse built = toResponse(store);
+        if (cache != null) {
+            cache.put(key, built);
+        }
+        return built;
     }
 
     @Transactional
@@ -149,10 +163,21 @@ public class StoreSettingsService {
     // ── company ─────────────────────────────────────────────────────────
 
     @Transactional
-    @org.springframework.cache.annotation.Cacheable(cacheNames = com.kaknnea.pos.config.CacheConfig.STORE_SETTINGS, key = "'company'")
     public StoreSettingsDtos.CompanySettingsResponse getCompany() {
         storeScope.requireAllStores("company settings");
-        return toCompanyResponse();
+        org.springframework.cache.Cache cache = cacheManager == null ? null
+                : cacheManager.getCache(com.kaknnea.pos.config.CacheConfig.STORE_SETTINGS);
+        if (cache != null) {
+            StoreSettingsDtos.CompanySettingsResponse cached = cache.get("company", StoreSettingsDtos.CompanySettingsResponse.class);
+            if (cached != null) {
+                return cached;
+            }
+        }
+        StoreSettingsDtos.CompanySettingsResponse built = toCompanyResponse();
+        if (cache != null) {
+            cache.put("company", built);
+        }
+        return built;
     }
 
     @Transactional

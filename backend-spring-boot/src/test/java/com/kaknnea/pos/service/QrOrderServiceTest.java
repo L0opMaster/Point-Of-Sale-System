@@ -308,6 +308,12 @@ class QrOrderServiceTest {
     }
 
     @Test
+    void submitOrder_reservedTable_rejected() {
+        when(tableRepository.findByQrToken("tok")).thenReturn(Optional.of(table("tok", "RESERVED", true)));
+        assertThrows(ApiException.class, () -> qrOrderService.submitOrder(request("tok", "round-6b", item(1L, 1))));
+    }
+
+    @Test
     void submitOrder_insufficientStock_rejectedBeforePersisting() {
         when(tableRepository.findByQrToken("tok")).thenReturn(Optional.of(table("tok", "AVAILABLE", true)));
         when(ticketOperationLogRepository.findFirstByActionAndIdempotencyKeyOrderByIdDesc(any(), any()))

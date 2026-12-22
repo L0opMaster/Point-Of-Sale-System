@@ -11,9 +11,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend_flutter_pos/core/services/printing/a4_report_pdf.dart';
 import 'package:frontend_flutter_pos/core/services/printing/khmer_text_rasterizer.dart';
 
-bool _hasImageXObject(List<int> bytes) {
+int _imageCount(List<int> bytes) {
   final text = String.fromCharCodes(bytes);
-  return text.contains('/Subtype /Image') || text.contains('/Subtype/Image');
+  return RegExp(r'/Subtype\s*/Image').allMatches(text).length;
 }
 
 void main() {
@@ -42,7 +42,7 @@ void main() {
           ));
 
       expect(String.fromCharCodes(bytes!.sublist(0, 5)), '%PDF-');
-      expect(_hasImageXObject(bytes), isFalse);
+      expect(_imageCount(bytes), lessThanOrEqualTo(2));
     });
 
     testWidgets('Khmer detail values are rasterized the same way Khmer '
@@ -61,7 +61,7 @@ void main() {
             pageLabel: 'Page',
           ));
 
-      expect(_hasImageXObject(bytes!), isTrue);
+      expect(_imageCount(bytes!), greaterThan(2));
     });
 
     testWidgets('no details -> identical shape to the pre-existing '
@@ -80,7 +80,7 @@ void main() {
           ));
 
       expect(String.fromCharCodes(bytes!.sublist(0, 5)), '%PDF-');
-      expect(_hasImageXObject(bytes), isFalse);
+      expect(_imageCount(bytes), lessThanOrEqualTo(2));
     });
 
     testWidgets('empty details list behaves identically to omitting the '

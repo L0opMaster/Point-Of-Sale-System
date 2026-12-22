@@ -111,17 +111,19 @@ class _FinanceFormScreenState extends ConsumerState<FinanceFormScreen> {
   Widget build(final BuildContext context) {
     final bool king = ref.watch(canSwitchStoreProvider);
     final List<StoreRef> stores = ref.watch(myStoresProvider).valueOrNull ?? const [];
+    final AsyncValue<List<FinanceCategory>> categoriesAsync = ref.watch(financeCategoriesProvider(_kind));
     final List<FinanceCategory> categories = [
-      for (final c in ref.watch(financeCategoriesProvider(_kind)).valueOrNull ?? const <FinanceCategory>[])
+      for (final c in categoriesAsync.valueOrNull ?? const <FinanceCategory>[])
         if (c.active || c.id == _category) c,
     ];
+    final bool canSave = !categoriesAsync.isLoading;
     final int? storeValue = _store ?? ref.watch(inventoryStoreIdProvider);
     InputDecoration deco(final String label) => InputDecoration(labelText: label, border: const OutlineInputBorder());
     return FormPage(
       title: _entry == null ? 'New ${_kind.noun.toLowerCase()}' : 'Edit ${_entry!.number ?? _kind.noun.toLowerCase()}',
       backLabel: _kind.title,
       onBack: _back,
-      onSave: _save,
+      onSave: canSave ? _save : null,
       saving: _saving,
       error: _error,
       main: [

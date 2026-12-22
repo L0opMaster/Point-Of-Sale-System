@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format/currency.dart';
+import '../../core/stores/store_scope.dart';
 import '../../core/widgets/data_view.dart';
 import '../../core/widgets/period_picker.dart';
 import '../employees/employee_form_screen.dart' show apiErrorText;
@@ -11,7 +12,7 @@ import 'report_widgets.dart';
 String _qty(final double q) => q == q.roundToDouble() ? q.toInt().toString() : q.toStringAsFixed(2);
 
 Widget _pagerBar(final int page, final int size, final int count, final int totalElements, final int totalPages, final ValueChanged<int> onPage) {
-  if (totalPages <= 1) return const SizedBox.shrink();
+  if (totalPages <= 1 && page == 0) return const SizedBox.shrink();
   final int first = totalElements == 0 ? 0 : page * size + 1;
   final int last = (page * size + count).clamp(0, totalElements);
   return Padding(
@@ -43,6 +44,9 @@ class _SalesByItemScreenState extends ConsumerState<SalesByItemScreen> {
 
   @override
   Widget build(final BuildContext context) {
+    ref.listen<StoreSelection>(storeSelectionProvider, (prev, next) {
+      if (prev != next && _page != 0) setState(() => _page = 0);
+    });
     final ReportPageQuery q = (span: _span, page: _page);
     final AsyncValue<PagedList<SalesByItemRow>> async = ref.watch(salesByItemProvider(q));
     final String cur = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
@@ -112,6 +116,9 @@ class _SalesByCategoryScreenState extends ConsumerState<SalesByCategoryScreen> {
 
   @override
   Widget build(final BuildContext context) {
+    ref.listen<StoreSelection>(storeSelectionProvider, (prev, next) {
+      if (prev != next && _page != 0) setState(() => _page = 0);
+    });
     final ReportPageQuery q = (span: _span, page: _page);
     final AsyncValue<PagedList<CategorySalesRow>> async = ref.watch(salesByCategoryProvider(q));
     final String cur = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
@@ -173,6 +180,9 @@ class _SalesByCashierScreenState extends ConsumerState<SalesByCashierScreen> {
 
   @override
   Widget build(final BuildContext context) {
+    ref.listen<StoreSelection>(storeSelectionProvider, (prev, next) {
+      if (prev != next && _page != 0) setState(() => _page = 0);
+    });
     final ReportPageQuery q = (span: _span, page: _page);
     final AsyncValue<PagedList<CashierSalesRow>> async = ref.watch(salesByCashierProvider(q));
     final String cur = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
@@ -234,6 +244,9 @@ class _SalesByPaymentScreenState extends ConsumerState<SalesByPaymentScreen> {
 
   @override
   Widget build(final BuildContext context) {
+    ref.listen<StoreSelection>(storeSelectionProvider, (prev, next) {
+      if (prev != next && _page != 0) setState(() => _page = 0);
+    });
     final ReportPageQuery q = (span: _span, page: _page);
     final AsyncValue<PagedList<PaymentMixRow>> async = ref.watch(salesByPaymentProvider(q));
     final String cur = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
@@ -295,6 +308,9 @@ class _DiscountsReportScreenState extends ConsumerState<DiscountsReportScreen> {
 
   @override
   Widget build(final BuildContext context) {
+    ref.listen<StoreSelection>(storeSelectionProvider, (prev, next) {
+      if (prev != next && _page != 0) setState(() => _page = 0);
+    });
     final ReportPageQuery q = (span: _span, page: _page);
     final AsyncValue<DiscountReportView> async = ref.watch(discountReportProvider(q));
     final String cur = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
@@ -367,6 +383,9 @@ class _TaxesReportScreenState extends ConsumerState<TaxesReportScreen> {
 
   @override
   Widget build(final BuildContext context) {
+    ref.listen<StoreSelection>(storeSelectionProvider, (prev, next) {
+      if (prev != next && _page != 0) setState(() => _page = 0);
+    });
     final ReportPageQuery q = (span: _span, page: _page);
     final AsyncValue<TaxReportView> async = ref.watch(taxReportProvider(q));
     final String cur = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';

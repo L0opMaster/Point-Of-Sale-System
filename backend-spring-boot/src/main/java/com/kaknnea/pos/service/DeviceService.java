@@ -91,6 +91,116 @@ public class DeviceService {
 
     /** Gives a device a name people recognise ("Front counter", "Terrace phone"). Same store rule as {@link #terminate}. */
     @Transactional
+    public DeviceDtos.DeviceResponse create(DeviceDtos.CreateDeviceRequest request) {
+        String name = request.getName() == null ? "" : request.getName().trim();
+        if (name.isEmpty()) {
+            throw new ApiException("A device name is required");
+        }
+        String terminalId = request.getTerminalId() == null ? "" : request.getTerminalId().trim();
+        if (terminalId.isEmpty()) {
+            do {
+                terminalId = "POS-" + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase(java.util.Locale.ROOT);
+            } while (deviceRepository.findByTerminalId(terminalId).isPresent());
+        } else if (deviceRepository.findByTerminalId(terminalId).isPresent()) {
+            throw new ApiException("Terminal ID '" + terminalId + "' already exists");
+        }
+
+        Device device = new Device();
+        device.setTerminalId(terminalId);
+        device.setName(name);
+        device.setActive(true);
+
+        if (request.getRegisterId() != null) {
+            Register target = registerRepository.findById(request.getRegisterId()).orElse(null);
+            if (!storeAccessService.hasAllStoresAccess()) {
+                if (target == null) {
+                    throw new AccessDeniedException("Not authorized for this store");
+                }
+                storeAccessService.requireStoreAccess(target.getStore().getId());
+            }
+            if (target == null) {
+                throw new ApiException("Register not found");
+            }
+            if (!target.isActive()) {
+                throw new ApiException("This register is inactive and cannot be bound");
+            }
+            if (!shiftRepository.findByRegisterIdAndStatusIn(target.getId(), ShiftResolver.ACTIVE_STATUSES).isEmpty()) {
+                throw new ApiException("Cannot bind to register " + target.getCode()
+                        + ": it has an active shift (open, or waiting for manager approval). Close the shift first.");
+            }
+            deviceRepository.findByRegisterId(target.getId()).ifPresent(other -> {
+                throw new ApiException("Register " + target.getCode() + " is already bound to device " + other.getTerminalId());
+            });
+            if (request.getStoreId() != null && !request.getStoreId().equals(target.getStore().getId())) {
+                throw new ApiException("Selected store does not match the register's store");
+            }
+            device.setRegister(target);
+            device.setStore(null);
+        } else if (request.getStoreId() != null) {
+            if (!storeAccessService.hasAllStoresAccess()) {
+                storeAccessService.requireStoreAccess(request.getStoreId());
+            }
+            Store store = storeRepository.findById(request.getStoreId())
+                    .orElseThrow(() -> new ApiException("Store not found"));
+            device.setStore(store);
+        } else if (!storeAccessService.hasAllStoresAccess()) {
+            StoreAccessService.ReadScope scope = storeAccessService.resolveReadScope(null);
+            if (scope.storeIds().isEmpty()) {
+                throw new AccessDeniedException("Not authorized for this store");
+            }
+            Long defaultStoreId = scope.storeIds().iterator().next();
+            Store store = storeRepository.findById(defaultStoreId)
+                    .orElseThrow(() -> new ApiException("Store not found"));
+            device.setStore(store);
+        }
+
+        Device saved;
+        try {
+            saved = deviceRepository.saveAndFlush(device);
+        } catch (DataIntegrityViolationException e) {
+            throw new ApiException("Could not create device (duplicate terminal ID or register binding)");
+        }
+        User actor = userRepository.findByEmail(SecurityUtil.currentUsername()).orElse(null);
+        auditService.log(actor, "DEVICE_CREATE", "Device", String.valueOf(saved.getId()),
+                Map.of(),
+                Map.of("terminalId", saved.getTerminalId(),
+                        "name", saved.getName(),
+                        "storeId", effectiveStore(saved) == null ? "" : effectiveStore(saved).getId(),
+                        "registerId", saved.getRegister() == null ? "" : saved.getRegister().getId()));
+        return toResponse(saved);
+    }
+
+    /** Deletes a device when it has no active shift and is not the caller's own terminal. */
+    @Transactional
+    public void delete(Long deviceId) {
+        Device device = requireManageable(deviceId);
+        if (device.getTerminalId().equals(currentTerminalId())) {
+            throw new ApiException("You cannot delete the device you are signed in on");
+        }
+        Register held = device.getRegister();
+        if (held != null) {
+            requireNoActiveShift(held, "deleted");
+        }
+        String terminalId = device.getTerminalId();
+        String name = device.getName() == null ? "" : device.getName();
+        Long registerId = held == null ? null : held.getId();
+        Store store = effectiveStore(device);
+        Long storeId = store == null ? null : store.getId();
+
+        endLiveFeed(device, "Device deleted");
+        deviceRepository.delete(device);
+        deviceRepository.flush();
+
+        User actor = userRepository.findByEmail(SecurityUtil.currentUsername()).orElse(null);
+        auditService.log(actor, "DEVICE_DELETE", "Device", String.valueOf(deviceId),
+                Map.of("terminalId", terminalId, "name", name,
+                        "storeId", storeId == null ? "" : storeId,
+                        "registerId", registerId == null ? "" : registerId),
+                Map.of());
+    }
+
+    /** Gives a device a name people recognise ("Front counter", "Terrace phone"). Same store rule as {@link #terminate}. */
+    @Transactional
     public DeviceDtos.DeviceResponse rename(Long deviceId, DeviceDtos.RenameDeviceRequest request) {
         Device device = requireManageable(deviceId);
         String name = request.getName() == null ? "" : request.getName().trim();

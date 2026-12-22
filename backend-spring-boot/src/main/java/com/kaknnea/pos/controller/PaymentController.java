@@ -30,6 +30,8 @@ public class PaymentController {
             LocalDateTime fromDate = parseDateTime(from);
             LocalDateTime toDate = parseDateTime(to);
             return ResponseEntity.ok(paymentService.getPayments(fromDate, toDate));
+        } catch (com.kaknnea.pos.exception.ApiException | org.springframework.security.access.AccessDeniedException e) {
+            throw e;
         } catch (Exception e) {
             log.error("Error fetching payments", e);
             throw new RuntimeException("Failed to fetch payments: " + e.getMessage());
@@ -47,6 +49,8 @@ public class PaymentController {
             log.info("Creating payment for cart: {}", request.getCartId());
             PaymentDtos.PaymentResponse response = paymentService.createPayment(request);
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        } catch (com.kaknnea.pos.exception.ApiException | org.springframework.security.access.AccessDeniedException e) {
+            throw e;
         } catch (Exception e) {
             log.error("Error creating payment", e);
             throw new RuntimeException("Failed to create payment: " + e.getMessage());
@@ -62,6 +66,8 @@ public class PaymentController {
             log.info("Fetching payment: {}", id);
             PaymentDtos.PaymentResponse response = paymentService.getPayment(id);
             return ResponseEntity.ok(response);
+        } catch (com.kaknnea.pos.exception.ApiException | org.springframework.security.access.AccessDeniedException e) {
+            throw e;
         } catch (Exception e) {
             log.error("Error fetching payment", e);
             throw new RuntimeException("Failed to fetch payment: " + e.getMessage());
@@ -77,6 +83,8 @@ public class PaymentController {
             log.info("Updating payment: {}", id);
             PaymentDtos.PaymentResponse response = paymentService.updatePayment(id, request);
             return ResponseEntity.ok(response);
+        } catch (com.kaknnea.pos.exception.ApiException | org.springframework.security.access.AccessDeniedException e) {
+            throw e;
         } catch (Exception e) {
             log.error("Error updating payment", e);
             throw new RuntimeException("Failed to update payment: " + e.getMessage());
@@ -92,6 +100,8 @@ public class PaymentController {
             log.info("Deleting payment: {}", id);
             PaymentDtos.PaymentResponse response = paymentService.deletePayment(id, reason);
             return ResponseEntity.ok(response);
+        } catch (com.kaknnea.pos.exception.ApiException | org.springframework.security.access.AccessDeniedException e) {
+            throw e;
         } catch (Exception e) {
             log.error("Error deleting payment", e);
             throw new RuntimeException("Failed to delete payment: " + e.getMessage());
@@ -107,6 +117,8 @@ public class PaymentController {
             log.info("Fetching payment for cart: {}", cartId);
             PaymentDtos.PaymentResponse response = paymentService.getPaymentByCart(cartId);
             return ResponseEntity.ok(response);
+        } catch (com.kaknnea.pos.exception.ApiException | org.springframework.security.access.AccessDeniedException e) {
+            throw e;
         } catch (Exception e) {
             log.error("Error fetching payment by cart", e);
             throw new RuntimeException("Failed to fetch payment: " + e.getMessage());
@@ -122,6 +134,8 @@ public class PaymentController {
             log.info("Fetching payment status: {}", id);
             PaymentDtos.PaymentStatusResponse response = paymentService.getPaymentStatus(id);
             return ResponseEntity.ok(response);
+        } catch (com.kaknnea.pos.exception.ApiException | org.springframework.security.access.AccessDeniedException e) {
+            throw e;
         } catch (Exception e) {
             log.error("Error fetching payment status", e);
             throw new RuntimeException("Failed to fetch payment status: " + e.getMessage());
@@ -141,8 +155,8 @@ public class PaymentController {
             log.info("Processing payment: {}", id);
             PaymentDtos.PaymentResponse response = paymentService.processPayment(request);
             return ResponseEntity.ok(response);
-        } catch (com.kaknnea.pos.exception.ApiException e) {
-            throw e; // a business rule (e.g. no open shift): keep its message and 400 status
+        } catch (com.kaknnea.pos.exception.ApiException | org.springframework.security.access.AccessDeniedException e) {
+            throw e;
         } catch (Exception e) {
             log.error("Error processing payment", e);
             throw new RuntimeException("Failed to process payment: " + e.getMessage());
@@ -162,10 +176,11 @@ public class PaymentController {
             log.info("Refunding payment: {}", id);
             PaymentDtos.PaymentResponse response = paymentService.refundPayment(request);
             return ResponseEntity.ok(response);
+        } catch (com.kaknnea.pos.exception.ApiException | org.springframework.security.access.AccessDeniedException e) {
+            throw e;
         } catch (Exception e) {
             log.error("Error refunding payment", e);
-            // A refusal, not a server fault: 403 with the standard body (code FORBIDDEN), as the role guard it replaced would have.
-            throw new com.kaknnea.pos.exception.ActionForbiddenException("Failed to refund payment: " + e.getMessage());
+            throw new RuntimeException("Failed to refund payment: " + e.getMessage());
         }
     }
 
@@ -179,6 +194,8 @@ public class PaymentController {
             log.info("Fetching payments for customer: {}", customerId);
             PaymentDtos.PaymentListResponse response = paymentService.getCustomerPayments(customerId);
             return ResponseEntity.ok(response);
+        } catch (com.kaknnea.pos.exception.ApiException | org.springframework.security.access.AccessDeniedException e) {
+            throw e;
         } catch (Exception e) {
             log.error("Error fetching customer payments", e);
             throw new RuntimeException("Failed to fetch customer payments: " + e.getMessage());
@@ -195,6 +212,8 @@ public class PaymentController {
             log.info("Fetching daily payments");
             PaymentDtos.PaymentListResponse response = paymentService.getDailyPayments();
             return ResponseEntity.ok(response);
+        } catch (com.kaknnea.pos.exception.ApiException | org.springframework.security.access.AccessDeniedException e) {
+            throw e;
         } catch (Exception e) {
             log.error("Error fetching daily payments", e);
             throw new RuntimeException("Failed to fetch daily payments: " + e.getMessage());

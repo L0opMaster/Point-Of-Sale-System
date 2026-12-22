@@ -19,6 +19,7 @@ class StorePolicy {
     this.refundApprovalLimit,
     this.refundApprovalExempt = false,
     this.allStoresAccess = false,
+    this.backofficeAccess = false,
     this.requireDevicePlacement,
     this.requireDeviceRegisterBinding,
     this.showPosDeviceControls,
@@ -43,6 +44,9 @@ class StorePolicy {
   /// True when the user may use every store: they may edit the company settings (the store settings are always theirs to edit).
   final bool allStoresAccess;
 
+  /// True for Back Office General Staff (and Top Management): may open Back Office screens without a bound POS register.
+  final bool backofficeAccess;
+
   /// Vendor-controlled device & register flexibility policies (V221/V222); null = not reported yet.
   final bool? requireDevicePlacement;
   final bool? requireDeviceRegisterBinding;
@@ -56,6 +60,7 @@ class StorePolicy {
         refundApprovalLimit: (json['refundApprovalLimit'] as num?)?.toDouble(),
         refundApprovalExempt: json['refundApprovalExempt'] == true,
         allStoresAccess: json['allStoresAccess'] == true,
+        backofficeAccess: json['backofficeAccess'] == true,
         requireDevicePlacement: json['requireDevicePlacement'] as bool?,
         requireDeviceRegisterBinding: json['requireDeviceRegisterBinding'] as bool?,
         showPosDeviceControls: json['showPosDeviceControls'] as bool?,
@@ -71,6 +76,7 @@ class StorePolicy {
           'refundApprovalLimit': refundApprovalLimit,
         'refundApprovalExempt': refundApprovalExempt,
         'allStoresAccess': allStoresAccess,
+        'backofficeAccess': backofficeAccess,
         if (requireDevicePlacement != null)
           'requireDevicePlacement': requireDevicePlacement,
         if (requireDeviceRegisterBinding != null)
@@ -129,12 +135,13 @@ class PermissionSync {
   void start() {
     _timer?.cancel();
     _timer = Timer.periodic(interval, (_) => refreshNow());
-    unawaited(refreshNow());
+    unawaited(refreshNow(force: true));
   }
 
   void stop() {
     _timer?.cancel();
     _timer = null;
+    _last = null;
   }
 
   /// Fetches `/api/auth/me` and applies it. Never throws: on any failure the permissions stay as they were.
@@ -149,8 +156,11 @@ class PermissionSync {
     try {
       final Map<String, dynamic> me =
           await _ref.read(apiServiceProvider).get<Map<String, dynamic>>('/api/auth/me');
+      final String? existingUsername = _ref.read(currentUserProvider)?.username;
       final User fresh = User.fromJson(<String, dynamic>{
         'id': me['id'],
+        if (me['username'] != null || existingUsername != null)
+          'username': me['username'] ?? existingUsername,
         'email': me['email'],
         'fullName': me['fullName'],
         'roles': me['roles'] ?? const <String>[],

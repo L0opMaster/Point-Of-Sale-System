@@ -92,4 +92,50 @@ class FeatureModuleAndSuperAdminTest {
         assertTrue(page.hasNext());
         assertTrue(page.hasPrevious());
     }
+
+    @Test
+    void selfServiceTerminalsUnlocksFullRegisterAndDevicePermissionsAndGatesCrudRoutes() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        AuthorityService authorityService = mock(AuthorityService.class);
+        when(jdbc.queryForList(anyString())).thenReturn(List.of());
+        FeatureModuleService service = new FeatureModuleService(jdbc, authorityService);
+
+        assertTrue(service.selfServicePermissions().isEmpty());
+
+        service.setEnabled(FeatureModuleService.SELF_SERVICE_TERMINALS, true);
+        // After enabling, simulate DB returning true on next load
+        doAnswer(inv -> {
+            org.springframework.jdbc.core.RowCallbackHandler rch = inv.getArgument(1);
+            java.sql.ResultSet rs = mock(java.sql.ResultSet.class);
+            when(rs.getString(1)).thenReturn("SELF_SERVICE_TERMINALS");
+            when(rs.getBoolean(2)).thenReturn(true);
+            rch.processRow(rs);
+            return null;
+        }).when(jdbc).query(anyString(), any(org.springframework.jdbc.core.RowCallbackHandler.class));
+        service.invalidateCache();
+
+        var perms = service.selfServicePermissions();
+        assertTrue(perms.contains("SHIFTS_REGISTERS_VIEW"));
+        assertTrue(perms.contains("SHIFTS_REGISTERS_MANAGE"));
+        assertTrue(perms.contains("SHIFTS_REGISTERS_BIND_DEVICE"));
+        assertTrue(perms.contains("DEVICE_TERMINATE"));
+        assertTrue(perms.contains("DEVICE_TERMINATE_ALL"));
+
+        assertEquals(FeatureModuleService.SELF_SERVICE_TERMINALS,
+                com.kaknnea.pos.security.FeatureModuleInterceptor.moduleForRequest("POST", "/api/devices"));
+        assertEquals(FeatureModuleService.SELF_SERVICE_TERMINALS,
+                com.kaknnea.pos.security.FeatureModuleInterceptor.moduleForRequest("DELETE", "/api/devices/1"));
+        assertEquals(FeatureModuleService.SELF_SERVICE_TERMINALS,
+                com.kaknnea.pos.security.FeatureModuleInterceptor.moduleForRequest("DELETE", "/api/registers/1"));
+        assertEquals(FeatureModuleService.SELF_SERVICE_TERMINALS,
+                com.kaknnea.pos.security.FeatureModuleInterceptor.moduleForRequest("POST", "/api/devices/current/bind"));
+        assertNull(com.kaknnea.pos.security.FeatureModuleInterceptor.moduleForRequest("GET", "/api/devices/current"));
+        assertEquals(FeatureModuleService.SELF_SERVICE_TERMINALS,
+                FeatureModuleService.moduleForPermission("DEVICE_SELF_REGISTER"));
+
+        // Enabling SELF_SERVICE_BRANCHES auto-enables SELF_SERVICE_TERMINALS
+        service.setEnabled(FeatureModuleService.SELF_SERVICE_BRANCHES, true);
+        verify(jdbc).update(contains("update company_feature_modules"), eq(true), any(), any(), any(), eq(FeatureModuleService.SELF_SERVICE_BRANCHES));
+        verify(jdbc, atLeastOnce()).update(contains("update company_feature_modules"), eq(true), any(), any(), any(), eq(FeatureModuleService.SELF_SERVICE_TERMINALS));
+    }
 }

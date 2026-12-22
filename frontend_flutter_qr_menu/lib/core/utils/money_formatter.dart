@@ -25,6 +25,7 @@ class MoneyFormatter {
   String format(num amount) {
     final decimals = _isZeroDecimal ? 0 : 2;
     final formatter = NumberFormat.currency(
+      locale: 'en_US',
       symbol: currencySymbol,
       decimalDigits: decimals,
     );

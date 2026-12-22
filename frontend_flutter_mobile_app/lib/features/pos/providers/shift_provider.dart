@@ -119,13 +119,13 @@ class ShiftNotifier extends StateNotifier<ShiftState> {
   }
 
   /// Close the current shift.
-  Future<void> closeShift({double? closingCash}) async {
+  Future<void> closeShift({required double closingCash}) async {
     if (state.currentShift != null) {
       final closed = await service.closeShift(
         state.currentShift!.id,
-        closingCash ?? state.currentShift!.openingFloat,
+        closingCash,
       );
-      state = ShiftState(isShiftOpen: false, currentShift: closed);
+      state = ShiftState(isShiftOpen: closed.isOpen, currentShift: closed);
       unawaited(_saveCachedShift(closed));
     }
   }

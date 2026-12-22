@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/services/printing/brand_print_logo.dart';
 import '../../../core/services/printing/print_typography.dart';
 import '../../../core/utils/khmer_text.dart';
 import '../../../core/utils/print_khmer_boost.dart';
@@ -437,6 +438,16 @@ class ReceiptContent extends StatelessWidget {
         //  HEADER
         // ═══════════════════════════════════════════
         if (!receipt.isBill) const _Spacer(8),
+        Center(
+          child: Image.asset(
+            forPrint ? BrandPrintLogo.thermalAsset : BrandPrintLogo.colorAsset,
+            width: forPrint ? 144 : 56,
+            height: forPrint ? 144 : 56,
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+          ),
+        ),
+        const _Spacer(6),
         Center(
             child: _Text(receipt.businessName, t.businessTitle,
                 bold: PrintTextRole.brand.isBold, letterSpacing: 1.5)),

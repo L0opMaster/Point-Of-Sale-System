@@ -138,9 +138,11 @@ class ApprovalServiceTest {
     }
 
     @Test
-    void aRefundApprovalNeedsNoAmountButTheOthersDo() {
+    void everyApprovalIncludingRefundRequiresAPositiveAmount() {
         approverHolding("POS_RECEIPTS_REFUND_APPROVE");
-        assertNotNull(approvals.issue(new ApprovalService.Request("POS_REFUND", 5L, null, "boss@k", "pw", "ok")).token());
+        assertThrows(ApiException.class, () -> approvals.issue(new ApprovalService.Request("POS_REFUND", 5L, null, "boss@k", "pw", "ok")));
+        assertThrows(ApiException.class, () -> approvals.issue(new ApprovalService.Request("POS_REFUND", 5L, BigDecimal.ZERO, "boss@k", "pw", "ok")));
+        assertNotNull(approvals.issue(new ApprovalService.Request("POS_REFUND", 5L, new BigDecimal("10"), "boss@k", "pw", "ok")).token());
         approverHolding("POS_RECEIPTS_VOID");
         assertThrows(ApiException.class, () -> approvals.issue(new ApprovalService.Request("VOID_SALE", 5L, null, "boss@k", "pw", "ok")));
     }

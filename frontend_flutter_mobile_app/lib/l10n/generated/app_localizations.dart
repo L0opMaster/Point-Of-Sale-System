@@ -4959,6 +4959,12 @@ abstract class AppLocalizations {
   /// **'All statuses'**
   String get itemManagementStatusFilterAll;
 
+  /// No description provided for @itemManagementCategoryFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All categories'**
+  String get itemManagementCategoryFilterAll;
+
   /// No description provided for @itemManagementShowingCount.
   ///
   /// In en, this message translates to:
@@ -12652,6 +12658,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Non-cash'**
   String get financeNonCash;
+
+  /// No description provided for @moreDeviceId.
+  ///
+  /// In en, this message translates to:
+  /// **'Device ID'**
+  String get moreDeviceId;
+
+  /// No description provided for @moreCopyDeviceId.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Device ID'**
+  String get moreCopyDeviceId;
+
+  /// No description provided for @moreDeviceIdCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Device ID copied'**
+  String get moreDeviceIdCopied;
+
+  /// No description provided for @moreChangeUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Username'**
+  String get moreChangeUsername;
+
+  /// No description provided for @moreActivityAuditLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity Audit Log'**
+  String get moreActivityAuditLog;
+
+  /// No description provided for @cashDrawerSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash Drawer'**
+  String get cashDrawerSectionTitle;
+
+  /// No description provided for @cashDrawerEnableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use cash drawer'**
+  String get cashDrawerEnableTitle;
+
+  /// No description provided for @cashDrawerEnableSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the connected cash drawer automatically for cash payments (OFF by default).'**
+  String get cashDrawerEnableSubtitle;
+
+  /// No description provided for @cashDrawerOpenTimingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'When to open cash drawer'**
+  String get cashDrawerOpenTimingLabel;
+
+  /// No description provided for @cashDrawerOpenOnPaymentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open on payment button'**
+  String get cashDrawerOpenOnPaymentTitle;
+
+  /// No description provided for @cashDrawerOpenOnPaymentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens immediately when clicking Charge Cash, Split Payment, or Pay Full Amount.'**
+  String get cashDrawerOpenOnPaymentSubtitle;
+
+  /// No description provided for @cashDrawerOpenOnPrintTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open on Print receipt'**
+  String get cashDrawerOpenOnPrintTitle;
+
+  /// No description provided for @cashDrawerOpenOnPrintSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens when clicking Print on the receipt screen after payment.'**
+  String get cashDrawerOpenOnPrintSubtitle;
+
+  /// No description provided for @cashDrawerCashOnlyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash payments only — Card, ABA PayWay, KHQR, and Bank transfers never open the drawer.'**
+  String get cashDrawerCashOnlyNote;
+
+  /// No description provided for @cashDrawerTestOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Test open cash drawer'**
+  String get cashDrawerTestOpen;
+
+  /// No description provided for @cashDrawerTestSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash drawer kick pulse sent.'**
+  String get cashDrawerTestSuccess;
 }
 
 class _AppLocalizationsDelegate

@@ -1,4 +1,15 @@
-# Production security profile overrides (H-04)
+# Production security profile overrides (H-04, Phase A hardening)
+spring:
+  datasource:
+    password: ${DB_PASSWORD:}
+
+ws:
+  legacy-token:
+    enabled: false
+
 app:
+  flyway:
+    migrate-on-startup: ${FLYWAY_MIGRATE_ON_STARTUP:false}
   security:
     require-device-placement: true
+    require-device-secret: true

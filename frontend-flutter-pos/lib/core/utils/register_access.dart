@@ -33,6 +33,12 @@ class RegisterAccess {
   /// Rename a device (`PUT /api/devices/{id}/name`): `SHIFTS_REGISTERS_MANAGE` or `SHIFTS_REGISTERS_BIND_DEVICE`.
   static bool canRenameDevices(User? user) => canManageRegisters(user) || canManageDeviceRegister(user);
 
+  /// Create a device (`POST /api/devices`): `SHIFTS_REGISTERS_MANAGE` or `SHIFTS_REGISTERS_BIND_DEVICE`.
+  static bool canCreateDevices(User? user) => canManageRegisters(user) || canManageDeviceRegister(user);
+
+  /// Delete a device (`DELETE /api/devices/{id}`): `SHIFTS_REGISTERS_MANAGE`, `DEVICE_TERMINATE`, or `DEVICE_TERMINATE_ALL`.
+  static bool canDeleteDevices(User? user) => canManageRegisters(user) || canTerminateDevices(user);
+
   /// Terminate (revoke) a device (`POST /api/devices/{id}/terminate`): `DEVICE_TERMINATE` or `DEVICE_TERMINATE_ALL`, the same pair as freeing a register.
   static bool canTerminateDevices(User? user) => canForceUnbindDevice(user);
 

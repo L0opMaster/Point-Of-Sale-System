@@ -215,10 +215,12 @@ public class ProductService {
                                 normalizedType,
                                 pageable);
                 Map<Long, BigDecimal> reservedQtyByProductId = reservedSaleQtyMap(stockStoreId, page.getContent());
+                Map<Long, StockItem> stockByProductId = stockItemsForStore(stockStoreId);
                 return page.map(product -> toProductResponse(
                                 product,
                                 stockStoreId,
-                                reservedQtyByProductId.getOrDefault(product.getId(), BigDecimal.ZERO)));
+                                reservedQtyByProductId.getOrDefault(product.getId(), BigDecimal.ZERO),
+                                stockByProductId));
         }
 
         /**
@@ -492,11 +494,13 @@ public class ProductService {
                                         .getContent();
                 }
                 Map<Long, BigDecimal> reservedQtyByProductId = reservedSaleQtyMap(storeId, products);
+                Map<Long, StockItem> stockByProductId = stockItemsForStore(storeId);
                 return products.stream()
                                 .map(product -> toProductResponse(
                                                 product,
                                                 storeId,
-                                                reservedQtyByProductId.getOrDefault(product.getId(), BigDecimal.ZERO)))
+                                                reservedQtyByProductId.getOrDefault(product.getId(), BigDecimal.ZERO),
+                                                stockByProductId))
                                 .toList();
         }
 
@@ -506,11 +510,13 @@ public class ProductService {
                 final Long storeId = storeScope.catalogStore(sentStoreId);
                 List<Product> products = productRepository.findAllByActiveTrueAndTrackInventoryTrueOrderByNameEnAsc();
                 Map<Long, BigDecimal> reservedQtyByProductId = reservedSaleQtyMap(storeId, products);
+                Map<Long, StockItem> stockByProductId = stockItemsForStore(storeId);
                 return products.stream()
                                 .map(product -> toProductResponse(
                                                 product,
                                                 storeId,
-                                                reservedQtyByProductId.getOrDefault(product.getId(), BigDecimal.ZERO)))
+                                                reservedQtyByProductId.getOrDefault(product.getId(), BigDecimal.ZERO),
+                                                stockByProductId))
                                 .toList();
         }
 
@@ -520,11 +526,13 @@ public class ProductService {
                 final Long storeId = storeScope.catalogStore(sentStoreId);
                 List<Product> products = productRepository.findAllByActiveTrueAndPurchasableTrueOrderByNameEnAsc();
                 Map<Long, BigDecimal> reservedQtyByProductId = reservedSaleQtyMap(storeId, products);
+                Map<Long, StockItem> stockByProductId = stockItemsForStore(storeId);
                 return products.stream()
                                 .map(product -> toProductResponse(
                                                 product,
                                                 storeId,
-                                                reservedQtyByProductId.getOrDefault(product.getId(), BigDecimal.ZERO)))
+                                                reservedQtyByProductId.getOrDefault(product.getId(), BigDecimal.ZERO),
+                                                stockByProductId))
                                 .toList();
         }
 
@@ -727,7 +735,13 @@ public class ProductService {
          */
         private void apply(Product product, ProductDtos.ProductRequest request, boolean writeCost) {
                 product.setSku(request.getSku().trim());
-                product.setBarcode(request.getBarcode().trim());
+                String normalizedBarcode = request.getBarcode() == null ? null : request.getBarcode().trim();
+                if (normalizedBarcode == null || normalizedBarcode.isBlank()) {
+                        normalizedBarcode = product.getBarcode() != null && !product.getBarcode().isBlank()
+                                        ? product.getBarcode()
+                                        : generateBarcode();
+                }
+                product.setBarcode(normalizedBarcode);
                 product.setNameEn(request.getNameEn().trim());
                 product.setNameKm(request.getNameKm().trim());
                 product.setImageUrl(request.getImageUrl());
@@ -919,15 +933,33 @@ public class ProductService {
                 }
         }
 
+        private Map<Long, StockItem> stockItemsForStore(Long storeId) {
+                if (storeId == null) {
+                        return null;
+                }
+                Map<Long, StockItem> map = new java.util.HashMap<>();
+                for (StockItem item : stockItemRepository.findAllByStoreId(storeId)) {
+                        if (item.getProduct() != null && item.getProduct().getId() != null) {
+                                map.put(item.getProduct().getId(), item);
+                        }
+                }
+                return map;
+        }
+
         private ProductDtos.ProductResponse toProductResponse(Product product) {
-                return toProductResponse(product, null, BigDecimal.ZERO);
+                return toProductResponse(product, null, BigDecimal.ZERO, null);
         }
 
         private ProductDtos.ProductResponse toProductResponse(Product product, Long storeId) {
-                return toProductResponse(product, storeId, BigDecimal.ZERO);
+                return toProductResponse(product, storeId, BigDecimal.ZERO, null);
         }
 
         private ProductDtos.ProductResponse toProductResponse(Product product, Long storeId, BigDecimal reservedSaleQty) {
+                return toProductResponse(product, storeId, reservedSaleQty, null);
+        }
+
+        private ProductDtos.ProductResponse toProductResponse(Product product, Long storeId, BigDecimal reservedSaleQty,
+                        Map<Long, StockItem> preloadedStoreStock) {
                 ProductDtos.ProductResponse response = productMapper.toResponse(product);
                 // Product cost is only for those who hold COST_VIEW (owner, manager, accountant). A request with no security context
                 // (internal callers, unit tests) is not a user and is left alone.
@@ -960,7 +992,9 @@ public class ProductService {
                 BigDecimal quantity = BigDecimal.ZERO;
                 BigDecimal threshold = product.getLowStockThreshold();
                 if (storeId != null) {
-                        StockItem stockItem = stockItemRepository.findByProductIdAndStoreId(product.getId(), storeId).orElse(null);
+                        StockItem stockItem = preloadedStoreStock != null
+                                        ? preloadedStoreStock.get(product.getId())
+                                        : stockItemRepository.findByProductIdAndStoreId(product.getId(), storeId).orElse(null);
                         quantity = stockItem != null ? stockItem.getQuantity() : BigDecimal.ZERO;
                         if (stockItem != null && stockItem.getLowStockThreshold() != null) {
                                 threshold = stockItem.getLowStockThreshold();

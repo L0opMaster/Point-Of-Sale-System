@@ -60,6 +60,7 @@ void main() {
           'POST /api/registers': {'id': 12, 'storeId': 1, 'code': 'REG-3', 'name': 'Patio', 'active': true, 'inUse': false},
           'PUT /api/registers/10': {'id': 10, 'storeId': 1, 'code': 'REG-1', 'name': 'Front Counter', 'active': false, 'inUse': false},
           'POST /api/registers/10/unbind': {'status': 'unbound'},
+          'DELETE /api/registers/10': const <String, dynamic>{},
         };
 
     testWidgets('renders stores with Store Type chips and hides write actions when read-only', (tester) async {
@@ -136,6 +137,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(backend.requests.where((r) => r.method == 'POST' && r.path == '/api/registers/10/unbind'), hasLength(1));
+
+      // 5. Delete idle register
+      await tester.tap(find.byKey(const ValueKey('register-delete-10')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('register-delete-go')));
+      await tester.pumpAndSettle();
+
+      expect(backend.requests.where((r) => r.method == 'DELETE' && r.path == '/api/registers/10'), hasLength(1));
     });
   });
 

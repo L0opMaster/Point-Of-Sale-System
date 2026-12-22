@@ -52,10 +52,12 @@ public class PdfService {
     }
 
     private void registerDefaultKhmerFonts(PdfRendererBuilder builder) {
-        registerClasspathFont(builder, "/fonts/NotoSansKhmer-Regular.ttf", 400);
-        registerClasspathFont(builder, "/fonts/NotoSansKhmer-Medium.ttf", 500);
-        registerClasspathFont(builder, "/fonts/NotoSansKhmer-SemiBold.ttf", 600);
-        registerClasspathFont(builder, "/fonts/NotoSansKhmer-Bold.ttf", 700);
+        registerClasspathFont(builder, "/fonts/NotoSansKhmer-Regular.ttf", 400, KHMER_FONT_FAMILIES);
+        registerClasspathFont(builder, "/fonts/NotoSansKhmer-Medium.ttf", 500, KHMER_FONT_FAMILIES);
+        registerClasspathFont(builder, "/fonts/NotoSansKhmer-SemiBold.ttf", 600, KHMER_FONT_FAMILIES);
+        registerClasspathFont(builder, "/fonts/NotoSansKhmer-Bold.ttf", 700, KHMER_FONT_FAMILIES);
+        registerClasspathFont(builder, "/fonts/NotoSans-Regular.ttf", 400, LATIN_FONT_FAMILIES);
+        registerClasspathFont(builder, "/fonts/NotoSans-Bold.ttf", 700, LATIN_FONT_FAMILIES);
     }
 
     private void registerFontIfExists(PdfRendererBuilder builder, File fontFile, int weight) {
@@ -65,8 +67,15 @@ public class PdfService {
         registerFont(builder, fontFile, weight);
     }
 
+    private static final List<String> KHMER_FONT_FAMILIES = List.of("Noto Sans Khmer", "KhmerFallback");
+    private static final List<String> LATIN_FONT_FAMILIES = List.of("Noto Sans", "Arial", "sans-serif");
+
     private void registerFont(PdfRendererBuilder builder, File fontFile, int weight) {
-        for (String family : List.of("Noto Sans Khmer", "KhmerFallback")) {
+        registerFont(builder, fontFile, weight, KHMER_FONT_FAMILIES);
+    }
+
+    private void registerFont(PdfRendererBuilder builder, File fontFile, int weight, List<String> families) {
+        for (String family : families) {
             builder.useFont(fontFile, family, weight, BaseRendererBuilder.FontStyle.NORMAL, true);
         }
     }
@@ -74,13 +83,16 @@ public class PdfService {
     private static final java.util.concurrent.ConcurrentHashMap<String, File> CACHED_CLASSPATH_FONTS =
             new java.util.concurrent.ConcurrentHashMap<>();
 
-    private void registerClasspathFont(PdfRendererBuilder builder, String resourcePath, int weight) {
-        File cached = CACHED_CLASSPATH_FONTS.computeIfAbsent(resourcePath, path -> {
+    private void registerClasspathFont(PdfRendererBuilder builder, String resourcePath, int weight, List<String> families) {
+        File cached = CACHED_CLASSPATH_FONTS.compute(resourcePath, (path, existing) -> {
+            if (existing != null && existing.exists() && existing.length() > 0) {
+                return existing;
+            }
             try (InputStream in = PdfService.class.getResourceAsStream(path)) {
                 if (in == null) {
                     return null;
                 }
-                File temp = File.createTempFile("khmer-font-", ".ttf");
+                File temp = File.createTempFile("pdf-font-", ".ttf");
                 temp.deleteOnExit();
                 Files.copy(in, temp.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 return temp;
@@ -89,7 +101,7 @@ public class PdfService {
             }
         });
         if (cached != null && cached.exists()) {
-            registerFont(builder, cached, weight);
+            registerFont(builder, cached, weight, families);
         }
     }
 }

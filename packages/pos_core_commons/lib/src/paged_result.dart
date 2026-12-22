@@ -44,10 +44,12 @@ class PagedResult<T> {
     final map = Map<String, dynamic>.from(raw as Map);
     final rawItems = (map['items'] ?? map['content'] ?? const <dynamic>[]) as List<dynamic>;
     final parsed = [for (final e in rawItems) fromItem(Map<String, dynamic>.from(e as Map))];
-    final page = (map['page'] ?? map['number'] ?? fallbackPage) as int;
-    final size = (map['size'] ?? fallbackSize) as int;
-    final totalElements = (map['totalElements'] ?? parsed.length) as int;
-    final totalPages = (map['totalPages'] ?? (totalElements == 0 ? 0 : (totalElements / (size <= 0 ? 1 : size)).ceil())) as int;
+    final page = _toInt(map['page'] ?? map['number'], fallbackPage);
+    final size = _toInt(map['size'], fallbackSize);
+    final totalElements = _toInt(map['totalElements'], parsed.length);
+    final computedTotalPages =
+        totalElements == 0 ? 0 : (totalElements / (size <= 0 ? 1 : size)).ceil();
+    final totalPages = _toInt(map['totalPages'], computedTotalPages);
     final hasNext = (map['hasNext'] as bool?) ?? (map['last'] is bool ? !(map['last'] as bool) : page + 1 < totalPages);
     final hasPrevious = (map['hasPrevious'] as bool?) ?? (map['first'] is bool ? !(map['first'] as bool) : page > 0);
     return PagedResult<T>(
@@ -59,5 +61,12 @@ class PagedResult<T> {
       hasNext: hasNext,
       hasPrevious: hasPrevious,
     );
+  }
+
+  static int _toInt(final dynamic value, final int fallback) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value.trim()) ?? fallback;
+    return fallback;
   }
 }

@@ -66,6 +66,32 @@ class _FakeDevices extends DeviceManagementService {
     devices[i] = _copy(devices[i], active: false);
     return devices[i];
   }
+
+  @override
+  Future<ManagedDevice> create({
+    required String name,
+    String? terminalId,
+    int? storeId,
+    int? registerId,
+  }) async {
+    calls.add('create $name');
+    _maybeFail();
+    final created = ManagedDevice(
+      deviceId: 99,
+      terminalId: terminalId ?? 'POS-NEW',
+      name: name,
+      storeId: storeId,
+    );
+    devices.add(created);
+    return created;
+  }
+
+  @override
+  Future<void> delete(int deviceId) async {
+    calls.add('delete $deviceId');
+    _maybeFail();
+    devices.removeWhere((d) => d.deviceId == deviceId);
+  }
 }
 
 ManagedDevice _copy(ManagedDevice d, {String? name, bool? active}) => ManagedDevice(
@@ -402,5 +428,18 @@ void main() {
       expect(StoreFilter.matches(2, const [], everyStore: true), isTrue, reason: 'an all-stores account works in every store');
       expect(StoreFilter.matches(StoreFilter.noStore, const [], everyStore: true), isFalse);
     });
+  });
+
+  testWidgets('manager can delete an idle device after confirmation', (tester) async {
+    final fake = _FakeDevices(_devices());
+    await _pump(tester, fake, _user(_manager));
+
+    await tester.tap(_k('device-delete-2'));
+    await tester.pumpAndSettle();
+    await tester.tap(_k('device-delete-confirm'));
+    await tester.pumpAndSettle();
+
+    expect(fake.calls, contains('delete 2'));
+    expect(_k('device-2'), findsNothing);
   });
 }

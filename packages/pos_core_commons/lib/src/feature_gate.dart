@@ -136,7 +136,9 @@ class FeatureGate {
       case 'qr-menu':
       case 'qr-settings':
         return ModuleKeys.qrMenu;
-      // Self-Service Branches
+      // Self-Service Branches (note: Admin Web's combined 'stores-registers' route
+      // requires SELF_SERVICE_TERMINALS || SELF_SERVICE_BRANCHES, checked via
+      // FeatureGate.isAnyEnabled in NavRegistry rather than a single-module route)
       case 'stores-branches':
         return ModuleKeys.selfServiceBranches;
       // Self-Service Terminal / Device Management

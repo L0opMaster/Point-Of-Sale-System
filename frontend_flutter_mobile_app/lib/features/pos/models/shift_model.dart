@@ -13,7 +13,12 @@ class Shift {
   final double? variance;
   final int? storeId;
   final String? storeName;
+  final int? registerId;
+  final String? registerName;
   final double? salesTotal;
+
+  bool get isOpen => status.toUpperCase() == 'OPEN';
+  bool get isPendingApproval => status.toUpperCase() == 'PENDING_APPROVAL';
 
   Shift({
     required this.id,
@@ -27,6 +32,8 @@ class Shift {
     this.variance,
     this.storeId,
     this.storeName,
+    this.registerId,
+    this.registerName,
     this.salesTotal,
   });
 
@@ -61,6 +68,8 @@ class Shift {
         : null,
     storeId: (json['storeId'] as num?)?.toInt(),
     storeName: json['storeName'] as String?,
+    registerId: (json['registerId'] as num?)?.toInt(),
+    registerName: json['registerName'] as String?,
     salesTotal: json['salesTotal'] != null
         ? (json['salesTotal'] as num).toDouble()
         : null,
@@ -79,6 +88,8 @@ class Shift {
     'variance': variance,
     if (storeId != null) 'storeId': storeId,
     'storeName': storeName,
+    if (registerId != null) 'registerId': registerId,
+    if (registerName != null) 'registerName': registerName,
     'salesTotal': salesTotal,
   };
 

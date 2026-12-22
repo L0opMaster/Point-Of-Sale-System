@@ -1356,6 +1356,7 @@
   "itemManagementSortStock": "Stock",
   "itemManagementSortName": "Name",
   "itemManagementStatusFilterAll": "All statuses",
+  "itemManagementCategoryFilterAll": "All categories",
   "itemManagementShowingCount": "Showing {shown} of {total}",
   "@itemManagementShowingCount": {
     "placeholders": {
@@ -4700,5 +4701,18 @@
   "shiftCashDrawerSourceNote": "Physical cash drawer only — Bank / KHQR / Card sales do not change drawer cash and appear under Non-cash in X/Z Reports.",
   "shiftCloseDrawerCashOnlyHelper": "Count physical cash in drawer only (exclude Bank / KHQR / Card).",
   "shiftCashOutDrawerOnlyHelper": "Withdraws physical cash from the drawer only (not Bank).",
-  "shiftCashInDrawerOnlyHelper": "Adds physical cash into the drawer only (not Bank)."
+  "shiftCashInDrawerOnlyHelper": "Adds physical cash into the drawer only (not Bank).",
+  "cashDrawerSectionTitle": "Cash Drawer",
+  "cashDrawerEnableTitle": "Use cash drawer",
+  "cashDrawerEnableSubtitle": "Open the connected cash drawer automatically for cash payments (OFF by default).",
+  "cashDrawerOpenTimingLabel": "When to open cash drawer",
+  "cashDrawerOpenOnPaymentTitle": "Open on payment button",
+  "cashDrawerOpenOnPaymentSubtitle": "Opens immediately when clicking Charge Cash, Split Payment, or Pay Full Amount.",
+  "cashDrawerOpenOnPrintTitle": "Open on Print receipt",
+  "cashDrawerOpenOnPrintSubtitle": "Opens when clicking Print on the receipt screen after payment.",
+  "cashDrawerCashOnlyNote": "Cash payments only — Card, ABA PayWay, KHQR, and Bank transfers never open the drawer.",
+  "cashDrawerTestOpen": "Test open cash drawer",
+  "cashDrawerConnectWebSerial": "Connect USB / Serial drawer",
+  "cashDrawerWebSerialConnected": "Browser USB/Serial drawer connected.",
+  "cashDrawerTestSuccess": "Cash drawer kick pulse sent."
 }

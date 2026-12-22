@@ -4,13 +4,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_service.dart';
 
 const _cachedCurrencyCodeKey = 'cached_currency_code';
+const _cachedTaxInclusiveKey = 'cached_tax_inclusive';
 
-/// Ported from `frontend-flutter-pos/lib/core/providers/currency_provider.dart`
-/// (this app's own copy — no shared package exists across the fleet, see
-/// `WaiterTheme`'s doc comment). Only `currencyCodeProvider` is ported —
-/// this app never takes a cash payment itself, so `tenderCurrenciesProvider`/
-/// `TenderCurrency` (change-calculation currencies) don't apply here.
-///
+/// Whether menu prices already include tax (`BusinessSettings.taxInclusive`).
+/// Populated whenever [currencyCodeProvider] loads `/api/settings/general` so
+/// no duplicate settings request is triggered.
+final taxInclusiveProvider = StateProvider<bool>((ref) => false);
+
 /// Fetches the store's currency code from the backend settings
 /// (e.g., "KHR", "USD") once and caches it for the lifetime of the app.
 /// Falls back to the last-known-good SharedPreferences value on a failed
@@ -18,11 +18,20 @@ const _cachedCurrencyCodeKey = 'cached_currency_code';
 final currencyCodeProvider = FutureProvider<String>((ref) async {
   final prefs = await SharedPreferences.getInstance();
   final cached = prefs.getString(_cachedCurrencyCodeKey);
+  final cachedInclusive = prefs.getBool(_cachedTaxInclusiveKey);
+  if (cachedInclusive != null) {
+    ref.read(taxInclusiveProvider.notifier).state = cachedInclusive;
+  }
   final api = ref.read(apiServiceProvider);
   try {
     final data = await api.get<Map<String, dynamic>>('/api/settings/general');
     final code = (data['currency'] as String?) ?? cached ?? 'KHR';
     await prefs.setString(_cachedCurrencyCodeKey, code);
+    if (data['taxInclusive'] is bool) {
+      final inclusive = data['taxInclusive'] as bool;
+      await prefs.setBool(_cachedTaxInclusiveKey, inclusive);
+      ref.read(taxInclusiveProvider.notifier).state = inclusive;
+    }
     return code;
   } catch (_) {
     return cached ?? 'KHR';

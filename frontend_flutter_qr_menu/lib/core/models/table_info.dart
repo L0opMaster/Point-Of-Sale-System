@@ -16,6 +16,7 @@ class TableInfo {
     this.storeId,
     this.storeName,
     this.storeType,
+    this.taxInclusive = false,
   });
 
   factory TableInfo.fromJson(Map<String, dynamic> json) => TableInfo(
@@ -32,6 +33,7 @@ class TableInfo {
     storeId: (json['storeId'] as num?)?.toInt(),
     storeName: json['storeName'] as String?,
     storeType: (json['storeType'] as String?)?.trim().toUpperCase(),
+    taxInclusive: json['taxInclusive'] as bool? ?? false,
   );
 
   final int tableId;
@@ -51,6 +53,7 @@ class TableInfo {
   final int? storeId;
   final String? storeName;
   final String? storeType;
+  final bool taxInclusive;
 
   /// Friendly label for the persistent table header, e.g. "Table T05".
   String get label =>

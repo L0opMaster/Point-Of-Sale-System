@@ -117,6 +117,7 @@ public class PurchaseService {
         Purchase purchase = purchaseRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ApiException("Purchase not found"));
         // Re-read under the lock: a second concurrent receive waits, then sees RECEIVED and stops here.
+        boolean alreadyPaid = "PAID".equals(purchase.getStatus());
         if (!List.of("DRAFT", "APPROVED").contains(purchase.getStatus())) {
             throw new ApiException("Purchase already received");
         }
@@ -158,15 +159,21 @@ public class PurchaseService {
             movement.setReason("Purchase #" + purchase.getId());
             stockMovementRepository.save(movement);
         }
-        purchase.setStatus("RECEIVED");
+        boolean settled = purchase.getPaidAmount() != null && purchase.getTotalAmount() != null
+                && purchase.getPaidAmount().compareTo(purchase.getTotalAmount()) >= 0;
+        purchase.setStatus(settled ? "PAID" : "RECEIVED");
         return toResponse(purchaseRepository.save(purchase));
     }
 
     @Transactional
     public PurchaseDtos.PurchaseResponse pay(Long id, PurchaseDtos.PurchasePayRequest request) {
         Purchase purchase = purchaseRepository.findById(id).orElseThrow(() -> new ApiException("Purchase not found"));
+        if (purchase.getStore() != null) {
+            storeAccess.requireStoreAccess(purchase.getStore().getId());
+        }
         purchase.setPaidAmount(purchase.getPaidAmount().add(request.getAmount()));
-        if (purchase.getPaidAmount().compareTo(purchase.getTotalAmount()) >= 0) {
+        if ("RECEIVED".equals(purchase.getStatus())
+                && purchase.getPaidAmount().compareTo(purchase.getTotalAmount()) >= 0) {
             purchase.setStatus("PAID");
         }
         return toResponse(purchaseRepository.save(purchase));

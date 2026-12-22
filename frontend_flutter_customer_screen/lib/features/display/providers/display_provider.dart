@@ -4,6 +4,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/l10n/app_strings.dart';
+import '../../../core/providers/language_provider.dart';
 import '../models/display_message.dart';
 import '../services/customer_display_relay.dart';
 
@@ -84,8 +86,11 @@ class DisplayState {
 /// to retry.
 class DisplayNotifier extends StateNotifier<DisplayState>
     with WidgetsBindingObserver {
-  DisplayNotifier({CustomerDisplayRelayClient? relay})
-      : _relay = relay ?? CustomerDisplayRelayClient(),
+  DisplayNotifier({
+    CustomerDisplayRelayClient? relay,
+    AppLanguage Function()? readLanguage,
+  })  : _relay = relay ?? CustomerDisplayRelayClient(),
+        _readLanguage = readLanguage ?? (() => AppLanguage.en),
         super(const DisplayState()) {
     _messageSubscription = _relay.messages.listen(_handleMessage);
     _stateSubscription = _relay.connectionStates.listen(_handleConnectionState);
@@ -105,6 +110,8 @@ class DisplayNotifier extends StateNotifier<DisplayState>
   ];
 
   final CustomerDisplayRelayClient _relay;
+  final AppLanguage Function() _readLanguage;
+  AppStrings get _strings => AppStrings(_readLanguage());
   StreamSubscription<CustomerDisplayMessage>? _messageSubscription;
   StreamSubscription<CustomerDisplayConnectionState>? _stateSubscription;
   Timer? _revertTimer;
@@ -163,11 +170,13 @@ class DisplayNotifier extends StateNotifier<DisplayState>
   }
 
   void _scheduleReconnect() {
+    if (_reconnectTimer?.isActive ?? false) return;
     _reconnectTimer?.cancel();
     final delay =
         _reconnectBackoff[_reconnectAttempt.clamp(0, _reconnectBackoff.length - 1)];
     _reconnectAttempt++;
     _reconnectTimer = Timer(delay, () {
+      _reconnectTimer = null;
       if (!mounted) return;
       unawaited(_attemptReconnect());
     });
@@ -183,8 +192,22 @@ class DisplayNotifier extends StateNotifier<DisplayState>
         serverBaseUrl: serverUrl,
         sessionCode: sessionCode,
       );
-    } catch (_) {
-      if (mounted && !_intentionalDisconnect) {
+    } catch (e) {
+      final lower = e.toString().toLowerCase();
+      if (lower.contains('403') || lower.contains('policy')) {
+        _intentionalDisconnect = true;
+        _reconnectTimer?.cancel();
+        _reconnectTimer = null;
+        if (mounted) {
+          state = state.copyWith(
+            connectionState: CustomerDisplayConnectionState.disconnected,
+            posConnected: false,
+            error: _strings.pairingSessionExpiredOrRejected,
+          );
+        }
+        return;
+      }
+      if (mounted && !_intentionalDisconnect && _reconnectTimer == null) {
         _scheduleReconnect();
       }
     }
@@ -237,7 +260,7 @@ class DisplayNotifier extends StateNotifier<DisplayState>
       case 'pos_disconnected':
         state = state.copyWith(
           posConnected: false,
-          error: 'The register disconnected',
+          error: _strings.registerDisconnected,
         );
         // The backend only nulls its side of the room and leaves this
         // socket open — drop it ourselves so `connectionState` flips to
@@ -253,6 +276,17 @@ class DisplayNotifier extends StateNotifier<DisplayState>
         _reconnectTimer = null;
         unawaited(_relay.disconnect());
         break;
+      case 'session_rejected':
+        _intentionalDisconnect = true;
+        _reconnectTimer?.cancel();
+        _reconnectTimer = null;
+        state = state.copyWith(
+          connectionState: CustomerDisplayConnectionState.disconnected,
+          posConnected: false,
+          error: message.data['reason'] as String? ??
+              _strings.pairingSessionExpiredOrRejected,
+        );
+        break;
       case 'cart_update':
         _revertTimer?.cancel();
         try {
@@ -265,7 +299,7 @@ class DisplayNotifier extends StateNotifier<DisplayState>
             clearError: true,
           );
         } catch (_) {
-          state = state.copyWith(error: 'Invalid cart update from register');
+          state = state.copyWith(error: _strings.invalidCartUpdate);
         }
         break;
       case 'payment_pending':
@@ -279,18 +313,30 @@ class DisplayNotifier extends StateNotifier<DisplayState>
             clearError: true,
           );
         } catch (_) {
-          state = state.copyWith(error: 'Invalid payment update from register');
+          state = state.copyWith(error: _strings.invalidPaymentUpdate);
         }
         break;
       case 'payment_split_update':
         try {
+          final split = PaymentSplitUpdateSnapshot.fromJson(message.data);
+          final existingPending = state.paymentPending;
+          final effectivePending = existingPending ??
+              PaymentPendingSnapshot(
+                amountDue: split.splits.fold<double>(
+                      0,
+                      (sum, s) => sum + s.amount,
+                    ) +
+                    split.remaining,
+                currencySymbol: split.currencySymbol,
+              );
           state = state.copyWith(
             posConnected: true,
-            splitUpdate: PaymentSplitUpdateSnapshot.fromJson(message.data),
+            paymentPending: effectivePending,
+            splitUpdate: split,
             view: DisplayView.paymentPending,
           );
         } catch (_) {
-          state = state.copyWith(error: 'Invalid split payment update');
+          state = state.copyWith(error: _strings.invalidSplitPaymentUpdate);
         }
         break;
       case 'payment_completed':
@@ -307,7 +353,7 @@ class DisplayNotifier extends StateNotifier<DisplayState>
             state = state.copyWith(view: DisplayView.idle);
           });
         } catch (_) {
-          state = state.copyWith(error: 'Invalid receipt update from register');
+          state = state.copyWith(error: _strings.invalidReceiptUpdate);
         }
         break;
       case 'idle':
@@ -316,7 +362,7 @@ class DisplayNotifier extends StateNotifier<DisplayState>
         break;
       case 'error':
         state = state.copyWith(
-          error: message.data['message'] as String? ?? 'Display relay error',
+          error: message.data['message'] as String? ?? _strings.displayRelayError,
         );
         break;
     }
@@ -336,5 +382,5 @@ class DisplayNotifier extends StateNotifier<DisplayState>
 
 final StateNotifierProvider<DisplayNotifier, DisplayState> displayProvider =
     StateNotifierProvider<DisplayNotifier, DisplayState>(
-  (ref) => DisplayNotifier(),
+  (ref) => DisplayNotifier(readLanguage: () => ref.read(appLanguageProvider)),
 );

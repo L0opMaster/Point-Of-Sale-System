@@ -2663,6 +2663,9 @@ class AppLocalizationsKm extends AppLocalizations {
   String get itemManagementStatusFilterAll => 'គ្រប់ស្ថានភាព';
 
   @override
+  String get itemManagementCategoryFilterAll => 'គ្រប់ប្រភេទ';
+
+  @override
   String itemManagementShowingCount(Object shown, Object total) {
     return 'បង្ហាញ $shown នៃ $total';
   }
@@ -7107,4 +7110,57 @@ class AppLocalizationsKm extends AppLocalizations {
 
   @override
   String get financeNonCash => 'មិនមែនសាច់ប្រាក់';
+
+  @override
+  String get moreDeviceId => 'លេខសម្គាល់ឧបករណ៍';
+
+  @override
+  String get moreCopyDeviceId => 'ចម្លងលេខសម្គាល់ឧបករណ៍';
+
+  @override
+  String get moreDeviceIdCopied => 'បានចម្លងលេខសម្គាល់ឧបករណ៍';
+
+  @override
+  String get moreChangeUsername => 'ប្តូរឈ្មោះអ្នកប្រើប្រាស់';
+
+  @override
+  String get moreActivityAuditLog => 'កំណត់ត្រាសកម្មភាពប្រព័ន្ធ';
+
+  @override
+  String get cashDrawerSectionTitle => 'ប្រអប់សាច់ប្រាក់';
+
+  @override
+  String get cashDrawerEnableTitle => 'ប្រើប្រអប់សាច់ប្រាក់';
+
+  @override
+  String get cashDrawerEnableSubtitle =>
+      'បើកប្រអប់សាច់ប្រាក់ដោយស្វ័យប្រវត្តិសម្រាប់ការបង់ប្រាក់ជាសាច់ប្រាក់ (បិទតាមលំនាំដើម)។';
+
+  @override
+  String get cashDrawerOpenTimingLabel => 'ពេលត្រូវបើកប្រអប់សាច់ប្រាក់';
+
+  @override
+  String get cashDrawerOpenOnPaymentTitle => 'បើកពេលចុចប៊ូតុងបង់ប្រាក់';
+
+  @override
+  String get cashDrawerOpenOnPaymentSubtitle =>
+      'បើកភ្លាមៗនៅពេលចុច Charge Cash, Split Payment ឬ Pay Full Amount។';
+
+  @override
+  String get cashDrawerOpenOnPrintTitle => 'បើកពេលចុចបោះពុម្ពវិក្កយបត្រ';
+
+  @override
+  String get cashDrawerOpenOnPrintSubtitle =>
+      'បើកនៅពេលចុច Print លើអេក្រង់វិក្កយបត្របន្ទាប់ពីបង់ប្រាក់រួច។';
+
+  @override
+  String get cashDrawerCashOnlyNote =>
+      'សម្រាប់តែសាច់ប្រាក់ប៉ុណ្ណោះ — កាត ABA KHQR និងការផ្ទេរប្រាក់មិនបើកប្រអប់សាច់ប្រាក់ទេ។';
+
+  @override
+  String get cashDrawerTestOpen => 'សាកល្បងបើកប្រអប់សាច់ប្រាក់';
+
+  @override
+  String get cashDrawerTestSuccess =>
+      'បានបញ្ជូនពាក្យបញ្ជាបើកប្រអប់សាច់ប្រាក់ហើយ។';
 }

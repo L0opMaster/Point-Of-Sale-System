@@ -41,6 +41,7 @@ class KitchenStatusEventsNotifier
   Timer? _reconnectTimer;
   int _reconnectAttempt = 0;
   bool _intentionalDisconnect = false;
+  bool _connecting = false;
 
   Stream<KitchenStatusEvent> get events => _client.events;
 
@@ -64,18 +65,21 @@ class KitchenStatusEventsNotifier
         _reconnectAttempt.clamp(0, _reconnectBackoff.length - 1)];
     _reconnectAttempt++;
     _reconnectTimer = Timer(delay, () {
-      if (!mounted) return;
+      _reconnectTimer = null;
+      if (!mounted || _intentionalDisconnect) return;
       connect();
     });
   }
 
   Future<void> connect() async {
+    if (_connecting) return;
+    _connecting = true;
     _intentionalDisconnect = false;
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString(AppConfig.authTokenKey);
-    if (token == null || token.isEmpty) return;
-
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString(AppConfig.authTokenKey);
+      if (token == null || token.isEmpty) return;
+
       final ticket = await _wsTicketProvider();
       await _client.connect(
         serverBaseUrl: AppConfig.apiBaseUrl,
@@ -87,6 +91,8 @@ class KitchenStatusEventsNotifier
       if (mounted && !_intentionalDisconnect && _reconnectTimer == null) {
         _scheduleReconnect();
       }
+    } finally {
+      _connecting = false;
     }
   }
 

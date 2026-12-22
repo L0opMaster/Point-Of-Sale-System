@@ -8,6 +8,7 @@ import 'package:pos_core_commons/pos_core_commons.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/providers/auth_provider.dart';
+import '../../../core/providers/connectivity_provider.dart';
 import '../../../core/services/auth_token_store.dart';
 import '../models/qr_order_event.dart';
 import '../services/qr_order_events_client.dart';
@@ -52,7 +53,6 @@ class QrOrderEventsNotifier extends StateNotifier<QrOrderEventsConnectionState>
       // later reconnect after a dropped connection — same trigger as the
       // bell's catch-up, just for this list instead.
       if (next == QrOrderEventsConnectionState.connected) {
-        _hasConnectedOnce = true;
         _reconnectAttempt = 0;
         _reconnectTimer?.cancel();
         _reconnectTimer = null;
@@ -60,8 +60,7 @@ class QrOrderEventsNotifier extends StateNotifier<QrOrderEventsConnectionState>
           _ref.read(heldTicketProvider.notifier).loadHeldTickets();
         }
       } else if (next == QrOrderEventsConnectionState.disconnected &&
-          !_intentionalDisconnect &&
-          _hasConnectedOnce) {
+          !_intentionalDisconnect) {
         _scheduleReconnect();
       }
     });
@@ -107,7 +106,6 @@ class QrOrderEventsNotifier extends StateNotifier<QrOrderEventsConnectionState>
   Timer? _reconnectTimer;
   int _reconnectAttempt = 0;
   bool _intentionalDisconnect = true;
-  bool _hasConnectedOnce = false;
 
   void _scheduleReconnect() {
     _reconnectTimer?.cancel();
@@ -115,6 +113,7 @@ class QrOrderEventsNotifier extends StateNotifier<QrOrderEventsConnectionState>
         _reconnectAttempt.clamp(0, _reconnectBackoff.length - 1)];
     _reconnectAttempt++;
     _reconnectTimer = Timer(delay, () {
+      _reconnectTimer = null;
       if (!mounted || _intentionalDisconnect) return;
       unawaited(connect());
     });
@@ -122,21 +121,21 @@ class QrOrderEventsNotifier extends StateNotifier<QrOrderEventsConnectionState>
 
   Future<void> connect() async {
     _intentionalDisconnect = false;
+    if (!_ref.read(connectivityStatusProvider).online) {
+      return;
+    }
     final token = await AuthTokenStore.read();
-    if (token == null || token.isEmpty) return;
+    if (token == null || token.isEmpty || isJwtExpired(token)) return;
 
     try {
       await _client.connect(
         serverBaseUrl: AppConfig.apiBaseUrl,
         // the stored token stays the "signed in?" check; the socket gets a short-lived ticket
-        ticket: await requestWsTicket(),
+        ticket: await requestWsTicket(background: true),
       );
     } catch (e) {
       debugPrint('QR order events connect failed: $e');
-      if (mounted &&
-          !_intentionalDisconnect &&
-          _hasConnectedOnce &&
-          _reconnectTimer == null) {
+      if (mounted && !_intentionalDisconnect && _reconnectTimer == null) {
         _scheduleReconnect();
       }
     }
@@ -225,5 +224,13 @@ qrOrderEventsProvider =
           notifier.disconnect();
         }
       }, fireImmediately: true);
+      ref.listen<bool>(
+        connectivityStatusProvider.select((s) => s.online),
+        (previous, online) {
+          if (online && previous == false) {
+            unawaited(notifier.reconnectIfNeeded());
+          }
+        },
+      );
       return notifier;
     });

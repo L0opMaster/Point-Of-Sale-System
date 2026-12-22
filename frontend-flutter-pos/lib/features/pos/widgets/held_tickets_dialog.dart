@@ -448,7 +448,7 @@ class _HeldTicketsDialogState extends ConsumerState<HeldTicketsDialog> {
     // provider's own default of `true` means an unreadable setting keeps the
     // control rather than hiding one the store relies on.
     final kitchenSendEnabled =
-        ref.watch(kitchenSendEnabledProvider).valueOrNull ?? false;
+        ref.watch(kitchenSendEnabledProvider).valueOrNull ?? true;
     // Buttons without a manager-approval path are hidden without their permission (the server checks too): Send to Kitchen
     // (DINING_KITCHEN_SEND) and the combined Credit = Pay Later (POS_REGISTER_PAY_LATER).
     final user = ref.watch(currentUserProvider);

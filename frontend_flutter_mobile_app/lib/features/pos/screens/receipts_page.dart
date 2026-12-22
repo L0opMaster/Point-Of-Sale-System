@@ -163,9 +163,15 @@ class _ReceiptsPageState extends ConsumerState<ReceiptsPage> {
                         child: ChoiceChip(
                           label: Text(_filterLabel(s)),
                           selected: state.statusFilter == s,
-                          onSelected: (_) => ref
-                              .read(receiptProvider.notifier)
-                              .setStatusFilter(s),
+                          onSelected: (_) {
+                            final notifier = ref.read(receiptProvider.notifier);
+                            notifier.setStatusFilter(s);
+                            if (s == 'CREDIT' || s == 'VOID' || s == 'REFUNDED') {
+                              notifier.loadAllSales(status: backendStatusQueryFor(s));
+                            } else {
+                              notifier.loadActiveShiftSales(paged: true);
+                            }
+                          },
                         ),
                       ),
                   ],

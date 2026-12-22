@@ -161,7 +161,7 @@ void main() {
       expect(_contains(bytes!, [0x1D, 0x76, 0x30]), isTrue);
     });
 
-    testWidgets('an English receipt builds as text without an image', (
+    testWidgets('an English receipt includes the thermal brand logo raster and ASCII text', (
       tester,
     ) async {
       late BuildContext context;
@@ -183,7 +183,7 @@ void main() {
         ),
       );
       expect(bytes, isNotEmpty);
-      expect(_contains(bytes!, [0x1D, 0x76, 0x30]), isFalse);
+      expect(_contains(bytes!, [0x1D, 0x76, 0x30]), isTrue);
     });
   });
 

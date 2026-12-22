@@ -195,6 +195,7 @@ public class DiningSessionService {
     @Transactional
     public DiningSessionDtos.DiningSessionResponse closeSession(Long id) {
         DiningSession session = requireSession(id);
+        authorizeSession(session);
         if (!OPEN.equals(session.getStatus())) {
             throw new ApiException("Dining session is already closed");
         }

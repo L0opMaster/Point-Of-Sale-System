@@ -88,7 +88,11 @@ class _ConfirmScreenState extends ConsumerState<ConfirmScreen> {
     );
 
     return Scaffold(
-      appBar: TableHeader(info: info, showBack: true),
+      appBar: TableHeader(
+        info: info,
+        showBack: true,
+        onBack: () => context.go('/table/${widget.token}/cart'),
+      ),
       body: SafeArea(
         top: false,
         child: Padding(

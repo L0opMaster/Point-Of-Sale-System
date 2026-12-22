@@ -109,6 +109,12 @@ class AppStrings {
   String get scanPairingQrTitle => _t('Scan Pairing QR Code', 'ស្កេនកូដ QR ភ្ជាប់');
   String get flashlightTooltip => _t('Flashlight', 'ពិល');
   String get invalidPairingQr => _t('Invalid pairing QR code.', 'កូដ QR ភ្ជាប់មិនត្រឹមត្រូវទេ។');
+  String wrongPairingQrType(String found, String expected) => _t(
+        'This QR code is for $found, not $expected.',
+        'កូដ QR នេះសម្រាប់ $found មិនមែនសម្រាប់ $expected ទេ។',
+      );
+  String get qrTypePhoneScanner => _t('Phone Scanner', 'ម៉ាស៊ីនស្កេនកូដទូរស័ព្ទ');
+  String get qrTypeCustomerDisplay => _t('Customer Display', 'អេក្រង់អតិថិជន');
   String get pointCameraAtQr => _t(
         'Point the camera at the QR code shown on the register',
         'តម្រង់កាមេរ៉ាទៅកាន់កូដ QR ដែលបង្ហាញលើម៉ាស៊ីនគិតលុយ',
@@ -116,6 +122,36 @@ class AppStrings {
   String get cameraUnavailable => _t(
         'Camera unavailable — check camera permissions.',
         'មិនអាចប្រើកាមេរ៉ាបានទេ — សូមពិនិត្យសិទ្ធិកាមេរ៉ា។',
+      );
+
+  // ── Display relay errors ──
+  String get pairingSessionExpiredOrRejected => _t(
+        'Pairing session expired or rejected',
+        'សម័យភ្ជាប់បានផុតកំណត់ ឬត្រូវបានបដិសេធ',
+      );
+  String get registerDisconnected => _t(
+        'The register disconnected',
+        'ម៉ាស៊ីនគិតលុយបានផ្តាច់ការតភ្ជាប់',
+      );
+  String get invalidCartUpdate => _t(
+        'Invalid cart update from register',
+        'ទិន្នន័យកន្ត្រកទំនិញពីម៉ាស៊ីនគិតលុយមិនត្រឹមត្រូវទេ',
+      );
+  String get invalidPaymentUpdate => _t(
+        'Invalid payment update from register',
+        'ទិន្នន័យការទូទាត់ពីម៉ាស៊ីនគិតលុយមិនត្រឹមត្រូវទេ',
+      );
+  String get invalidSplitPaymentUpdate => _t(
+        'Invalid split payment update',
+        'ទិន្នន័យការបំបែកការទូទាត់មិនត្រឹមត្រូវទេ',
+      );
+  String get invalidReceiptUpdate => _t(
+        'Invalid receipt update from register',
+        'ទិន្នន័យវិក្កយបត្រពីម៉ាស៊ីនគិតលុយមិនត្រឹមត្រូវទេ',
+      );
+  String get displayRelayError => _t(
+        'Display relay error',
+        'កំហុសក្នុងការតភ្ជាប់អេក្រង់អតិថិជន',
       );
 }
 

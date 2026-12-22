@@ -233,14 +233,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orderSentTitleNew => 'Order Sent!';
 
   @override
-  String get orderSentTitleUpdated => 'Order Updated!';
+  String get orderSentTitleUpdated => 'Order Already Received';
 
   @override
   String get orderSentSubtitleNew => 'The restaurant has received your order.';
 
   @override
   String get orderSentSubtitleUpdated =>
-      'Your new items have been added to your order.';
+      'Your order has already been submitted.';
 
   @override
   String get orderSentNumberLabel => 'Order Number';

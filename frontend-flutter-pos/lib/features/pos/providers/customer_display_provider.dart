@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/providers/auth_provider.dart';
 import '../../../core/services/api_service.dart';
 import '../models/cart_models.dart';
 import '../providers/cart_provider.dart' show CartState;
@@ -51,18 +52,85 @@ class CustomerDisplayStatus {
 /// Every `broadcast*` method is best-effort: if no display is paired, the
 /// message is simply dropped (same spirit as CartNotifier's `_syncService`).
 class CustomerDisplayNotifier extends StateNotifier<CustomerDisplayStatus> {
-  CustomerDisplayNotifier() : super(const CustomerDisplayStatus()) {
+  static const List<Duration> _reconnectBackoff = <Duration>[
+    Duration(seconds: 2),
+    Duration(seconds: 5),
+    Duration(seconds: 10),
+    Duration(seconds: 20),
+    Duration(seconds: 30),
+  ];
+
+  CustomerDisplayNotifier([this._ref]) : super(const CustomerDisplayStatus()) {
     _messageSubscription = _relay.messages.listen(_handleMessage);
     _stateSubscription = _relay.connectionStates.listen((connectionState) {
+      if (!mounted) return;
       state = state.copyWith(connectionState: connectionState);
+      if (connectionState == CustomerDisplayConnectionState.connected) {
+        _reconnectAttempt = 0;
+        _reconnectTimer?.cancel();
+        _reconnectTimer = null;
+      } else if (connectionState ==
+              CustomerDisplayConnectionState.disconnected &&
+          !_intentionalDisconnect &&
+          state.sessionCode != null) {
+        _scheduleReconnect();
+      }
     });
   }
 
+  final Ref? _ref;
   final CustomerDisplayRelayClient _relay = CustomerDisplayRelayClient();
   StreamSubscription<CustomerDisplayMessage>? _messageSubscription;
   StreamSubscription<CustomerDisplayConnectionState>? _stateSubscription;
+  Timer? _reconnectTimer;
+  int _reconnectAttempt = 0;
+  bool _intentionalDisconnect = true;
+  bool _reconnecting = false;
+
+  void _scheduleReconnect() {
+    if (_reconnectTimer?.isActive ?? false) return;
+    if (!(_ref?.read(isAuthenticatedProvider) ?? true)) return;
+    final delay = _reconnectBackoff[
+        _reconnectAttempt.clamp(0, _reconnectBackoff.length - 1)];
+    _reconnectAttempt++;
+    _reconnectTimer = Timer(delay, () {
+      _reconnectTimer = null;
+      if (!mounted || _intentionalDisconnect) return;
+      unawaited(_reconnectIfNeeded());
+    });
+  }
+
+  Future<void> _reconnectIfNeeded() async {
+    if (_reconnecting || _intentionalDisconnect) return;
+    final code = state.sessionCode;
+    if (code == null || !(_ref?.read(isAuthenticatedProvider) ?? true)) return;
+    if (_relay.state != CustomerDisplayConnectionState.disconnected) return;
+    _reconnecting = true;
+    try {
+      final ticket = await requestWsTicket(background: true);
+      if (!mounted || _intentionalDisconnect || state.sessionCode != code) {
+        return;
+      }
+      await _relay.connect(
+        serverBaseUrl: AppConfig.apiBaseUrl,
+        sessionCode: code,
+        role: CustomerDisplayRole.pos,
+        ticket: ticket,
+      );
+    } catch (_) {
+      if (mounted && !_intentionalDisconnect && _reconnectTimer == null) {
+        _scheduleReconnect();
+      }
+    } finally {
+      _reconnecting = false;
+    }
+  }
 
   Future<void> startSession() async {
+    _intentionalDisconnect = false;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    _reconnectAttempt = 0;
     // The code comes from the server now (it used to be made up here): only a server-issued code opens the relay.
     final String sessionCode;
     try {
@@ -93,6 +161,10 @@ class CustomerDisplayNotifier extends StateNotifier<CustomerDisplayStatus> {
   }
 
   Future<void> stopSession() async {
+    _intentionalDisconnect = true;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    _reconnectAttempt = 0;
     await _relay.disconnect();
     state = const CustomerDisplayStatus();
   }
@@ -257,6 +329,8 @@ class CustomerDisplayNotifier extends StateNotifier<CustomerDisplayStatus> {
 
   @override
   void dispose() {
+    _intentionalDisconnect = true;
+    _reconnectTimer?.cancel();
     unawaited(_messageSubscription?.cancel());
     unawaited(_stateSubscription?.cancel());
     unawaited(_relay.dispose());
@@ -267,5 +341,13 @@ class CustomerDisplayNotifier extends StateNotifier<CustomerDisplayStatus> {
 final StateNotifierProvider<CustomerDisplayNotifier, CustomerDisplayStatus>
     customerDisplayProvider =
     StateNotifierProvider<CustomerDisplayNotifier, CustomerDisplayStatus>(
-  (ref) => CustomerDisplayNotifier(),
+  (ref) {
+    final notifier = CustomerDisplayNotifier(ref);
+    ref.listen<bool>(isAuthenticatedProvider, (previous, next) {
+      if (previous == true && !next) {
+        unawaited(notifier.stopSession());
+      }
+    });
+    return notifier;
+  },
 );

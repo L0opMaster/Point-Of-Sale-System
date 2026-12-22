@@ -66,12 +66,17 @@ public class RealtimeStoreResolver {
     public Connection identify(JwtUtil.JwtUser jwt, Long sentStoreId) {
         User user = jwt.email() == null ? null : userRepository.findByEmail(jwt.email()).filter(User::isActive).orElse(null);
         Set<Long> memberOf = user == null ? Set.of() : new HashSet<>(userStoreRepository.findActiveStoreIdsByUserId(user.getId()));
-        Long deviceStore = deviceStore(jwt.terminalId());
+        boolean globalAccess = isOwner(jwt.email());
+        Long rawDeviceStore = deviceStore(jwt.terminalId());
+        // Intersect deviceStore with user's active store memberships (mirrors StoreAccessService.deviceStorePermittedForCaller)
+        // so a Store A user on a Store B terminal cannot receive Store B live WS events.
+        Long deviceStore = (rawDeviceStore != null && (globalAccess || memberOf.isEmpty() || memberOf.contains(rawDeviceStore)))
+                ? rawDeviceStore : null;
         Long only = onlyStoreId();
 
         if (sentStoreId != null) {
             boolean allowed = deviceStore != null ? deviceStore.equals(sentStoreId)
-                    : memberOf.contains(sentStoreId) || sentStoreId.equals(only) || isOwner(jwt.email());
+                    : memberOf.contains(sentStoreId) || sentStoreId.equals(only) || globalAccess;
             if (!allowed) {
                 policyGate.logViolationDurably(PolicyGate.Rule.STORE_SCOPE_VIOLATION, sentStoreId, null, null,
                         "realtime feed: " + jwt.email() + " asked for store " + sentStoreId + " which they may not use");
@@ -84,8 +89,15 @@ public class RealtimeStoreResolver {
         if (deviceStore != null) {
             return new Connection(deviceStore, "device");
         }
+        if (rawDeviceStore != null && !globalAccess && !memberOf.isEmpty()) {
+            policyGate.logViolationDurably(PolicyGate.Rule.STORE_SCOPE_VIOLATION, rawDeviceStore, null, null,
+                    "realtime feed: " + jwt.email() + " has no membership for device store " + rawDeviceStore);
+            if (policyGate.enforcing()) {
+                return new Connection(null, "device store refused");
+            }
+        }
         // an OWNER, or a user of every store, on a screen that is not fixed to a store: watches all of them (decision 23)
-        if (isOwner(jwt.email()) || (!memberOf.isEmpty() && memberOf.containsAll(storeRepository.findAll().stream().map(Store::getId).toList()))) {
+        if (globalAccess || (!memberOf.isEmpty() && memberOf.containsAll(storeRepository.findAll().stream().map(Store::getId).toList()))) {
             return new Connection(null, "all stores", true);
         }
         if (memberOf.size() == 1) {

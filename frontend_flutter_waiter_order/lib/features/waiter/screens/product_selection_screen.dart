@@ -34,6 +34,7 @@ class ProductSelectionScreen extends ConsumerWidget {
     final WidgetRef ref,
     final WaiterProduct product,
   ) async {
+    if (product.isOutOfStock) return;
     final cartNotifier = ref.read(waiterCartProvider.notifier);
     final lineId = cartNotifier.nextLineId();
 
@@ -350,53 +351,90 @@ class _ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: WaiterTheme.backgroundCard,
-      borderRadius: BorderRadius.circular(WaiterTheme.radiusMedium),
-      child: InkWell(
+    final isOutOfStock = product.isOutOfStock;
+    final colorScheme = Theme.of(context).colorScheme;
+    return Opacity(
+      opacity: isOutOfStock ? 0.55 : 1.0,
+      child: Material(
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(WaiterTheme.radiusMedium),
-        onTap: onTap,
-        child: Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(WaiterTheme.radiusMedium),
-            border: Border.all(color: WaiterTheme.borderColor),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Expanded (not a fixed AspectRatio) so the image always
-              // absorbs exactly the space left over after the text block
-              // below, same reasoning as the QR menu's ProductCard.
-              Expanded(child: _ProductImage(imageUrl: product.imageUrl)),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: WaiterTheme.fontSizeSm,
-                        color: WaiterTheme.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      price,
-                      style: TextStyle(
-                        fontSize: WaiterTheme.fontSizeMd,
-                        fontWeight: FontWeight.w800,
-                        color: WaiterTheme.primaryGreen,
-                      ),
-                    ),
-                  ],
+        child: InkWell(
+          borderRadius: BorderRadius.circular(WaiterTheme.radiusMedium),
+          onTap: isOutOfStock ? null : onTap,
+          child: Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(WaiterTheme.radiusMedium),
+              border: Border.all(color: colorScheme.outlineVariant),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Expanded (not a fixed AspectRatio) so the image always
+                // absorbs exactly the space left over after the text block
+                // below, same reasoning as the QR menu's ProductCard.
+                Expanded(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _ProductImage(imageUrl: product.imageUrl),
+                      if (isOutOfStock)
+                        Positioned(
+                          top: 6,
+                          right: 6,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.red.shade700,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Text(
+                              '86 / Out',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: WaiterTheme.fontSizeSm,
+                          color: colorScheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        price,
+                        style: TextStyle(
+                          fontSize: WaiterTheme.fontSizeMd,
+                          fontWeight: FontWeight.w800,
+                          color: isOutOfStock
+                              ? colorScheme.onSurfaceVariant
+                              : WaiterTheme.primaryGreen,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -413,26 +451,29 @@ class _ProductImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (imageUrl == null || imageUrl!.isEmpty) return _placeholder();
+    if (imageUrl == null || imageUrl!.isEmpty) return _placeholder(context);
     return Image.network(
       imageUrl!,
       fit: BoxFit.cover,
       gaplessPlayback: true,
       loadingBuilder: (context, child, progress) =>
-          progress == null ? child : _placeholder(),
-      errorBuilder: (context, error, stackTrace) => _placeholder(),
+          progress == null ? child : _placeholder(context),
+      errorBuilder: (context, error, stackTrace) => _placeholder(context),
     );
   }
 
-  Widget _placeholder() => Container(
-        color: WaiterTheme.backgroundPage,
-        alignment: Alignment.center,
-        child: Icon(
-          Icons.fastfood_outlined,
-          size: 32,
-          color: WaiterTheme.textHint,
-        ),
-      );
+  Widget _placeholder(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      color: colorScheme.surfaceContainerHighest,
+      alignment: Alignment.center,
+      child: Icon(
+        Icons.fastfood_outlined,
+        size: 32,
+        color: colorScheme.onSurfaceVariant,
+      ),
+    );
+  }
 }
 
 class _CategoryChips extends ConsumerWidget {

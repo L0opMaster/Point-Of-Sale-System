@@ -67,8 +67,8 @@ void main() {
     expect(routes.contains('permission'), isTrue);
   });
 
-  test('NavRegistry hides devices & stores-registers when showPosDeviceControls is false (without branches)', () {
-    final ownerNoDeviceControls = AdminUser.fromJson({
+  test('NavRegistry keeps devices & stores-registers in Admin Web when showPosDeviceControls is false', () {
+    final ownerNoPosControls = AdminUser.fromJson({
       'id': 1,
       'email': 'owner@kaknnea.local',
       'fullName': 'Owner',
@@ -80,15 +80,23 @@ void main() {
       'requireDeviceRegisterBinding': false,
       'requireDeviceSecret': false,
     });
-    expect(ownerNoDeviceControls.showPosDeviceControls, isFalse);
-    expect(ownerNoDeviceControls.requireDeviceSecret, isFalse);
-    final routes = NavRegistry.visibleFor(ownerNoDeviceControls).expand((s) => s.routes).toSet();
-    expect(routes.contains('devices'), isFalse);
-    expect(routes.contains('stores-registers'), isFalse);
+    expect(ownerNoPosControls.showPosDeviceControls, isFalse);
+    expect(ownerNoPosControls.requireDeviceSecret, isFalse);
+    final routes = NavRegistry.visibleFor(ownerNoPosControls).expand((s) => s.routes).toSet();
+    expect(routes.contains('devices'), isTrue);
+    expect(routes.contains('stores-registers'), isTrue);
+
+    final ownerNoTerminalsModule = AdminUser.fromJson({
+      ...ownerNoPosControls.toJson(),
+      'enabledModules': const <String>[],
+    });
+    final hiddenRoutes = NavRegistry.visibleFor(ownerNoTerminalsModule).expand((s) => s.routes).toSet();
+    expect(hiddenRoutes.contains('devices'), isFalse);
+    expect(hiddenRoutes.contains('stores-registers'), isFalse);
 
     final withBranches = AdminUser.fromJson({
-      ...ownerNoDeviceControls.toJson(),
-      'enabledModules': [ModuleKeys.selfServiceTerminals, ModuleKeys.selfServiceBranches],
+      ...ownerNoPosControls.toJson(),
+      'enabledModules': [ModuleKeys.selfServiceBranches],
     });
     final branchRoutes = NavRegistry.visibleFor(withBranches).expand((s) => s.routes).toSet();
     expect(branchRoutes.contains('devices'), isFalse);

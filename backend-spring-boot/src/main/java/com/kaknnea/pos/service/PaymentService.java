@@ -74,12 +74,58 @@ public class PaymentService {
     @Autowired
     private SaleRepository saleRepository;
 
+    @Autowired(required = false)
+    private com.kaknnea.pos.security.StoreAccessService storeAccess;
+
+    private Long storeIdOf(Payment payment) {
+        if (payment == null) {
+            return null;
+        }
+        if (payment.getStore() != null) {
+            return payment.getStore().getId();
+        }
+        if (payment.getSale() != null) {
+            return SaleStores.idOf(payment.getSale());
+        }
+        if (payment.getCart() != null && payment.getCart().getStore() != null) {
+            return payment.getCart().getStore().getId();
+        }
+        if (payment.getShift() != null && payment.getShift().getStore() != null) {
+            return payment.getShift().getStore().getId();
+        }
+        return null;
+    }
+
+    private void authorizePaymentStore(Payment payment) {
+        if (storeAccess == null || storeAccess.hasAllStoresAccess()) {
+            return;
+        }
+        Long storeId = storeIdOf(payment);
+        if (storeId != null) {
+            storeAccess.requireStoreAccess(storeId);
+        }
+    }
+
+    private List<Payment> filterPaymentsByStoreAccess(List<Payment> payments) {
+        if (storeAccess == null || storeAccess.hasAllStoresAccess()) {
+            return payments;
+        }
+        java.util.Set<Long> permitted = storeAccess.permittedStoreIds();
+        return payments.stream().filter(p -> {
+            Long sid = storeIdOf(p);
+            return sid != null && permitted.contains(sid);
+        }).collect(Collectors.toList());
+    }
+
     // Create payment from cart
     public PaymentDtos.PaymentResponse createPayment(PaymentDtos.CreatePaymentRequest request) {
         request.validate();
 
         Cart cart = cartRepository.findById(request.getCartId())
                 .orElseThrow(() -> new RuntimeException("Cart not found with ID: " + request.getCartId()));
+        if (storeAccess != null && !storeAccess.hasAllStoresAccess() && cart.getStore() != null) {
+            storeAccess.requireStoreAccess(cart.getStore().getId());
+        }
 
         if (!cart.isActive()) {
             throw new RuntimeException("Cannot create payment for inactive cart");
@@ -116,6 +162,7 @@ public class PaymentService {
     public PaymentDtos.PaymentResponse getPayment(Long paymentId) {
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new RuntimeException("Payment not found with ID: " + paymentId));
+        authorizePaymentStore(payment);
 
         return mapPaymentToResponse(payment);
     }
@@ -125,6 +172,7 @@ public class PaymentService {
         request.validate();
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new RuntimeException("Payment not found with ID: " + paymentId));
+        authorizePaymentStore(payment);
         requireShiftEditable(payment);
         // A generic edit can turn any payment into a COMPLETED one, so no payment is editable through it.
         rejectFinancialMutation(payment, "edited");
@@ -164,6 +212,7 @@ public class PaymentService {
     public PaymentDtos.PaymentResponse deletePayment(Long paymentId, String reason) {
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new RuntimeException("Payment not found with ID: " + paymentId));
+        authorizePaymentStore(payment);
         requireShiftEditable(payment);
         if (isFinancialPayment(payment)) {
             rejectFinancialMutation(payment, "deleted");
@@ -194,6 +243,7 @@ public class PaymentService {
     public PaymentDtos.PaymentResponse getPaymentByCart(Long cartId) {
         Payment payment = paymentRepository.findByCartId(cartId)
                 .orElseThrow(() -> new RuntimeException("Payment not found for cart ID: " + cartId));
+        authorizePaymentStore(payment);
 
         return mapPaymentToResponse(payment);
     }
@@ -202,6 +252,7 @@ public class PaymentService {
     public PaymentDtos.PaymentStatusResponse getPaymentStatus(Long paymentId) {
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new RuntimeException("Payment not found with ID: " + paymentId));
+        authorizePaymentStore(payment);
 
         return PaymentDtos.PaymentStatusResponse.builder()
                 .paymentId(payment.getId())
@@ -223,6 +274,7 @@ public class PaymentService {
 
         Payment payment = paymentRepository.findById(request.getPaymentId())
                 .orElseThrow(() -> new RuntimeException("Payment not found with ID: " + request.getPaymentId()));
+        authorizePaymentStore(payment);
 
         if (!payment.isPending()) {
             // Also what makes a retry safe: a payment is captured (and its cash event written) exactly once.
@@ -366,6 +418,7 @@ public class PaymentService {
 
         Payment payment = paymentRepository.findById(request.getPaymentId())
                 .orElseThrow(() -> new RuntimeException("Payment not found with ID: " + request.getPaymentId()));
+        authorizePaymentStore(payment);
 
         if (!payment.isRefundable()) {
             throw new RuntimeException("Payment cannot be refunded in status: " + payment.getStatus());
@@ -486,7 +539,7 @@ public class PaymentService {
     // Get customer payments
     public PaymentDtos.PaymentListResponse getCustomerPayments(Long customerId) {
         creditCollectionService.synchronizeCustomerState(customerId);
-        List<Payment> payments = paymentRepository.findByCustomerOrSaleCustomerId(customerId).stream()
+        List<Payment> payments = filterPaymentsByStoreAccess(paymentRepository.findByCustomerOrSaleCustomerId(customerId)).stream()
                 .sorted((a, b) -> {
                     LocalDateTime aTime = a.getCreatedAt();
                     LocalDateTime bTime = b.getCreatedAt();
@@ -515,7 +568,7 @@ public class PaymentService {
 
     // Get payments by status
     public PaymentDtos.PaymentListResponse getPaymentsByStatus(Payment.PaymentStatus status) {
-        List<Payment> payments = paymentRepository.findByStatus(status);
+        List<Payment> payments = filterPaymentsByStoreAccess(paymentRepository.findByStatus(status));
 
         return PaymentDtos.PaymentListResponse.builder()
                 .payments(payments.stream().map(this::mapPaymentToResponse).collect(Collectors.toList()))
@@ -526,9 +579,9 @@ public class PaymentService {
     }
 
     public PaymentDtos.PaymentListResponse getPayments(LocalDateTime from, LocalDateTime to) {
-        List<Payment> payments = (from != null && to != null)
+        List<Payment> payments = filterPaymentsByStoreAccess((from != null && to != null)
                 ? paymentRepository.findByCreatedAtBetweenOrderByCreatedAtDescIdDesc(from, to)
-                : paymentRepository.findAllByOrderByCreatedAtDescIdDesc();
+                : paymentRepository.findAllByOrderByCreatedAtDescIdDesc());
 
         return PaymentDtos.PaymentListResponse.builder()
                 .payments(payments.stream().map(this::mapPaymentToResponse).collect(Collectors.toList()))
@@ -543,10 +596,10 @@ public class PaymentService {
         LocalDateTime startOfDay = BusinessTime.startOfDayStored(BusinessTime.today());
         LocalDateTime endOfDay = BusinessTime.endExclusiveStored(BusinessTime.today()).minusNanos(1);
 
-        List<Payment> payments = paymentRepository.findByStatusAndDateRange(
+        List<Payment> payments = filterPaymentsByStoreAccess(paymentRepository.findByStatusAndDateRange(
                 Payment.PaymentStatus.COMPLETED,
                 startOfDay,
-                endOfDay);
+                endOfDay));
 
         return PaymentDtos.PaymentListResponse.builder()
                 .payments(payments.stream().map(this::mapPaymentToResponse).collect(Collectors.toList()))

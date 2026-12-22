@@ -48,6 +48,9 @@ public class XReportService {
     private final ShiftCashService shiftCashService;
     private final ShiftService shiftService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private StoreScopeGuard storeScope;
+
     public XReportService(ShiftRepository shiftRepository, UserRepository userRepository, SaleRepository saleRepository,
             PaymentRepository paymentRepository, ShiftCashService shiftCashService, ShiftService shiftService) {
         this.shiftRepository = shiftRepository;
@@ -84,6 +87,12 @@ public class XReportService {
         boolean own = shift.getOpenedBy() != null && shift.getOpenedBy().getId().equals(actor.getId());
         if (!own && !ShiftResolver.mayViewAnyShiftReport()) {
             throw new AccessDeniedException("Not allowed to view this shift's report");
+        }
+        if (!own && storeScope != null) {
+            Long sid = ZReportService.storeIdOf(shift);
+            if (sid != null) {
+                storeScope.authorize(sid, "X Report of shift " + shiftId);
+            }
         }
         if (registerId != null && (shift.getRegister() == null || !registerId.equals(shift.getRegister().getId()))) {
             throw new ApiException("This shift does not belong to the requested register");

@@ -45,6 +45,7 @@ class KitchenTicketEventsNotifier
   Stream<KitchenTicketEvent> get events => _client.events;
 
   bool _intentionalDisconnect = false;
+  bool _connecting = false;
   Timer? _reconnectTimer;
   int _reconnectAttempt = 0;
 
@@ -80,7 +81,8 @@ class KitchenTicketEventsNotifier
         _reconnectAttempt.clamp(0, _reconnectBackoff.length - 1)];
     _reconnectAttempt++;
     _reconnectTimer = Timer(delay, () {
-      if (!mounted) return;
+      _reconnectTimer = null;
+      if (!mounted || _intentionalDisconnect) return;
       connect();
     });
   }
@@ -91,12 +93,14 @@ class KitchenTicketEventsNotifier
   /// automatically re-triggers [_handleConnectionState] -> [_scheduleReconnect]
   /// without any extra wiring in the catch block below.
   Future<void> connect() async {
+    if (_connecting) return;
+    _connecting = true;
     _intentionalDisconnect = false;
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString(AppConfig.authTokenKey);
-    if (token == null || token.isEmpty) return;
-
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString(AppConfig.authTokenKey);
+      if (token == null || token.isEmpty) return;
+
       final ticket = await _wsTicketProvider();
       await _client.connect(
         serverBaseUrl: AppConfig.apiBaseUrl,
@@ -110,6 +114,8 @@ class KitchenTicketEventsNotifier
           _reconnectTimer == null) {
         _scheduleReconnect();
       }
+    } finally {
+      _connecting = false;
     }
   }
 

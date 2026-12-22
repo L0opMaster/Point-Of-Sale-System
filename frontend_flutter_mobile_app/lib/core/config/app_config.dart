@@ -49,7 +49,7 @@ class AppConfig {
   /// the "Use API cart" toggle in the developer menu
   /// (debug_settings_screen.dart) at runtime.
   /// Read by: features/pos/services/cart_service.dart (cartServiceProvider).
-  static bool useApiCartService = true;
+  static bool useApiCartService = false;
 
   /// SWITCH POINT for table search/stats.
   /// true  -> ApiTableService  (ONLINE, backend `/api/tables`)

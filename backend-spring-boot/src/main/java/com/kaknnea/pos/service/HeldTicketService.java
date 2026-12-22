@@ -735,6 +735,9 @@ public class HeldTicketService {
         return userRepository.findByEmail("system.admin@kaknnea.local").orElse(null);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private KitchenTicketService kitchenTicketService;
+
     @Transactional
     public HeldTicketDtos.SplitResponse split(Long ticketId, HeldTicketDtos.SplitRequest request) {
         if (request.getIdempotencyKey() != null && !request.getIdempotencyKey().isBlank()) {
@@ -742,8 +745,11 @@ public class HeldTicketService {
                     .findFirstByActionAndIdempotencyKeyOrderByIdDesc("SPLIT", request.getIdempotencyKey())
                     .orElse(null);
             if (existing != null) {
+                // Full split voids the source ticket, so replay must load by ID rather than requireOpenTicket.
+                Sale replayOriginal = saleRepository.findById(ticketId)
+                        .orElseThrow(() -> new ApiException("Ticket not found"));
                 HeldTicketDtos.SplitResponse replay = new HeldTicketDtos.SplitResponse();
-                replay.setOriginalTicket(toHeldTicketResponse(requireOpenTicket(ticketId)));
+                replay.setOriginalTicket(toHeldTicketResponse(replayOriginal));
                 replay.setCreatedTickets(List.of());
                 replay.setOperationId(existing.getId());
                 return replay;
@@ -751,6 +757,12 @@ public class HeldTicketService {
         }
 
         Sale source = requireOpenTicket(ticketId);
+        BigDecimal originalSourceSubtotal = source.getLines().stream()
+                .map(SaleLine::getLineTotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal originalInvoiceDiscount = source.getInvoiceDiscount() == null
+                ? BigDecimal.ZERO : source.getInvoiceDiscount();
+        BigDecimal remainingInvoiceDiscount = originalInvoiceDiscount;
         // Only the lines this request actually moves are touched, so only they are checked - before anything is changed
         // (the loop below edits the source lines as it goes). An unknown line id is left for the loop to report.
         List<SaleLine> linesToMove = new ArrayList<>();
@@ -847,6 +859,19 @@ public class HeldTicketService {
 
             target.getLines().clear();
             target.getLines().addAll(targetLines);
+            if (originalInvoiceDiscount.signum() > 0 && originalSourceSubtotal.signum() > 0
+                    && remainingInvoiceDiscount.signum() > 0) {
+                BigDecimal targetSub = targetLines.stream()
+                        .map(SaleLine::getLineTotal)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                BigDecimal share = source.getLines().isEmpty()
+                        ? remainingInvoiceDiscount
+                        : originalInvoiceDiscount.multiply(targetSub)
+                                .divide(originalSourceSubtotal, 2, RoundingMode.HALF_UP)
+                                .min(remainingInvoiceDiscount);
+                target.setInvoiceDiscount(share);
+                remainingInvoiceDiscount = remainingInvoiceDiscount.subtract(share);
+            }
             recalculateTotals(target);
             Sale created = saleRepository.save(target);
             created.setSaleNumber(numberFor(created));
@@ -855,8 +880,14 @@ public class HeldTicketService {
         }
 
         if (source.getLines().isEmpty()) {
+            source.setInvoiceDiscount(BigDecimal.ZERO);
             source.setStatus("VOID");
             source.setClosedReason("VOID");
+            if (kitchenTicketService != null) {
+                kitchenTicketService.cancelBySaleIdIfActive(source.getId());
+            }
+        } else if (originalInvoiceDiscount.signum() > 0) {
+            source.setInvoiceDiscount(remainingInvoiceDiscount);
         }
         recalculateTotals(source);
         Sale sourceSaved = saleRepository.save(source);
@@ -895,14 +926,32 @@ public class HeldTicketService {
 
         // Merging empties every source ticket (its lines are cleared and it is voided), so every source is checked before
         // the first one is touched. The target only receives new lines and is not at risk.
+        Long targetStoreId = SaleStores.idOf(target);
+        String targetAcceptance = target.getAcceptanceStatus() == null ? "" : target.getAcceptanceStatus().trim().toUpperCase();
         for (Long sourceId : dedup) {
-            saleService.requireNoStockOrDeliveryHistory(requireOpenTicket(sourceId).getLines(),
+            Sale source = requireOpenTicket(sourceId);
+            Long sourceStoreId = SaleStores.idOf(source);
+            if (targetStoreId != null && sourceStoreId != null && !targetStoreId.equals(sourceStoreId)) {
+                throw new ApiException("Cannot merge tickets from different stores");
+            }
+            String sourceAcceptance = source.getAcceptanceStatus() == null ? "" : source.getAcceptanceStatus().trim().toUpperCase();
+            if ("SUBMITTED".equals(sourceAcceptance) || "REJECTED".equals(sourceAcceptance)) {
+                throw new ApiException("Cannot merge an unaccepted or rejected order (ticket #" + sourceId + ")");
+            }
+            if ("SUBMITTED".equals(targetAcceptance) || "REJECTED".equals(targetAcceptance)) {
+                throw new ApiException("Cannot merge into an unaccepted or rejected order");
+            }
+            saleService.requireNoStockOrDeliveryHistory(source.getLines(),
                     "These tickets cannot be merged");
         }
 
         List<Long> mergedIds = new ArrayList<>();
+        BigDecimal mergedInvoiceDiscount = target.getInvoiceDiscount() == null ? BigDecimal.ZERO : target.getInvoiceDiscount();
         for (Long sourceId : dedup) {
             Sale source = requireOpenTicket(sourceId);
+            if (source.getInvoiceDiscount() != null && source.getInvoiceDiscount().signum() > 0) {
+                mergedInvoiceDiscount = mergedInvoiceDiscount.add(source.getInvoiceDiscount());
+            }
             for (SaleLine line : source.getLines()) {
                 SaleLine moved = new SaleLine();
                 moved.setSale(target);
@@ -920,13 +969,18 @@ public class HeldTicketService {
                 target.getLines().add(moved);
             }
             source.getLines().clear();
+            source.setInvoiceDiscount(BigDecimal.ZERO);
             source.setStatus("VOID");
             source.setClosedReason("MERGED");
+            if (kitchenTicketService != null) {
+                kitchenTicketService.cancelBySaleIdIfActive(source.getId());
+            }
             recalculateTotals(source);
             saleRepository.save(source);
             mergedIds.add(sourceId);
         }
 
+        target.setInvoiceDiscount(mergedInvoiceDiscount);
         recalculateTotals(target);
         Sale savedTarget = saleRepository.save(target);
         Long operationId = logOperation(savedTarget, "MERGE", request.getIdempotencyKey(),
@@ -1122,7 +1176,7 @@ public class HeldTicketService {
             BigDecimal baseUnitPrice = catalogPrice;
             if (req.getUnitPrice() != null && req.getUnitPrice().compareTo(catalogPrice) != 0) {
                 boolean canOverride = com.kaknnea.pos.util.RoleUtil.hasRole("OWNER")
-                        || ShiftPermissions.callerHoldsAny(java.util.List.of("POS_PRICE_OVERRIDE"));
+                        || ShiftPermissions.callerHoldsAny(PosPermissions.PRICE_OVERRIDE);
                 if (!canOverride) {
                     throw new org.springframework.security.access.AccessDeniedException(
                             "You do not have permission to override item price on held tickets");
@@ -1231,8 +1285,9 @@ public class HeldTicketService {
                 .setScale(2, RoundingMode.HALF_UP);
         BigDecimal invoiceDiscount = sale.getInvoiceDiscount() == null ? BigDecimal.ZERO : sale.getInvoiceDiscount();
         BigDecimal taxable = subtotal.subtract(invoiceDiscount);
-        BigDecimal tax = TaxCalculator.applyLineTaxes(sale.getLines(), invoiceDiscount);
-        BigDecimal grandTotal = taxable.add(tax).setScale(2, RoundingMode.HALF_UP);
+        boolean inclusive = TaxCalculator.TaxContext.resolve(businessSettingsRepository).inclusive();
+        BigDecimal tax = TaxCalculator.applyLineTaxes(sale.getLines(), invoiceDiscount, inclusive);
+        BigDecimal grandTotal = (inclusive ? taxable : taxable.add(tax)).setScale(2, RoundingMode.HALF_UP);
 
         sale.setSubtotal(subtotal);
         sale.setDiscountAmount(invoiceDiscount);

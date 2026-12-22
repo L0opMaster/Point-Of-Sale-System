@@ -16,6 +16,7 @@ import '../../../core/utils/l10n_extensions.dart';
 import '../../../core/widgets/pos_filter_chip.dart';
 import '../../../core/providers/store_context_provider.dart';
 import '../../../core/widgets/pos_filter_dropdown.dart';
+import '../providers/category_provider.dart';
 import '../providers/product_provider.dart';
 import '../models/modifier_models.dart';
 import '../models/product_models.dart';
@@ -217,11 +218,47 @@ class _ItemManagementScreenState extends ConsumerState<ItemManagementScreen> {
     });
   }
 
+  void _setCategoryFilter(int? categoryId) {
+    if (_filterCategoryId == categoryId) return;
+    setState(() {
+      _filterCategoryId = categoryId;
+      _currentPage = 0;
+    });
+    _loadAll(
+      query: _searchCtl.text.trim().isEmpty ? null : _searchCtl.text.trim(),
+    );
+  }
+
   void _setSort(ItemSort sort) {
     setState(() {
       _sort = sort;
       _currentPage = 0;
     });
+  }
+
+  Widget _buildCategoryFilter() {
+    final l10n = context.l10n;
+    final language = ref.watch(appLanguageProvider);
+    final categories =
+        ref.watch(categoriesProvider).valueOrNull ?? const <Category>[];
+    final selectedId = _filterCategoryId != null &&
+            categories.any((c) => c.id == _filterCategoryId)
+        ? _filterCategoryId
+        : null;
+    return PosFilterDropdown<int>(
+      key: const ValueKey('item-category-filter'),
+      value: selectedId,
+      allLabel: l10n.itemManagementCategoryFilterAll,
+      allIcon: Icons.category_outlined,
+      options: [
+        for (final cat in categories)
+          PosFilterOption<int>(
+            value: cat.id,
+            label: cat.localizedName(language),
+          ),
+      ],
+      onChanged: _setCategoryFilter,
+    );
   }
 
   /// Dropdown on the toolbar row that narrows the list to active or inactive
@@ -296,6 +333,8 @@ class _ItemManagementScreenState extends ConsumerState<ItemManagementScreen> {
               selected: _sort.name,
               onTap: () => _setSort(_sort.copyWith(name: !_sort.name)),
             ),
+            const SizedBox(width: 4),
+            _buildCategoryFilter(),
           ],
         ),
       ),
@@ -340,14 +379,16 @@ class _ItemManagementScreenState extends ConsumerState<ItemManagementScreen> {
                 }
               }
 
-              final isSearching = _searchCtl.text.trim().isNotEmpty;
+              final isFiltered =
+                  _searchCtl.text.trim().isNotEmpty ||
+                  _filterCategoryId != null;
 
               // A failed load with nothing to show is an error, whether or not a search is typed.
               if (!state.isLoading && state.products.isEmpty && state.error != null) {
                 return _buildErrorState(state.error!);
               }
 
-              if (!state.isLoading && !isSearching && state.products.isEmpty) {
+              if (!state.isLoading && !isFiltered && state.products.isEmpty) {
                 if (state.error != null) {
                   return _buildErrorState(state.error!);
                 }
@@ -374,8 +415,13 @@ class _ItemManagementScreenState extends ConsumerState<ItemManagementScreen> {
   /// The desktop table with its paging controls is not used here.
   Widget _buildItemList(List<Product> loadedProducts, {required bool loading}) {
     final l10n = context.l10n;
+    final filteredByCategory = _filterCategoryId == null
+        ? loadedProducts
+        : loadedProducts
+            .where((p) => p.categoryId == _filterCategoryId)
+            .toList();
     final products = _sort.apply(
-      _statusFilter.apply(loadedProducts),
+      _statusFilter.apply(filteredByCategory),
       ref.watch(appLanguageProvider),
     );
     final selecting = _selectedProductIds.isNotEmpty;

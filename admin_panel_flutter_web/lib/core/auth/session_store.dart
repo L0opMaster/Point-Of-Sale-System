@@ -41,9 +41,13 @@ class SharedPrefsSessionStore implements SessionStore {
 
   @override
   Future<void> write(final SavedSession session) async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setString(tokenKey, session.token);
-    await prefs.setString(userKey, jsonEncode(session.user));
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setString(tokenKey, session.token);
+      await prefs.setString(userKey, jsonEncode(session.user));
+    } catch (_) {
+      // storage blocked or quota exceeded — keep session in memory for this tab
+    }
   }
 
   @override

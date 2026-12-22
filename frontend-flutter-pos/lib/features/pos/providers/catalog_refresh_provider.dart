@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/services/api_service.dart';
+import '../../../core/sync/bootstrap_sync_service.dart';
 import '../models/qr_order_event.dart';
 import '../services/qr_order_events_client.dart';
 import 'product_provider.dart';
@@ -52,7 +54,9 @@ class CatalogRefreshNotifier extends StateNotifier<int> {
   void _refresh() {
     // ProductNotifier.loadProducts (which refresh() calls) already catches
     // its own errors into ProductState.error — nothing to catch here.
+    _ref.read(apiServiceProvider).clearReferenceCache();
     unawaited(_ref.read(productsProvider.notifier).refresh());
+    unawaited(_ref.read(bootstrapSyncServiceProvider).syncNow(force: true));
     state = state + 1;
   }
 

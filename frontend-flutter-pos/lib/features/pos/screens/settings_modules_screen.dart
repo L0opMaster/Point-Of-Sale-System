@@ -35,6 +35,8 @@ import 'print_test_screen.dart';
 import '../providers/product_provider.dart';
 import '../services/print_service.dart';
 import '../services/printing/bluetooth_printer_transport.dart';
+import '../services/printing/cash_drawer_service.dart';
+import '../services/printing/web_serial_drawer.dart';
 import '../services/printing/printer_permission.dart';
 import '../services/printing/printer_platform_support.dart';
 import '../services/printing/printer_profile.dart';
@@ -186,6 +188,7 @@ class _SettingsModulesScreenState extends ConsumerState<SettingsModulesScreen> {
   late final TextEditingController _usbProductCtl;
   bool _savingThermalConfig = false;
   bool _testPrinting = false;
+  bool _testingCashDrawer = false;
 
   // ── Pairing server address override (device-local, separate from
   // everything above — see lan_address.dart's PairingServerOverride) ──
@@ -2012,13 +2015,16 @@ class _SettingsModulesScreenState extends ConsumerState<SettingsModulesScreen> {
           _textField(_networkPortCtl, l10n.printerPort,
               keyboardType: TextInputType.number),
         ],
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            if (kDebugMode)
-              Padding(
-                padding: const EdgeInsets.only(right: PosTheme.spacingSm),
-                child: OutlinedButton.icon(
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: PosTheme.spacingSm,
+            runSpacing: PosTheme.spacingSm,
+            children: [
+              if (kDebugMode)
+                OutlinedButton.icon(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                         builder: (_) => const PrintTestScreen()),
@@ -2026,22 +2032,65 @@ class _SettingsModulesScreenState extends ConsumerState<SettingsModulesScreen> {
                   icon: const Icon(Icons.science_outlined, size: 18),
                   label: const Text('Print test suite'),
                 ),
+              OutlinedButton.icon(
+                onPressed: _testPrinting ? null : _testPrint,
+                icon: _testPrinting
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.print, size: 18),
+                label: Text(l10n.printerTestPrint),
               ),
-            OutlinedButton.icon(
-              onPressed: _testPrinting ? null : _testPrint,
-              icon: _testPrinting
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.print, size: 18),
-              label: Text(l10n.printerTestPrint),
-            ),
-            const SizedBox(width: PosTheme.spacingSm),
-            _saveButton(
-                l10n.commonSave, _savingThermalConfig, _saveThermalConfig),
-          ],
+              OutlinedButton.icon(
+                onPressed: _testingCashDrawer
+                    ? null
+                    : () async {
+                        setState(() => _testingCashDrawer = true);
+                        try {
+                          await ref.read(cashDrawerServiceProvider).testOpen();
+                          if (!mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(l10n.cashDrawerTestSuccess)),
+                          );
+                        } catch (e) {
+                          if (!mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('$e')),
+                          );
+                        } finally {
+                          if (mounted) {
+                            setState(() => _testingCashDrawer = false);
+                          }
+                        }
+                      },
+                icon: _testingCashDrawer
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.point_of_sale, size: 18),
+                label: Text(l10n.cashDrawerTestOpen),
+              ),
+              if (kIsWeb && WebSerialDrawer.isSupported)
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final ok = await WebSerialDrawer.requestPort();
+                    if (!mounted || !ok) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                          content: Text(l10n.cashDrawerWebSerialConnected)),
+                    );
+                  },
+                  icon: const Icon(Icons.usb, size: 18),
+                  label: Text(l10n.cashDrawerConnectWebSerial),
+                ),
+              _saveButton(
+                  l10n.commonSave, _savingThermalConfig, _saveThermalConfig),
+            ],
+          ),
         ),
       ],
     );

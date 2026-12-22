@@ -43,7 +43,8 @@ public class FeatureModuleService {
     /** Hard parent dependencies: enabling key auto-enables value; disabling value auto-disables key. */
     public static final Map<String, String> REQUIRES_PARENT = Map.of(
             PURCHASING, INVENTORY,
-            QR_MENU, DINING_WAITER
+            QR_MENU, DINING_WAITER,
+            SELF_SERVICE_BRANCHES, SELF_SERVICE_TERMINALS
     );
 
     public record ModuleSpec(String key, String displayName, String category, boolean defaultEnabled, String requires) {}
@@ -58,7 +59,7 @@ public class FeatureModuleService {
             new ModuleSpec(DINING_WAITER, "Dining Tables, Reservations & Waiter", "COMPANION", true, null),
             new ModuleSpec(QR_MENU, "Customer QR Self-Order Menu", "COMPANION", true, DINING_WAITER),
             new ModuleSpec(SELF_SERVICE_TERMINALS, "Allow Client Terminal Management", "SCALING", false, null),
-            new ModuleSpec(SELF_SERVICE_BRANCHES, "Allow Client Branch Management", "SCALING", false, null),
+            new ModuleSpec(SELF_SERVICE_BRANCHES, "Allow Client Branch Management", "SCALING", false, SELF_SERVICE_TERMINALS),
             new ModuleSpec(AUDIT_LOGS, "Activity & Security Audit Logs", "BUSINESS", false, null)
     );
 
@@ -76,6 +77,13 @@ public class FeatureModuleService {
     private final JdbcTemplate jdbc;
     private final AuthorityService authorityService;
     private volatile Map<String, Boolean> cache;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private AuditService auditService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.kaknnea.pos.repository.UserRepository userRepository;
 
     public FeatureModuleService(JdbcTemplate jdbc, AuthorityService authorityService) {
         this.jdbc = jdbc;
@@ -178,7 +186,7 @@ public class FeatureModuleService {
             return DINING_WAITER;
         }
         // Self-Service Terminal & Device Management (vendor-controlled, default OFF)
-        if (p.equals("DEVICE_TERMINATE") || p.equals("DEVICE_TERMINATE_ALL")) {
+        if (p.equals("DEVICE_TERMINATE") || p.equals("DEVICE_TERMINATE_ALL") || p.equals("DEVICE_SELF_REGISTER")) {
             return SELF_SERVICE_TERMINALS;
         }
         // Activity & Security Audit Logs (vendor-controlled)
@@ -206,6 +214,7 @@ public class FeatureModuleService {
     public Set<String> selfServicePermissions() {
         java.util.LinkedHashSet<String> extra = new java.util.LinkedHashSet<>();
         if (isEnabled(SELF_SERVICE_TERMINALS)) {
+            extra.add("SHIFTS_REGISTERS_VIEW");
             extra.add("SHIFTS_REGISTERS_MANAGE");
             extra.add("SHIFTS_REGISTERS_BIND_DEVICE");
             extra.add("DEVICE_TERMINATE");
@@ -309,6 +318,18 @@ public class FeatureModuleService {
                 jdbc.update(
                         "insert into company_feature_modules (module_key, display_name, category, enabled, enabled_since, updated_at, updated_by) values (?,?,?,?,?,?,?)",
                         targetSpec.key(), targetSpec.displayName(), targetSpec.category(), enabled, enabled ? tsNow : null, tsNow, actor);
+            }
+            if (auditService != null && wasEnabled != enabled) {
+                com.kaknnea.pos.domain.User actorUser = (userRepository != null && actor != null)
+                        ? userRepository.findByEmail(actor).orElse(null)
+                        : null;
+                auditService.logPlatform(
+                        actorUser,
+                        "PLATFORM_MODULE_UPDATED",
+                        "CompanyFeatureModule",
+                        targetKey,
+                        Map.of("enabled", wasEnabled),
+                        Map.of("enabled", enabled));
             }
         }
 

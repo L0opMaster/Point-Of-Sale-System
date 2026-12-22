@@ -6,9 +6,9 @@ import 'package:frontend_flutter_mobile_app/features/inventory/services/inventor
 import 'package:frontend_flutter_mobile_app/features/reports/models/report_models.dart';
 import 'package:frontend_flutter_mobile_app/l10n/generated/app_localizations.dart';
 
-bool _hasImageXObject(List<int> bytes) {
+int _imageXObjectCount(List<int> bytes) {
   final text = String.fromCharCodes(bytes);
-  return text.contains('/Subtype /Image') || text.contains('/Subtype/Image');
+  return RegExp(r'/Subtype\s*/Image').allMatches(text).length;
 }
 
 DailyPurchase _p(
@@ -51,9 +51,9 @@ void main() {
 
       expect(String.fromCharCodes(bytes!.sublist(0, 5)), '%PDF-');
       expect(
-        _hasImageXObject(bytes),
-        isFalse,
-      ); // plain English: fast vector text
+        _imageXObjectCount(bytes),
+        lessThanOrEqualTo(2),
+      ); // plain English: header logo (+ alpha mask) only, body rows stay vector text
     });
 
     testWidgets('more purchases make a bigger document, and none still works', (
@@ -90,7 +90,7 @@ void main() {
           generatedAt: DateTime(2026, 10, 6),
         ),
       );
-      expect(_hasImageXObject(bytes!), isTrue);
+      expect(_imageXObjectCount(bytes!), greaterThan(2));
     });
   });
 

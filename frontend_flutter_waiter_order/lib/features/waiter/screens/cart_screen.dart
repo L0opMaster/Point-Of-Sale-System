@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pos_core_commons/pos_core_commons.dart';
 
 import '../../../core/config/currency_utils.dart';
 import '../../../core/config/waiter_theme.dart';
@@ -32,7 +33,7 @@ class CartScreen extends ConsumerStatefulWidget {
 
 class _CartScreenState extends ConsumerState<CartScreen> {
   bool _isSubmitting = false;
-  final String _roundId = 'waiter-${DateTime.now().millisecondsSinceEpoch}';
+  final String _roundId = 'waiter-${TerminalIdStore.uuidV4()}';
 
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context);

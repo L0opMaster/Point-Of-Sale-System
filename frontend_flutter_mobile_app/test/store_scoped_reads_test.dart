@@ -13,7 +13,7 @@ void main() {
   test('lists, store-scoped reports and finance reports get the store; other reads and writes do not', () {
     StoreScopedReads.deviceStoreId = 4;
     for (final path in [
-      '/api/pos/sales', '/api/pos/sales/active-shift', '/api/tables', '/api/tables/active', '/api/tables/stats', '/api/pos/reservations', '/api/pos/dining-sessions/open', '/api/pos/open-tickets', '/api/pos/held-tickets', '/api/pos/predefined-tickets', '/api/pos/predefined-tickets/occupancy', '/api/shifts', '/api/shifts/active', '/api/shifts/current', '/api/shifts/history', '/api/shifts/pending-approval', '/api/shifts/x-report/current', '/api/expenses', '/api/other-incomes', '/api/purchase-orders',
+      '/api/products', '/api/pos/sales', '/api/pos/sales/active-shift', '/api/tables', '/api/tables/active', '/api/tables/stats', '/api/pos/reservations', '/api/pos/dining-sessions/open', '/api/pos/open-tickets', '/api/pos/held-tickets', '/api/pos/predefined-tickets', '/api/pos/predefined-tickets/occupancy', '/api/shifts', '/api/shifts/active', '/api/shifts/current', '/api/shifts/history', '/api/shifts/pending-approval', '/api/shifts/x-report/current', '/api/expenses', '/api/other-incomes', '/api/purchase-orders',
       '/api/purchase-returns', '/api/goods-receipts', '/api/purchases', '/api/purchase-rfqs', '/api/supplier-invoices',
       '/api/reports/daily', '/api/reports/sales', '/api/reports/monthly', '/api/reports/stock-movements',
       '/api/reports/profit-loss', '/api/reports/income', '/api/reports/purchase-cost', '/api/reports/inventory-valuation',
@@ -22,7 +22,7 @@ void main() {
       StoreScopedReads.addTo(o);
       expect(o.queryParameters['storeId'], 4, reason: path);
     }
-    for (final path in ['/api/reports/expense', '/api/pos/sales/5/receipt', '/api/products']) {
+    for (final path in ['/api/reports/expense', '/api/pos/sales/5/receipt']) {
       final o = _req('GET', path);
       StoreScopedReads.addTo(o);
       expect(o.queryParameters.containsKey('storeId'), isFalse, reason: path);

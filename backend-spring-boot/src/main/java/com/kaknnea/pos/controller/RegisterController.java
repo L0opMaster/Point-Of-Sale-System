@@ -54,6 +54,12 @@ public class RegisterController {
         return registerService.update(id, request);
     }
 
+    @DeleteMapping("/{id}")
+    @PreAuthorize(MANAGE)
+    public void delete(@PathVariable Long id) {
+        registerService.delete(id);
+    }
+
     /** Force-unbind: frees this register from whichever POS device holds it, so another device can take it. */
     @PostMapping("/{id}/unbind")
     @PreAuthorize(TERMINATE)

@@ -12,6 +12,9 @@ import '../models/production_models.dart';
 import '../providers/production_provider.dart';
 
 class _DraftComponent {
+  _DraftComponent({this.initialProductId});
+
+  final int? initialProductId;
   Product? product;
   final TextEditingController qtyCtl = TextEditingController(text: '1');
 }
@@ -50,7 +53,7 @@ class _CreateRecipeState extends ConsumerState<CreateRecipe> {
       if (recipe.lines.isNotEmpty) {
         _components.clear();
         for (final line in recipe.lines) {
-          final comp = _DraftComponent();
+          final comp = _DraftComponent(initialProductId: line.componentProductId);
           comp.qtyCtl.text = line.componentQuantity.toString();
           _components.add(comp);
         }
@@ -105,8 +108,10 @@ class _CreateRecipeState extends ConsumerState<CreateRecipe> {
     }
 
     final lines = <RecipeLine>[];
+    final loadedProducts = ref.read(productsProvider).products;
     for (final c in _components) {
-      final product = c.product;
+      final product = c.product ??
+          loadedProducts.where((p) => p.id == c.initialProductId).firstOrNull;
       if (product == null) continue;
       final issue = checkQuantityText(
         c.qtyCtl.text,
@@ -249,6 +254,10 @@ class _CreateRecipeState extends ConsumerState<CreateRecipe> {
 
   Widget _buildComponentRow(int index, List<Product> products, AppLanguage lang) {
     final comp = _components[index];
+    final resolvedProduct = comp.product ??
+        (comp.initialProductId == null
+            ? null
+            : products.where((p) => p.id == comp.initialProductId).firstOrNull);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
@@ -256,7 +265,8 @@ class _CreateRecipeState extends ConsumerState<CreateRecipe> {
           Expanded(
             flex: 3,
             child: DropdownButtonFormField<Product>(
-              initialValue: comp.product,
+              key: ValueKey('recipe-comp-$index-${resolvedProduct?.id}'),
+              initialValue: resolvedProduct,
               isExpanded: true,
               decoration: InputDecoration(labelText: context.l10n.createRecipeComponentLabel, border: const OutlineInputBorder(), isDense: true),
               items: products
@@ -272,7 +282,7 @@ class _CreateRecipeState extends ConsumerState<CreateRecipe> {
               controller: comp.qtyCtl,
               decoration: InputDecoration(labelText: context.l10n.cartQty, border: const OutlineInputBorder(), isDense: true),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: quantityInputFormatters(allowsFraction: comp.product?.stockUnitAllowsFraction ?? true),
+              inputFormatters: quantityInputFormatters(allowsFraction: resolvedProduct?.stockUnitAllowsFraction ?? true),
               autovalidateMode: AutovalidateMode.onUserInteraction,
               validator: (v) => validateQuantityField(context, v,
                   allowsFraction: comp.product?.stockUnitAllowsFraction ?? true, requirePositive: true),

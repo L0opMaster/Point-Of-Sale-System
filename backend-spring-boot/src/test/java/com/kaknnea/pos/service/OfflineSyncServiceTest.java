@@ -560,6 +560,18 @@ class OfflineSyncServiceTest {
         coffee.setTrackInventory(false);
         coffee.setTaxEnabled(false);
 
+        com.kaknnea.pos.domain.ModifierGroup sizeGroup = new com.kaknnea.pos.domain.ModifierGroup();
+        sizeGroup.setId(1L);
+        sizeGroup.setNameEn("Size");
+        sizeGroup.setActive(true);
+        com.kaknnea.pos.domain.ModifierOption largeOption = new com.kaknnea.pos.domain.ModifierOption();
+        largeOption.setId(2L);
+        largeOption.setNameEn("Large");
+        largeOption.setPriceDelta(new BigDecimal("0.50"));
+        largeOption.setActive(true);
+        sizeGroup.setOptions(List.of(largeOption));
+        coffee.setModifierGroups(List.of(sizeGroup));
+
         PolicyGate policyGate = mock(PolicyGate.class);
         SecurityPolicyService securityPolicy = mock(SecurityPolicyService.class);
         ReflectionTestUtils.setField(saleService, "policyGate", policyGate);
@@ -596,6 +608,25 @@ class OfflineSyncServiceTest {
             assertEquals(0, new BigDecimal("3.50").compareTo(resp.getGrandTotal()));
             verify(policyGate, never()).require(
                     eq(PolicyGate.Rule.PRICE_OVERRIDE), any(), any(), any(), any(), any(), any());
+        }
+
+        // Tampered negative client priceDelta must be ignored; DB option delta (+0.50) governs catalog (3.50)
+        // so sending unitPrice=1.00 triggers PRICE_OVERRIDE approval.
+        SaleDtos.SaleLineRequest tamperedLine = new SaleDtos.SaleLineRequest();
+        tamperedLine.setProductId(5L);
+        tamperedLine.setQuantity(BigDecimal.ONE);
+        tamperedLine.setUnitPrice(new BigDecimal("1.00"));
+        tamperedLine.setModifierData("[{\"groupId\":1,\"groupName\":\"Size\",\"optionId\":2,\"optionName\":\"Large\",\"priceDelta\":-2.00}]");
+        SaleDtos.SaleCreateRequest tamperedReq = new SaleDtos.SaleCreateRequest();
+        tamperedReq.setStoreId(1L);
+        tamperedReq.setLines(List.of(tamperedLine));
+
+        try (MockedStatic<SecurityUtil> sec = mockStatic(SecurityUtil.class)) {
+            sec.when(SecurityUtil::currentUsername).thenReturn("cashier@kaknnea.local");
+            saleService.create(tamperedReq);
+
+            verify(policyGate).require(
+                    eq(PolicyGate.Rule.PRICE_OVERRIDE), any(), any(), eq(new BigDecimal("2.50")), any(), any(), any());
         }
     }
 

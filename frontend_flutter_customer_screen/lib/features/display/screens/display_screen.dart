@@ -67,7 +67,22 @@ class DisplayScreen extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: ref.watch(mainColorProvider),
         foregroundColor: Colors.white,
-        title: Text(strings.displayTitle),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipOval(
+              child: Image.asset(
+                'assets/icons/brand_logo.png',
+                width: 28,
+                height: 28,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(strings.displayTitle),
+          ],
+        ),
         actions: buildAppBarActions(
           context: context,
           ref: ref,

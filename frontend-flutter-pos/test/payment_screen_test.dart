@@ -26,8 +26,9 @@ class _RecordingSaleService extends SaleService {
   @override
   Future<SaleResponse> paySale(
     int saleId,
-    List<Map<String, dynamic>> payments,
-  ) async {
+    List<Map<String, dynamic>> payments, {
+    String? idempotencyKey,
+  }) async {
     paidSplits.add(payments);
     return SaleResponse(
       id: saleId,

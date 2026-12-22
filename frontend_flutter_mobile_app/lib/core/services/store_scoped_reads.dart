@@ -30,6 +30,11 @@ class StoreScopedReads {
   }
 
   static const Set<String> _lists = <String>{
+    '/api/products',
+    '/api/products/pos-catalog',
+    '/api/inventory/stocks',
+    '/api/daily-purchases',
+    '/api/devices',
     '/api/pos/sales',
     '/api/pos/sales/active-shift',
     '/api/tables',
@@ -47,6 +52,8 @@ class StoreScopedReads {
     '/api/shifts/history',
     '/api/shifts/pending-approval',
     '/api/shifts/x-report/current',
+    '/api/shifts/daily-close',
+    '/api/owner/eod',
     '/api/purchase-orders',
     '/api/purchase-returns',
     '/api/purchase-rfqs',

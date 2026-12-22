@@ -54,6 +54,7 @@ class _CapturingThermalPrinter extends ThermalPrinterService {
     ReceiptViewModel receipt,
     PrinterConfig config, {
     double scaleOffset = 0,
+    bool openCashDrawer = false,
   }) async {
     printed = receipt;
   }
@@ -131,8 +132,9 @@ class _HalfOnlineSaleService extends SaleService {
   @override
   Future<SaleResponse> paySale(
     int saleId,
-    List<Map<String, dynamic>> payments,
-  ) async {
+    List<Map<String, dynamic>> payments, {
+    String? idempotencyKey,
+  }) async {
     payCalls++;
     if (failPayOffline) {
       throw NetworkUnavailableException(

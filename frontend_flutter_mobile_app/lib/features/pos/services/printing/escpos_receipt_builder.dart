@@ -4,6 +4,7 @@ import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:flutter/widgets.dart';
 import 'package:image/image.dart' as img;
 
+import '../../../../core/services/printing/brand_print_logo.dart';
 import '../../../../core/services/printing/print_typography.dart';
 import '../../../../core/utils/print_perf.dart';
 import 'printer_profile.dart';
@@ -159,9 +160,18 @@ class EscPosReceiptBuilder {
           () => bandedImageRaster(generator, image),
         );
       } else {
+        final thermalLogo = receipt.isTicketSlip
+            ? null
+            : await BrandPrintLogo.loadThermalRasterForPaper(paperSize);
         bytes += timePrintStageSync(
           'escposLatinText',
-          () => _buildLatinText(generator, receipt, paperSize, scaleOffset),
+          () => _buildLatinText(
+            generator,
+            receipt,
+            paperSize,
+            scaleOffset,
+            logoImage: thermalLogo,
+          ),
         );
       }
 
@@ -216,8 +226,9 @@ class EscPosReceiptBuilder {
     Generator generator,
     ReceiptViewModel receipt,
     PrinterPaperSize paperSize,
-    double scaleOffset,
-  ) {
+    double scaleOffset, {
+    img.Image? logoImage,
+  }) {
     var bytes = <int>[];
     final base = paperSize == PrinterPaperSize.mm58
         ? ReceiptFontSizes.mm58
@@ -400,6 +411,9 @@ class EscPosReceiptBuilder {
         align: PosAlign.center,
         roleSize: base.subHeader,
       );
+    }
+    if (logoImage != null) {
+      bytes += bandedImageRaster(generator, logoImage, align: PosAlign.center);
     }
     line(
       receipt.businessName,

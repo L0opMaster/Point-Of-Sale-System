@@ -20,78 +20,79 @@ import 'product_selection_screen.dart';
 /// submission becomes its own `Sale`, sharing the table's dining session —
 /// see the backend's `WaiterOrderService`), so this screen doesn't filter
 /// by status, just shows it as a badge.
-class TableSelectionScreen extends ConsumerWidget {
+class TableSelectionScreen extends ConsumerStatefulWidget {
   const TableSelectionScreen({super.key});
 
-  /// For an OCCUPIED table, checks whether it actually has an active
-  /// session with orders on it and, if so, warns the waiter before they
-  /// start a new cart — "this table already has N order(s) on ticket
-  /// TK-xxx, your order will join it" — since the backend attaches every
-  /// new order to the table's existing session regardless (see
-  /// `WaiterOrderService.getOrOpenActiveSession`), the waiter should know
-  /// that up front rather than assume they're starting a fresh tab. Falls
-  /// through to the normal flow (no dialog) if the lookup fails, the table
-  /// turns out to have no active session, or the waiter confirms — only an
-  /// explicit Cancel stops the table from being selected.
-  Future<void> _handleTap(
-    final BuildContext context,
-    final WidgetRef ref,
-    final WaiterTable table,
-  ) async {
-    if (table.status.toUpperCase() == 'OCCUPIED') {
-      ActiveTableSession? session;
-      try {
-        session = await ref
-            .read(diningSessionServiceProvider)
-            .getActive(table.id);
-      } catch (_) {
-        session = null;
-      }
-      if (!context.mounted) return;
-      if (session != null && session.orderCount > 0) {
-        final l10n = AppLocalizations.of(context);
-        final total = formatAmount(session.grandTotal, session.currency);
-        final proceed = await showDialog<bool>(
-          context: context,
-          builder: (final dialogContext) => AlertDialog(
-            title: Text(l10n.tableActiveSessionTitle),
-            content: Text(
-              l10n.tableActiveSessionMessage(
-                table.label,
-                session!.orderCount,
-                session.ticketNumber ?? '#${session.id}',
-                total,
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: Text(l10n.commonCancel),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: Text(l10n.tableActiveSessionContinue),
-              ),
-            ],
-          ),
-        );
-        if (proceed != true || !context.mounted) return;
-      }
-    }
+  @override
+  ConsumerState<TableSelectionScreen> createState() =>
+      _TableSelectionScreenState();
+}
 
-    // Fresh cart for this attempt at ordering for this table — see
-    // WaiterCartNotifier's doc comment.
-    ref.read(waiterCartProvider.notifier).clear();
-    ref.read(selectedTableIdProvider.notifier).state = table.id;
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (final _) => ProductSelectionScreen(table: table),
-      ),
-    );
+class _TableSelectionScreenState extends ConsumerState<TableSelectionScreen> {
+  bool _tapping = false;
+
+  Future<void> _handleTap(final WaiterTable table) async {
+    if (_tapping) return;
+    if (table.status.toUpperCase() == 'OUT_OF_ORDER') return;
+    _tapping = true;
+    try {
+      if (table.status.toUpperCase() == 'OCCUPIED') {
+        ActiveTableSession? session;
+        try {
+          session = await ref
+              .read(diningSessionServiceProvider)
+              .getActive(table.id);
+        } catch (_) {
+          session = null;
+        }
+        if (!mounted) return;
+        if (session != null && session.orderCount > 0) {
+          final l10n = AppLocalizations.of(context);
+          final total = formatAmount(session.grandTotal, session.currency);
+          final proceed = await showDialog<bool>(
+            context: context,
+            builder: (final dialogContext) => AlertDialog(
+              title: Text(l10n.tableActiveSessionTitle),
+              content: Text(
+                l10n.tableActiveSessionMessage(
+                  table.label,
+                  session!.orderCount,
+                  session.ticketNumber ?? '#${session.id}',
+                  total,
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: Text(l10n.commonCancel),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  child: Text(l10n.tableActiveSessionContinue),
+                ),
+              ],
+            ),
+          );
+          if (proceed != true || !mounted) return;
+        }
+      }
+
+      // Fresh cart for this attempt at ordering for this table — see
+      // WaiterCartNotifier's doc comment.
+      ref.read(waiterCartProvider.notifier).clear();
+      ref.read(selectedTableIdProvider.notifier).state = table.id;
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (final _) => ProductSelectionScreen(table: table),
+        ),
+      );
+    } finally {
+      _tapping = false;
+    }
   }
 
   @override
-  Widget build(final BuildContext context, final WidgetRef ref) {
+  Widget build(final BuildContext context) {
     final tablesState = ref.watch(tablesProvider);
     final l10n = AppLocalizations.of(context);
 
@@ -123,9 +124,11 @@ class TableSelectionScreen extends ConsumerWidget {
                 itemCount: tables.length,
                 itemBuilder: (final context, final index) {
                   final table = tables[index];
+                  final isOutOfOrder =
+                      table.status.toUpperCase() == 'OUT_OF_ORDER';
                   return _TableTile(
                     table: table,
-                    onTap: () => _handleTap(context, ref, table),
+                    onTap: isOutOfOrder ? null : () => _handleTap(table),
                   );
                 },
               ),
@@ -178,15 +181,18 @@ class _TableTile extends StatelessWidget {
   const _TableTile({required this.table, required this.onTap});
 
   final WaiterTable table;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(final BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final color = _statusColor(table.status);
-    return Card(
-      child: InkWell(
-        onTap: onTap,
+    final disabled = onTap == null;
+    return Opacity(
+      opacity: disabled ? 0.55 : 1.0,
+      child: Card(
+        child: InkWell(
+          onTap: onTap,
         borderRadius: BorderRadius.circular(WaiterTheme.radiusMedium),
         child: Padding(
           padding: const EdgeInsets.all(WaiterTheme.spacingSm),
@@ -205,12 +211,13 @@ class _TableTile extends StatelessWidget {
               const SizedBox(height: WaiterTheme.spacingXs),
               Text(
                 _statusLabel(l10n, table.status),
-                style: TextStyle(
-                  fontSize: WaiterTheme.fontSizeXs,
-                  color: color,
+                  style: TextStyle(
+                    fontSize: WaiterTheme.fontSizeXs,
+                    color: color,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

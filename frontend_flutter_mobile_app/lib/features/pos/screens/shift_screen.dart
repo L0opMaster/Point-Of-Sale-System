@@ -78,6 +78,7 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
     // active-shift card (with live Cash In/Out/Close buttons) for a shift
     // that had already been closed, until the screen was reopened and
     // re-fetched `/api/shifts/current`, which already filters to OPEN only.
+    final bool isPendingApproval = currentShift != null && currentShift.isPendingApproval;
     final bool shiftIsInactive =
         currentShift == null || !shiftState.isShiftOpen;
     if (!shiftIsInactive && _loadedShiftId != currentShift.id) {
@@ -106,7 +107,18 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
         controller: _scrollController,
         padding: const EdgeInsets.all(16),
         children: [
-          if (shiftIsInactive)
+          if (isPendingApproval)
+            _ShiftSummaryCard(
+              title: 'Shift #${currentShift.id} Pending Manager Approval',
+              subtitle:
+                  'Cash variance requires manager approval before this shift is finalized.',
+              child: OutlinedButton.icon(
+                onPressed: () => ref.read(shiftProvider.notifier).loadCurrentShift(),
+                icon: const Icon(Icons.refresh),
+                label: Text(context.l10n.commonRefresh),
+              ),
+            )
+          else if (shiftIsInactive)
             _ShiftSummaryCard(
               title: context.l10n.shiftScreenNoOpenShiftTitle,
               subtitle: context.l10n.shiftScreenNoOpenShiftSubtitle,
@@ -238,9 +250,11 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
     bool submitting = false;
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text(dialogContext.l10n.shiftScreenOpenShift),
+      builder: (dialogContext) => _DialogControllerOwner(
+        controllers: [controller],
+        child: StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            title: Text(dialogContext.l10n.shiftScreenOpenShift),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -318,6 +332,7 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
             ),
           ],
         ),
+        ),
       ),
     );
   }
@@ -354,9 +369,11 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
     bool submitting = false;
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text(dialogContext.l10n.shiftScreenCloseShift),
+      builder: (dialogContext) => _DialogControllerOwner(
+        controllers: [controller],
+        child: StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            title: Text(dialogContext.l10n.shiftScreenCloseShift),
           // Wrapped in a scroll view — same overflow risk as the Cash
           // In/Out dialog once the on-screen keyboard shrinks available
           // height, worse here since the blockers banner can also be showing.
@@ -431,15 +448,31 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
               child: Text(dialogContext.l10n.commonCancel),
             ),
             ElevatedButton(
-              // Guards against a double-tap/slow-network firing a second
-              // POST /api/shifts/{id}/close before the first one returns.
-              onPressed: submitting
+              // Block closing while offline sales remain unsynced/conflicted
+              // so a closed Z-report shift does not diverge from late outbox replays,
+              // and guard against double-taps.
+              onPressed: (submitting ||
+                      connAfterDrain.pendingCount > 0 ||
+                      connAfterDrain.conflictCount > 0)
                   ? null
                   : () async {
+                      final parsedClosing = double.tryParse(controller.text.trim());
+                      if (parsedClosing == null || parsedClosing < 0) {
+                        ScaffoldMessenger.of(dialogContext).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              dialogContext.l10n.shiftScreenCloseShiftFailed(
+                                'Enter a valid counted cash amount',
+                              ),
+                            ),
+                          ),
+                        );
+                        return;
+                      }
                       setDialogState(() => submitting = true);
                       try {
                         await shiftNotifier.closeShift(
-                          closingCash: double.tryParse(controller.text) ?? 0,
+                          closingCash: parsedClosing,
                         );
                         if (dialogContext.mounted) {
                           Navigator.of(dialogContext).pop();
@@ -468,6 +501,7 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
             ),
           ],
         ),
+        ),
       ),
     );
   }
@@ -479,103 +513,149 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
   ) async {
     final amountCtl = TextEditingController();
     final reasonCtl = TextEditingController();
+    bool submitting = false;
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(type.label),
-        // Wrapped in a scroll view so the on-screen keyboard shrinking the
-        // available height (especially the Khmer keyboard, which is taller
-        // than the Latin one — see the reported overflow) makes this
-        // content scroll instead of overflowing the dialog.
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: amountCtl,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: InputDecoration(
-                  labelText: dialogContext.l10n.receiptAmount,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: reasonCtl,
-                decoration: InputDecoration(
-                  labelText: dialogContext.l10n.shiftScreenReasonLabel,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(dialogContext.l10n.commonCancel),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final amount = double.tryParse(amountCtl.text) ?? 0;
-              final reason = reasonCtl.text.trim();
-              // A reason is always sent (the server requires one for every cash event).
-              if (reason.isEmpty) {
-                ScaffoldMessenger.of(dialogContext).showSnackBar(
-                  SnackBar(
-                    content: Text(dialogContext.l10n.shiftScreenReasonRequired),
+      builder: (dialogContext) => _DialogControllerOwner(
+        controllers: [amountCtl, reasonCtl],
+        child: StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            title: Text(type.label),
+          // Wrapped in a scroll view so the on-screen keyboard shrinking the
+          // available height (especially the Khmer keyboard, which is taller
+          // than the Latin one — see the reported overflow) makes this
+          // content scroll instead of overflowing the dialog.
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: amountCtl,
+                  enabled: !submitting,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
                   ),
-                );
-                return;
-              }
-              try {
-                // Cash going out above the store's limit needs a manager. The limit comes from the server (GET /api/auth/me),
-                // and the app asks in AUDIT mode too.
-                final needsApproval = type == CashEventType.cashOut &&
-                    ApprovalRules.cashOutNeedsApproval(
-                        ref.read(currentUserProvider), ref.read(storePolicyProvider), amount);
-                await ApprovalCoordinator.run<void>(
-                  (tokens) => ref
-                      .read(cashEventProvider.notifier)
-                      .createForShift(
-                        shiftId: shiftId,
-                        type: type,
-                        amount: amount,
-                        reason: reason,
-                        approvalToken: tokens.isEmpty ? null : tokens.first,
-                      ),
-                  upfront: needsApproval
-                      ? [
-                          ApprovalRequest(
-                            actionType: 'CASH_EVENT_OVERLIMIT',
-                            targetId: shiftId,
-                            amount: ApprovalRules.round2(amount),
+                  decoration: InputDecoration(
+                    labelText: dialogContext.l10n.receiptAmount,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: reasonCtl,
+                  enabled: !submitting,
+                  decoration: InputDecoration(
+                    labelText: dialogContext.l10n.shiftScreenReasonLabel,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: submitting
+                  ? null
+                  : () => Navigator.of(dialogContext).pop(),
+              child: Text(dialogContext.l10n.commonCancel),
+            ),
+            ElevatedButton(
+              onPressed: submitting
+                  ? null
+                  : () async {
+                      final amount = double.tryParse(amountCtl.text.trim()) ?? 0;
+                      final reason = reasonCtl.text.trim();
+                      // A reason is always sent (the server requires one for every cash event).
+                      if (reason.isEmpty) {
+                        ScaffoldMessenger.of(dialogContext).showSnackBar(
+                          SnackBar(
+                            content: Text(dialogContext.l10n.shiftScreenReasonRequired),
                           ),
-                        ]
-                      : const [],
-                );
-                if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-              } catch (e) {
-                if (!dialogContext.mounted) return;
-                ScaffoldMessenger.of(dialogContext).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      dialogContext.l10n.shiftScreenSaveCashEventFailed(
-                        apiErrorText(dialogContext, e),
-                      ),
-                    ),
-                  ),
-                );
-              }
-            },
-            child: Text(dialogContext.l10n.commonSave),
-          ),
-        ],
+                        );
+                        return;
+                      }
+                      setDialogState(() => submitting = true);
+                      try {
+                        // Cash going out above the store's limit needs a manager. The limit comes from the server (GET /api/auth/me),
+                        // and the app asks in AUDIT mode too.
+                        final needsApproval = type == CashEventType.cashOut &&
+                            ApprovalRules.cashOutNeedsApproval(
+                                ref.read(currentUserProvider), ref.read(storePolicyProvider), amount);
+                        await ApprovalCoordinator.run<void>(
+                          (tokens) => ref
+                              .read(cashEventProvider.notifier)
+                              .createForShift(
+                                shiftId: shiftId,
+                                type: type,
+                                amount: amount,
+                                reason: reason,
+                                approvalToken: tokens.isEmpty ? null : tokens.first,
+                              ),
+                          upfront: needsApproval
+                              ? [
+                                  ApprovalRequest(
+                                    actionType: 'CASH_EVENT_OVERLIMIT',
+                                    targetId: shiftId,
+                                    amount: ApprovalRules.round2(amount),
+                                  ),
+                                ]
+                              : const [],
+                        );
+                        if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+                      } catch (e) {
+                        if (!dialogContext.mounted) return;
+                        setDialogState(() => submitting = false);
+                        ScaffoldMessenger.of(dialogContext).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              dialogContext.l10n.shiftScreenSaveCashEventFailed(
+                                apiErrorText(dialogContext, e),
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+                    },
+              child: submitting
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(dialogContext.l10n.commonSave),
+            ),
+          ],
+        ),
+        ),
       ),
     );
   }
+}
+
+class _DialogControllerOwner extends StatefulWidget {
+  const _DialogControllerOwner({
+    required this.controllers,
+    required this.child,
+  });
+
+  final List<TextEditingController> controllers;
+  final Widget child;
+
+  @override
+  State<_DialogControllerOwner> createState() => _DialogControllerOwnerState();
+}
+
+class _DialogControllerOwnerState extends State<_DialogControllerOwner> {
+  @override
+  void dispose() {
+    for (final c in widget.controllers) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Main-color border and tint on hover/press for the theme's grey outlined

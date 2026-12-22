@@ -72,7 +72,7 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
           );
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
-      Navigator.of(context).pop();
+      Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
       messenger.showSnackBar(
         SnackBar(content: Text('${l10n.changePasswordSuccess}. Please sign in again.')),
       );

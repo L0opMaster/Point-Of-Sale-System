@@ -183,7 +183,7 @@ class DiningPermissionGuardsTest {
         exactly(KitchenTicketController.class, "markCustomerReceived", "DINING_KITCHEN_DELIVER");
         exactly(WaiterOrderController.class, "submit", "DINING_KITCHEN_SEND");
         for (String m : List.of("accept", "reject", "createKitchenTicket")) exactly(SaleController.class, m, "DINING_KITCHEN_SEND");
-        exactly(SaleController.class, "getKitchenTicket", "DINING_KITCHEN_VIEW");
+        exactly(SaleController.class, "getKitchenTicket", "DINING_KITCHEN_VIEW", "DINING_KITCHEN_SEND", "DINING_KITCHEN_OPERATE", "DINING_KITCHEN_CANCEL", "DINING_KITCHEN_DELIVER");
     }
 
     @Test

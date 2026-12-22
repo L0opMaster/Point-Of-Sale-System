@@ -22,6 +22,7 @@ class AwaitingAssignmentScreen extends ConsumerWidget {
       title: l10n.deviceGateAwaitingTitle,
       body: l10n.deviceGateAwaitingBody,
       detail: terminalId == null ? null : l10n.deviceGateDeviceId(terminalId!),
+      copyValue: terminalId,
     );
   }
 }
@@ -49,12 +50,14 @@ class _GateScaffold extends ConsumerWidget {
     required this.title,
     required this.body,
     this.detail,
+    this.copyValue,
   });
 
   final IconData icon;
   final String title;
   final String body;
   final String? detail;
+  final String? copyValue;
 
   @override
   Widget build(final BuildContext context, final WidgetRef ref) {
@@ -94,11 +97,13 @@ class _GateScaffold extends ConsumerWidget {
                     Center(
                       child: TextButton.icon(
                         icon: const Icon(Icons.copy, size: 16),
-                        label: const Text('Copy Device ID'),
+                        label: Text(l10n.deviceGateCopyId),
                         onPressed: () {
-                          Clipboard.setData(ClipboardData(text: detail!));
+                          Clipboard.setData(
+                            ClipboardData(text: copyValue ?? detail!),
+                          );
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Device ID copied')),
+                            SnackBar(content: Text(l10n.deviceGateIdCopied)),
                           );
                         },
                       ),

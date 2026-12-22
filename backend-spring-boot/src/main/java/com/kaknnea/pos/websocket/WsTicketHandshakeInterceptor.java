@@ -24,7 +24,7 @@ public class WsTicketHandshakeInterceptor implements HandshakeInterceptor {
     private final WsTicketService tickets;
     private final boolean legacyTokenEnabled;
 
-    public WsTicketHandshakeInterceptor(WsTicketService tickets, @Value("${ws.legacy-token.enabled:true}") boolean legacyTokenEnabled) {
+    public WsTicketHandshakeInterceptor(WsTicketService tickets, @Value("${ws.legacy-token.enabled:false}") boolean legacyTokenEnabled) {
         this.tickets = tickets;
         this.legacyTokenEnabled = legacyTokenEnabled;
     }

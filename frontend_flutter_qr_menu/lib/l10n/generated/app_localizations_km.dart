@@ -233,14 +233,14 @@ class AppLocalizationsKm extends AppLocalizations {
   String get orderSentTitleNew => 'ការកម្មង់ត្រូវបានផ្ញើ!';
 
   @override
-  String get orderSentTitleUpdated => 'ការកម្មង់ត្រូវបានធ្វើបច្ចុប្បន្នភាព!';
+  String get orderSentTitleUpdated => 'ការកម្មង់ត្រូវបានទទួលរួចហើយ';
 
   @override
   String get orderSentSubtitleNew => 'ភោជនីយដ្ឋានបានទទួលការកម្មង់របស់អ្នកហើយ។';
 
   @override
   String get orderSentSubtitleUpdated =>
-      'មុខម្ហូបថ្មីរបស់អ្នកត្រូវបានបន្ថែមទៅការកម្មង់របស់អ្នក។';
+      'ការកម្មង់របស់អ្នកត្រូវបានបញ្ជូនរួចរាល់ហើយ។';
 
   @override
   String get orderSentNumberLabel => 'លេខការកម្មង់';

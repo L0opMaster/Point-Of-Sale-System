@@ -360,4 +360,10 @@ class AppLocalizationsKm extends AppLocalizations {
   @override
   String get enrollCodeInvalid =>
       'លេខកូដនោះមិនត្រឹមត្រូវទេ (មិនស្គាល់ ប្រើរួចហើយ ឬផុតកំណត់)។';
+
+  @override
+  String get deviceGateCopyId => 'ចម្លងលេខសម្គាល់ឧបករណ៍';
+
+  @override
+  String get deviceGateIdCopied => 'បានចម្លងលេខសម្គាល់ឧបករណ៍';
 }

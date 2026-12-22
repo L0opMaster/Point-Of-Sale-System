@@ -107,21 +107,42 @@ class _PlatformModulesScreenState extends ConsumerState<PlatformModulesScreen> {
     },
   };
 
-  Future<void> _updateDevicePolicy(final Map<String, bool> payload, {final String? message}) async {
+  Future<void> _updateDevicePolicy(
+    final Map<String, bool> payload, {
+    final String? message,
+    final bool? syncTerminalsModule,
+  }) async {
     setState(() => _updatingDevicePolicy = true);
+    bool policyUpdated = false;
     try {
       await ref.read(authServiceProvider).client.put<Map<String, dynamic>>(
             '/api/platform/security-policy',
             data: payload,
           );
+      policyUpdated = true;
+      if (mounted) {
+        ref.invalidate(platformSecurityPolicyProvider);
+      }
+      if (syncTerminalsModule != null) {
+        await ref.read(authServiceProvider).client.put<List<dynamic>>(
+              '/api/platform/modules/SELF_SERVICE_TERMINALS',
+              data: {'enabled': syncTerminalsModule},
+            );
+        if (mounted) {
+          ref.invalidate(platformModulesProvider);
+        }
+      }
       if (!mounted) return;
-      ref.invalidate(platformSecurityPolicyProvider);
       await ref.read(sessionProvider.notifier).refresh();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message ?? 'POS device & register policy updated.')),
       );
     } catch (e) {
+      if (policyUpdated && mounted) {
+        ref.invalidate(platformSecurityPolicyProvider);
+        ref.invalidate(platformModulesProvider);
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(e))));
       }
@@ -130,10 +151,19 @@ class _PlatformModulesScreenState extends ConsumerState<PlatformModulesScreen> {
     }
   }
 
-  Future<void> _applyDevicePreset(final String presetName) async {
+  Future<void> _applyDevicePreset(final String presetName, final List<PlatformModule> modules) async {
     final payload = _devicePresets[presetName];
     if (payload == null) return;
-    await _updateDevicePolicy(payload, message: 'Applied "$presetName" device policy.');
+    final bool wantTerminals = presetName != 'Simple / Easy Mode';
+    final PlatformModule? currentTerminals = modules.where((m) => m.moduleKey == 'SELF_SERVICE_TERMINALS').firstOrNull;
+    final bool? syncTerminals = (currentTerminals != null && currentTerminals.enabled != wantTerminals) ? wantTerminals : null;
+    await _updateDevicePolicy(
+      payload,
+      syncTerminalsModule: syncTerminals,
+      message: wantTerminals
+          ? 'Applied "$presetName" device policy (Owner & System Admin device/register access enabled).'
+          : 'Applied "$presetName" device policy (Easy Mode: POS works immediately without setup).',
+    );
   }
 
   static const Map<String, Map<String, bool>> _presets = {
@@ -199,7 +229,9 @@ class _PlatformModulesScreenState extends ConsumerState<PlatformModulesScreen> {
   Future<void> _clearAllCaches() async {
     setState(() => _clearingCache = true);
     try {
-      final response = await ref.read(authServiceProvider).client.post<Map<String, dynamic>>('/api/platform/cache/clear');
+      final auth = ref.read(authServiceProvider);
+      final response = await auth.client.post<Map<String, dynamic>>('/api/platform/cache/clear');
+      await auth.clearLocalCache();
       if (!mounted) return;
       final List<dynamic> cleared = (response.data?['cleared'] as List<dynamic>?) ?? const [];
       await ref.read(sessionProvider.notifier).refresh();
@@ -225,11 +257,24 @@ class _PlatformModulesScreenState extends ConsumerState<PlatformModulesScreen> {
       int changed = 0;
       for (final entry in target.entries) {
         if (byKey[entry.key] != entry.value) {
-          await ref.read(authServiceProvider).client.put<List<dynamic>>(
+          final resp = await ref.read(authServiceProvider).client.put<List<dynamic>>(
                 '/api/platform/modules/${entry.key}',
                 data: {'enabled': entry.value},
               );
           changed++;
+          final updated = resp.data;
+          if (updated != null) {
+            for (final raw in updated) {
+              if (raw is Map<String, dynamic>) {
+                final key = raw['moduleKey'] as String?;
+                if (key != null) {
+                  byKey[key] = raw['enabled'] == true;
+                }
+              }
+            }
+          } else {
+            byKey[entry.key] = entry.value;
+          }
         }
       }
       if (!mounted) return;
@@ -241,6 +286,7 @@ class _PlatformModulesScreenState extends ConsumerState<PlatformModulesScreen> {
       );
     } catch (e) {
       if (mounted) {
+        ref.invalidate(platformModulesProvider);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiErrorText(e))));
       }
     } finally {
@@ -363,6 +409,9 @@ class _PlatformModulesScreenState extends ConsumerState<PlatformModulesScreen> {
           final business = modules.where((m) => m.category == 'BUSINESS').toList();
           final companion = modules.where((m) => m.category == 'COMPANION').toList();
           final scaling = modules.where((m) => m.category == 'SCALING').toList();
+          final PlatformModule? terminalsModule =
+              modules.where((m) => m.moduleKey == 'SELF_SERVICE_TERMINALS').firstOrNull;
+          final bool terminalsEnabled = terminalsModule?.enabled ?? false;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -440,25 +489,60 @@ class _PlatformModulesScreenState extends ConsumerState<PlatformModulesScreen> {
                                 children: [
                                   FilledButton.tonalIcon(
                                     key: const ValueKey('policy-preset-easy-mode'),
-                                    onPressed: _updatingDevicePolicy ? null : () => _applyDevicePreset('Simple / Easy Mode'),
+                                    onPressed: _updatingDevicePolicy ? null : () => _applyDevicePreset('Simple / Easy Mode', modules),
                                     icon: const Icon(Icons.bolt_outlined, size: 18),
                                     label: const Text('Simple / Easy Mode (No Setup)'),
                                   ),
                                   FilledButton.tonalIcon(
                                     key: const ValueKey('policy-preset-standard'),
-                                    onPressed: _updatingDevicePolicy ? null : () => _applyDevicePreset('Standard Multi-Register'),
+                                    onPressed: _updatingDevicePolicy ? null : () => _applyDevicePreset('Standard Multi-Register', modules),
                                     icon: const Icon(Icons.point_of_sale_outlined, size: 18),
                                     label: const Text('Standard Multi-Register'),
                                   ),
                                   FilledButton.tonalIcon(
                                     key: const ValueKey('policy-preset-strict'),
-                                    onPressed: _updatingDevicePolicy ? null : () => _applyDevicePreset('Strict Enterprise Security'),
+                                    onPressed: _updatingDevicePolicy ? null : () => _applyDevicePreset('Strict Enterprise Security', modules),
                                     icon: const Icon(Icons.verified_user_outlined, size: 18),
                                     label: const Text('Strict Enterprise Security'),
                                   ),
                                 ],
                               ),
                             ),
+                            if (policy.showPosDeviceControls && terminalsModule != null && !terminalsEnabled)
+                              Container(
+                                key: const ValueKey('policy-terminals-disabled-warning'),
+                                margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).colorScheme.errorContainer,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.info_outline,
+                                        color: Theme.of(context).colorScheme.onErrorContainer),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        'Allow Client Terminal Management (SELF_SERVICE_TERMINALS) is OFF, so Owner & System Admin '
+                                        'cannot see Device/Register menus or create registers.',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: Theme.of(context).colorScheme.onErrorContainer,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    FilledButton.tonal(
+                                      key: const ValueKey('policy-enable-client-terminals'),
+                                      onPressed: (_updatingDevicePolicy || _busyKeys.contains('SELF_SERVICE_TERMINALS'))
+                                          ? null
+                                          : () => _toggle(terminalsModule, true),
+                                      child: const Text('Enable for Owner/Admin'),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             if (policy.requireDeviceRegisterBinding && !policy.showPosDeviceControls)
                               Container(
                                 key: const ValueKey('policy-binding-hidden-controls-warning'),
@@ -523,6 +607,7 @@ class _PlatformModulesScreenState extends ConsumerState<PlatformModulesScreen> {
                                   ? null
                                   : (v) => _updateDevicePolicy(
                                         {'showPosDeviceControls': v},
+                                        syncTerminalsModule: (v && terminalsModule != null && !terminalsEnabled) ? true : null,
                                         message: v
                                             ? 'POS device & register menus are now visible.'
                                             : 'POS device & register menus hidden for simpler POS UX.',

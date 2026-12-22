@@ -27,13 +27,15 @@ import org.junit.jupiter.api.Test;
 class RegisterServiceTest {
 
     private RegisterRepository registers;
+    private ShiftRepository shifts;
     private RegisterService service;
     private Store store;
 
     @BeforeEach
     void setUp() {
         registers = mock(RegisterRepository.class);
-        service = new RegisterService(registers, mock(StoreRepository.class), mock(ShiftRepository.class));
+        shifts = mock(ShiftRepository.class);
+        service = new RegisterService(registers, mock(StoreRepository.class), shifts);
         store = new Store();
         store.setId(1L);
     }
@@ -81,5 +83,21 @@ class RegisterServiceTest {
         assertEquals("This register is inactive", assertThrows(ApiException.class, () -> service.resolveForOpen(store, 6L)).getMessage());
         assertEquals("This register belongs to a different store", assertThrows(ApiException.class, () -> service.resolveForOpen(store, 7L)).getMessage());
         assertEquals("Register not found", assertThrows(ApiException.class, () -> service.resolveForOpen(store, 8L)).getMessage());
+    }
+
+    @Test
+    void deleteRefusesWhenShiftHistoryExists_andDeletesWhenUnused() {
+        Register r = register(9, store, true);
+        when(registers.findById(9L)).thenReturn(Optional.of(r));
+        when(shifts.findByRegisterIdAndStatusIn(9L, ShiftResolver.ACTIVE_STATUSES)).thenReturn(java.util.List.of());
+        when(shifts.existsByRegisterId(9L)).thenReturn(true);
+
+        ApiException err = assertThrows(ApiException.class, () -> service.delete(9L));
+        assertEquals("Register R9 has shift history and cannot be deleted; deactivate it instead", err.getMessage());
+
+        when(shifts.existsByRegisterId(9L)).thenReturn(false);
+        service.delete(9L);
+        verify(registers).delete(r);
+        verify(registers).flush();
     }
 }

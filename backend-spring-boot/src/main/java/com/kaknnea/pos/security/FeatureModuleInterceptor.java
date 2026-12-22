@@ -50,8 +50,11 @@ public class FeatureModuleInterceptor implements HandlerInterceptor {
             return null;
         }
         boolean isWrite = method != null && !method.equalsIgnoreCase("GET") && !method.equalsIgnoreCase("HEAD");
-        // Self-service terminal / device management (keep /api/devices/current/** and GET /api/registers open for Core POS & self-register)
-        if (uri.startsWith("/api/devices") && !uri.equals("/api/devices/current") && !uri.startsWith("/api/devices/current/")) {
+        // Self-service terminal / device management (keep GET /api/devices/current and GET /api/registers open for Core POS boot)
+        if (uri.startsWith("/api/devices")) {
+            if (uri.equals("/api/devices/current") && !isWrite) {
+                return null;
+            }
             return FeatureModuleService.SELF_SERVICE_TERMINALS;
         }
         if (isWrite && uri.startsWith("/api/registers")) {
@@ -79,6 +82,7 @@ public class FeatureModuleInterceptor implements HandlerInterceptor {
         if (uri.startsWith("/api/purchase-orders")
                 || uri.startsWith("/api/purchase-returns")
                 || uri.startsWith("/api/purchase-rfqs")
+                || uri.startsWith("/api/purchase-attachments")
                 || uri.startsWith("/api/purchasing")
                 || uri.startsWith("/api/suppliers")
                 || uri.startsWith("/api/supplier-catalog")

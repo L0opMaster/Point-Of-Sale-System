@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import '../../../../core/services/printing/windows_receipt_fit.dart';
 import 'printer_profile.dart';
 
@@ -21,10 +23,14 @@ class PrinterUnsupportedException implements Exception {
 ///   `flutter_pos_printer_platform_image_3` on Windows), network (a plain `dart:io` socket) and the Windows printer
 ///   (which refuses to run off Windows by itself, see `spoolRawToWindowsPrinter`).
 bool isPrinterTransportSupported(PrinterTransportType type) {
+  if (kIsWeb) {
+    return type == PrinterTransportType.pdfDriver;
+  }
   switch (type) {
     case PrinterTransportType.bluetooth:
       return !isWindowsReceiptPlatform;
     case PrinterTransportType.windowsRaw:
+      return isWindowsReceiptPlatform;
     case PrinterTransportType.pdfDriver:
     case PrinterTransportType.usb:
     case PrinterTransportType.network:
@@ -35,6 +41,18 @@ bool isPrinterTransportSupported(PrinterTransportType type) {
 /// Throws [PrinterUnsupportedException] when [type] cannot work here. Call it before touching any plugin.
 void ensurePrinterTransportSupported(PrinterTransportType type) {
   if (isPrinterTransportSupported(type)) return;
+  if (kIsWeb) {
+    throw PrinterUnsupportedException(
+      type,
+      'Direct ${type.name} printing is not supported on Flutter Web. Please use the Browser/PDF printer option.',
+    );
+  }
+  if (type == PrinterTransportType.windowsRaw) {
+    throw PrinterUnsupportedException(
+      type,
+      'Windows RAW printer spooling is only available on Windows. Please use Network, USB, Bluetooth, or PDF.',
+    );
+  }
   throw PrinterUnsupportedException(
     type,
     'Bluetooth printing is not supported on Windows. Please use Windows printer, Network or USB.',

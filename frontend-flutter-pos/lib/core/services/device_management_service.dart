@@ -22,6 +22,39 @@ class DeviceManagementService {
     return json.map((e) => ManagedDevice.fromJson(e as Map<String, dynamic>)).toList();
   }
 
+  /// `POST /api/devices` - creates/pre-registers a device (optional terminalId, storeId, registerId).
+  Future<ManagedDevice> create({
+    required final String name,
+    final String? terminalId,
+    final int? storeId,
+    final int? registerId,
+  }) async {
+    final json = await _api.post<Map<String, dynamic>>(
+      '/api/devices',
+      data: <String, dynamic>{
+        'name': name.trim(),
+        if (terminalId != null && terminalId.trim().isNotEmpty) 'terminalId': terminalId.trim(),
+        if (storeId != null) 'storeId': storeId,
+        if (registerId != null) 'registerId': registerId,
+      },
+    );
+    return ManagedDevice.fromJson(json);
+  }
+
+  /// `PUT /api/devices/{id}/store` - assigns an unbound device to a store.
+  Future<ManagedDevice> assignStore(final int deviceId, final int storeId) async {
+    final json = await _api.put<Map<String, dynamic>>(
+      '/api/devices/$deviceId/store',
+      data: <String, dynamic>{'storeId': storeId},
+    );
+    return ManagedDevice.fromJson(json);
+  }
+
+  /// `DELETE /api/devices/{id}` - deletes a device when no active shift is open on it.
+  Future<void> delete(final int deviceId) async {
+    await _api.delete<dynamic>('/api/devices/$deviceId');
+  }
+
   /// `PUT /api/devices/{id}/name`.
   Future<ManagedDevice> rename(final int deviceId, final String name) async {
     final json = await _api.put<Map<String, dynamic>>(

@@ -8,6 +8,7 @@ import 'package:pos_core_commons/pos_core_commons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/providers/connectivity_provider.dart';
 import '../../../core/services/auth_token_store.dart';
 import '../../../core/providers/auth_provider.dart';
 import '../models/qr_order_event.dart';
@@ -108,8 +109,14 @@ class QrOrderEventsNotifier extends StateNotifier<QrOrderEventsConnectionState>
   final Queue<String> _seenKeys = Queue<String>();
 
   Future<void> connect() async {
+    if (!_ref.read(connectivityStatusProvider).online) {
+      if (!_intentionalDisconnect) {
+        _scheduleReconnect();
+      }
+      return;
+    }
     final token = await AuthTokenStore.instance.read();
-    if (token == null || token.isEmpty) return;
+    if (token == null || token.isEmpty || isJwtExpired(token)) return;
     _intentionalDisconnect = false;
     _reconnectTimer?.cancel();
     _reconnectTimer = null;
@@ -118,7 +125,7 @@ class QrOrderEventsNotifier extends StateNotifier<QrOrderEventsConnectionState>
       await _client.connect(
         serverBaseUrl: AppConfig.apiBaseUrl,
         // the stored token stays the "signed in?" check; the socket gets a short-lived ticket
-        ticket: await requestWsTicket(),
+        ticket: await requestWsTicket(background: true),
       );
     } catch (e) {
       debugPrint('QR order events connect failed: $e');
@@ -184,9 +191,6 @@ class QrOrderEventsNotifier extends StateNotifier<QrOrderEventsConnectionState>
 
   Future<void> _playChime() async {
     try {
-      // TODO: swap for a proper branded notification sound — this bundled
-      // chime (assets/sounds/qr_order_chime.wav) is a small synthesized
-      // placeholder generated for this feature, not licensed audio.
       await _audioPlayer.play(AssetSource('sounds/qr_order_chime.wav'));
     } catch (e) {
       debugPrint('QR order chime failed to play: $e');

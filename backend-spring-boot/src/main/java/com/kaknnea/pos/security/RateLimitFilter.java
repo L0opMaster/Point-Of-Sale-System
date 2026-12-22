@@ -45,7 +45,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
 
         Tier tier = classify(request.getMethod(), uri);
-        String clientKey = tier.name() + ":" + resolveClientKey(request);
+        String clientKey = tier.name() + ":" + resolveBucketKey(tier, uri, request);
         int limit = limitFor(tier);
         TokenBucket bucket = buckets.get(clientKey, k -> new TokenBucket(limit));
         ConsumeResult result = bucket.tryConsume();
@@ -93,7 +93,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             String kTier = sep > 0 ? key.substring(0, sep) : "";
             String kIp = sep > 0 ? key.substring(sep + 1) : key;
             boolean tierMatches = normTier.isEmpty() || kTier.equals(normTier);
-            boolean ipMatches = normIp.isEmpty() || kIp.equals(normIp);
+            boolean ipMatches = normIp.isEmpty() || kIp.equals(normIp) || kIp.startsWith(normIp + "|");
             if (tierMatches && ipMatches && map.remove(key) != null) {
                 removed++;
             }
@@ -116,6 +116,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 || uri.startsWith("/api/auth/reset-password")
                 || uri.startsWith("/api/auth/request-reset")
                 || uri.startsWith("/api/auth/reset")
+                || uri.equals("/api/approvals")
+                || uri.startsWith("/api/approvals/")
                 || uri.startsWith("/auth/")) {
             return Tier.AUTH;
         }
@@ -136,6 +138,41 @@ public class RateLimitFilter extends OncePerRequestFilter {
             case REPORTS -> Math.max(1, props.getReportsPerMinute());
             case API -> Math.max(1, props.getApiPerMinute());
         };
+    }
+
+    /**
+     * For public QR tiers, include the table token (when present in query or {@code /tables/{token}})
+     * so multiple diners at different tables sharing one restaurant Wi-Fi NAT IP do not starve each
+     * other's rate-limit bucket.
+     */
+    String resolveBucketKey(Tier tier, String uri, HttpServletRequest request) {
+        String ip = resolveClientKey(request);
+        if (tier == Tier.QR_READ || tier == Tier.QR_WRITE) {
+            String qrToken = extractQrTableToken(uri, request);
+            if (qrToken != null) {
+                return ip + "|qr:" + qrToken;
+            }
+        }
+        return ip;
+    }
+
+    private static String extractQrTableToken(String uri, HttpServletRequest request) {
+        String token = request.getParameter("tableToken");
+        if (token == null || token.isBlank()) {
+            token = request.getParameter("token");
+        }
+        if ((token == null || token.isBlank()) && uri != null && uri.startsWith("/api/public/qr/tables/")) {
+            token = uri.substring("/api/public/qr/tables/".length());
+            int slash = token.indexOf('/');
+            if (slash >= 0) {
+                token = token.substring(0, slash);
+            }
+        }
+        if (token == null || token.isBlank()) {
+            return null;
+        }
+        String trimmed = token.trim();
+        return trimmed.length() > 80 ? trimmed.substring(0, 80) : trimmed;
     }
 
     String resolveClientKey(HttpServletRequest request) {

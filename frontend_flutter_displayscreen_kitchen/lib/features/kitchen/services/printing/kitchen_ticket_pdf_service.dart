@@ -60,6 +60,17 @@ class KitchenTicketPdfService {
   /// comment. Below this luminance a pixel becomes ink; at or above, paper.
   static const int _blackWhiteThreshold = 200;
 
+  /// Renders [ticket] to a quantized black-and-white bitmap suitable for
+  /// both PDF embedding and ESC/POS thermal raster printing (preserving
+  /// full Khmer shaping).
+  Future<img.Image> renderBitmapImage(
+    BuildContext context,
+    KitchenTicket ticket, {
+    required AppLanguage language,
+    required AppLocalizations l10n,
+  }) =>
+      _renderQuantizedImage(context, ticket, language, l10n);
+
   /// Builds the full PDF for [ticket]. Requires a [context] with an
   /// `Overlay` ancestor (any screen context works — the app always has a
   /// root `Navigator`/`Overlay`), since the capture works by briefly

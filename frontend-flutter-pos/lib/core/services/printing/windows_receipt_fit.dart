@@ -332,7 +332,7 @@ Future<bool?> printReceiptOnWindows({
   } on TimeoutException {
     debugPrint('[Print] Windows print dialog timed out (sheet hidden or not '
         'completed): $name');
-    return true;
+    return false;
   } catch (e) {
     debugPrint('[Print] Windows fit-to-paper print failed: $e');
     return null;

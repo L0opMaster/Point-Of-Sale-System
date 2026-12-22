@@ -75,24 +75,35 @@ class WaiterProduct {
     required this.modifierGroups,
     this.imageUrl,
     this.effectiveTaxRate = 0,
+    this.trackInventory = false,
+    this.availableSaleQty,
+    this.outOfStock = false,
   });
 
-  factory WaiterProduct.fromJson(final Map<String, dynamic> json) =>
-      WaiterProduct(
-        id: (json['id'] as num).toInt(),
-        nameEn: json['nameEn'] as String? ?? '',
-        nameKm: json['nameKm'] as String?,
-        price: (json['price'] as num?)?.toDouble() ?? 0,
-        categoryId: (json['categoryId'] as num?)?.toInt(),
-        categoryNameEn: json['categoryNameEn'] as String?,
-        categoryNameKm: json['categoryNameKm'] as String?,
-        modifierGroups: (json['modifierGroups'] as List<dynamic>? ?? const [])
-            .map((final g) =>
-                WaiterModifierGroup.fromJson(g as Map<String, dynamic>))
-            .toList(),
-        imageUrl: json['imageUrl'] as String?,
-        effectiveTaxRate: (json['effectiveTaxRate'] as num?)?.toDouble() ?? 0,
-      );
+  factory WaiterProduct.fromJson(final Map<String, dynamic> json) {
+    final trackInventory = json['trackInventory'] as bool? ?? false;
+    final availableSaleQty = (json['availableSaleQty'] as num?)?.toDouble();
+    final outOfStock = json['outOfStock'] as bool? ??
+        (trackInventory && (availableSaleQty ?? 0) <= 0);
+    return WaiterProduct(
+      id: (json['id'] as num).toInt(),
+      nameEn: json['nameEn'] as String? ?? '',
+      nameKm: json['nameKm'] as String?,
+      price: (json['price'] as num?)?.toDouble() ?? 0,
+      categoryId: (json['categoryId'] as num?)?.toInt(),
+      categoryNameEn: json['categoryNameEn'] as String?,
+      categoryNameKm: json['categoryNameKm'] as String?,
+      modifierGroups: (json['modifierGroups'] as List<dynamic>? ?? const [])
+          .map((final g) =>
+              WaiterModifierGroup.fromJson(g as Map<String, dynamic>))
+          .toList(),
+      imageUrl: json['imageUrl'] as String?,
+      effectiveTaxRate: (json['effectiveTaxRate'] as num?)?.toDouble() ?? 0,
+      trackInventory: trackInventory,
+      availableSaleQty: availableSaleQty,
+      outOfStock: outOfStock,
+    );
+  }
 
   final int id;
   final String nameEn;
@@ -114,4 +125,10 @@ class WaiterProduct {
   /// #effectiveTaxRate`). Different products carry different rates; the cart
   /// previews tax from each line's own, and the backend prices the order.
   final double effectiveTaxRate;
+  final bool trackInventory;
+  final double? availableSaleQty;
+  final bool outOfStock;
+
+  bool get isOutOfStock =>
+      outOfStock || (trackInventory && (availableSaleQty ?? 0) <= 0);
 }

@@ -90,6 +90,10 @@ class StoreAdminService {
     return RegisterOption.fromJson(json);
   }
 
+  Future<void> deleteRegister(int id) async {
+    await _api.delete<dynamic>('/api/registers/$id');
+  }
+
   /// `POST /api/stores/{id}/unbind-all-devices` - frees every device of the store (all or nothing: the server refuses while
   /// a register of the store has an open or pending shift). Returns how many devices were unbound.
   Future<int> unbindAllDevices(int storeId) async {

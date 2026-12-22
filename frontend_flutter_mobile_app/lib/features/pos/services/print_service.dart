@@ -32,6 +32,7 @@ import '../../../core/providers/currency_provider.dart';
 import '../../../core/providers/khr_usd_exchange_rate_provider.dart';
 import '../../../core/providers/language_provider.dart';
 import '../../../core/services/api_service.dart';
+import '../../../core/services/printing/brand_print_logo.dart';
 import '../../../core/services/printing/print_typography.dart';
 import '../../../core/services/printing/windows_receipt_fit.dart';
 import '../../../core/services/printing/windows_dialog_foreground_stub.dart';
@@ -351,6 +352,7 @@ class PrintService {
     String? instruction,
   }) async {
     final doc = pw.Document(theme: await KhmerPdfFont.loadTheme());
+    final logoImage = await BrandPrintLogo.loadThermalPdfImage();
     final content = hasKhmer && context.mounted
         ? await _khmerImageWidgetContent(
             context,
@@ -365,6 +367,10 @@ class PrintService {
         : pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.stretch,
             children: [
+              if (logoImage != null) ...[
+                pw.Center(child: pw.Image(logoImage, width: 84, height: 84)),
+                pw.SizedBox(height: ReceiptSpacing.smallGap),
+              ],
               if (businessName != null && businessName.isNotEmpty) ...[
                 pw.Text(
                   businessName,
@@ -644,6 +650,7 @@ class PrintService {
     bool forWindowsDriver = false,
   }) async {
     final doc = pw.Document(theme: await KhmerPdfFont.loadTheme());
+    final logoImage = await BrandPrintLogo.loadThermalPdfImage();
     // Every row on this thermal receipt is bold (700) — regular-weight
     // strokes render too faintly on thermal paper — so [bold] no longer
     // toggles weight.
@@ -698,6 +705,10 @@ class PrintService {
         : pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.stretch,
             children: [
+              if (logoImage != null) ...[
+                pw.Center(child: pw.Image(logoImage, width: 84, height: 84)),
+                pw.SizedBox(height: ReceiptSpacing.smallGap),
+              ],
               pw.Text(
                 labels.title,
                 textAlign: pw.TextAlign.center,
@@ -1079,7 +1090,13 @@ class PrintService {
         forWindowsDriver: forWindowsDriver,
       );
     }
-    return _receiptPageContent(r, paperSize, scaleOffset: scaleOffset);
+    final logoImage = await BrandPrintLogo.loadThermalPdfImage();
+    return _receiptPageContent(
+      r,
+      paperSize,
+      scaleOffset: scaleOffset,
+      logoImage: logoImage,
+    );
   }
 
   /// Renders [r] via [ReceiptBitmapRenderer] (the same renderer the ESC/POS
@@ -1444,6 +1461,7 @@ class PrintService {
     ReceiptViewModel r,
     PrinterPaperSize paperSize, {
     double scaleOffset = 0,
+    pw.ImageProvider? logoImage,
   }) {
     final t = paperSize.receiptTypography(
       scaleOffset: scaleOffset,
@@ -1476,6 +1494,10 @@ class PrintService {
         ],
 
         // ── Header ──
+        if (logoImage != null) ...[
+          pw.Center(child: pw.Image(logoImage, width: 96, height: 96)),
+          pw.SizedBox(height: ReceiptSpacing.smallGap),
+        ],
         _clipped(
           r.businessName,
           pw.TextStyle(

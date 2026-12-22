@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -103,7 +104,14 @@ public class DiningSessionController {
      */
     @PostMapping("/{id}/pay")
     @PreAuthorize(PAY)
-    public DiningSessionDtos.BillReceiptResponse pay(@PathVariable Long id, @Valid @RequestBody SaleDtos.PayRequest request) {
+    public DiningSessionDtos.BillReceiptResponse pay(
+            @PathVariable Long id,
+            @Valid @RequestBody SaleDtos.PayRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+        if (idempotencyKey != null && !idempotencyKey.isBlank()
+                && (request.getClientRef() == null || request.getClientRef().isBlank())) {
+            request.setClientRef(idempotencyKey.trim());
+        }
         return saleService.payDiningSessionBill(id, request);
     }
 
@@ -132,7 +140,12 @@ public class DiningSessionController {
     @PostMapping("/pay-combined")
     @PreAuthorize(PAY)
     public DiningSessionDtos.CombinedBillReceiptResponse payCombined(
-            @Valid @RequestBody DiningSessionDtos.CombinedBillPayRequest request) {
+            @Valid @RequestBody DiningSessionDtos.CombinedBillPayRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+        if (idempotencyKey != null && !idempotencyKey.isBlank()
+                && (request.getClientRef() == null || request.getClientRef().isBlank())) {
+            request.setClientRef(idempotencyKey.trim());
+        }
         return saleService.payCombinedDiningSessionBills(request);
     }
 

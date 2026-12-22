@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -67,6 +68,7 @@ class PrintActions {
     BuildContext context,
     ReceiptViewModel receipt, {
     required String jobName,
+    bool openCashDrawer = false,
   }) async {
     final thermal = _ref.read(thermalPrinterServiceProvider);
     final config = await thermal.loadConfig();
@@ -95,6 +97,7 @@ class PrintActions {
         receipt,
         config,
         scaleOffset: _ref.read(printFontScaleOffsetProvider),
+        openCashDrawer: openCashDrawer,
       );
       return const PrintResult.ok();
     } catch (e) {
@@ -144,6 +147,7 @@ class PrintActions {
     BuildContext context,
     ReceiptResponse receipt, {
     required String jobName,
+    bool openCashDrawer = false,
   }) async {
     double? liveKhrRate;
     try {
@@ -159,12 +163,21 @@ class PrintActions {
       exchangeRateKhrFallback: liveKhrRate,
       localKhrUsdRate: _ref.read(khrUsdExchangeRateProvider),
     );
-    return printViewModel(context, vm, jobName: jobName);
+    return printViewModel(
+      context,
+      vm,
+      jobName: jobName,
+      openCashDrawer: openCashDrawer,
+    );
   }
 
   /// A finished sale, fetched from the server when online/synced, or built
   /// locally from SQLite when [saleId] <= 0 or offline.
-  Future<PrintResult> printSale(BuildContext context, int saleId) async {
+  Future<PrintResult> printSale(
+    BuildContext context,
+    int saleId, {
+    bool openCashDrawer = false,
+  }) async {
     try {
       if (saleId <= 0) {
         final localReceipt = await _ref
@@ -175,6 +188,7 @@ class PrintActions {
             context,
             localReceipt,
             jobName: 'offline_receipt_$saleId',
+            openCashDrawer: openCashDrawer,
           );
         }
         return const PrintResult.failed(
@@ -187,7 +201,12 @@ class PrintActions {
           .get<Map<String, dynamic>>('/api/pos/sales/$saleId/receipt');
       if (!context.mounted) return const PrintResult.failed(PrintFailure.other);
       final receipt = ReceiptResponse.fromJson(json);
-      return printReceiptResponse(context, receipt, jobName: 'receipt_$saleId');
+      return printReceiptResponse(
+        context,
+        receipt,
+        jobName: 'receipt_$saleId',
+        openCashDrawer: openCashDrawer,
+      );
     } on NetworkUnavailableException {
       if (!context.mounted) return const PrintResult.failed(PrintFailure.other);
       final localReceipt = await _ref
@@ -198,6 +217,7 @@ class PrintActions {
           context,
           localReceipt,
           jobName: 'offline_receipt_$saleId',
+          openCashDrawer: openCashDrawer,
         );
       }
       final matches = await _ref
@@ -222,6 +242,7 @@ class PrintActions {
             context,
             rebuilt,
             jobName: 'offline_receipt_$saleId',
+            openCashDrawer: openCashDrawer,
           );
         }
       }
@@ -358,8 +379,9 @@ class PrintActions {
   /// The receipt for a table session that was just paid (all its orders).
   Future<PrintResult> printPaidSession(
     BuildContext context,
-    SessionBillReceipt receipt,
-  ) async {
+    SessionBillReceipt receipt, {
+    bool openCashDrawer = false,
+  }) async {
     try {
       final ctx = await _billContext();
       if (!context.mounted) return const PrintResult.failed(PrintFailure.other);
@@ -398,6 +420,7 @@ class PrintActions {
         context,
         vm,
         jobName: 'session_${receipt.sessionId}',
+        openCashDrawer: openCashDrawer,
       );
     } catch (e) {
       return PrintResult.failed(PrintFailure.other, e.toString());
@@ -455,6 +478,24 @@ class PrintActions {
       final pos = await _ref.read(settingsServiceProvider).getPosSettings();
       return pos['autoPrintReceipt'] as bool? ?? false;
     } catch (_) {
+      if (kIsWeb) return null;
+      try {
+        final storeId =
+            StoreScopedReads.currentStoreId ??
+            int.tryParse(
+              await OfflineDatabase.instance.getMetadata(
+                    'last_bootstrap_store_id',
+                  ) ??
+                  '',
+            );
+        if (storeId == null || storeId <= 0) return null;
+        final cached = await OfflineDatabase.instance.getCachedSettings(
+          storeId,
+        );
+        if (cached != null && cached.containsKey('autoPrintReceipt')) {
+          return cached['autoPrintReceipt'] as bool? ?? false;
+        }
+      } catch (_) {}
       return null;
     }
   }

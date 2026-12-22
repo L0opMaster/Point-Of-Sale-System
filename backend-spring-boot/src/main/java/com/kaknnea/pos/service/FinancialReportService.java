@@ -516,6 +516,36 @@ public class FinancialReportService {
                 : new java.util.HashSet<>(allocationRepository.findPaymentIdsWithAllocations(
                         completed.stream().map(Payment::getId).toList()));
 
+        // Net cash change per sale using completed payments already fetched in memory (no N+1 lazy loads).
+        // Payment.amount stores customer cash handed over before change; netting ensures cashPayments,
+        // netPhysicalCash, immediatePayments and byMethod reflect kept cash rather than tendered cash.
+        Map<Sale, List<Payment>> immediatePaymentsBySale = new java.util.IdentityHashMap<>();
+        for (Payment payment : completed) {
+            if (!settlingDebt.contains(payment.getId()) && payment.getSale() != null) {
+                immediatePaymentsBySale.computeIfAbsent(payment.getSale(), k -> new ArrayList<>()).add(payment);
+            }
+        }
+        Map<Payment, BigDecimal> keptByPayment = new java.util.IdentityHashMap<>();
+        for (Map.Entry<Sale, List<Payment>> entry : immediatePaymentsBySale.entrySet()) {
+            Sale sale = entry.getKey();
+            List<Payment> salePayments = entry.getValue();
+            BigDecimal handedOver = salePayments.stream().map(p -> nz(p.getAmount())).reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal change = nz(sale.getChangeAmount());
+            if (sale.getGrandTotal() != null) {
+                BigDecimal overGrandTotal = handedOver.subtract(sale.getGrandTotal());
+                if (overGrandTotal.compareTo(change) > 0) {
+                    change = overGrandTotal;
+                }
+            }
+            BigDecimal targetKept = change.signum() > 0 ? handedOver.subtract(change).max(BigDecimal.ZERO) : null;
+            List<BigDecimal> kept = targetKept == null
+                    ? salePayments.stream().map(p -> nz(p.getAmount())).toList()
+                    : PaymentNetting.keptAmounts(salePayments, targetKept);
+            for (int i = 0; i < salePayments.size(); i++) {
+                keptByPayment.put(salePayments.get(i), kept.get(i));
+            }
+        }
+
         BigDecimal immediate = BigDecimal.ZERO;
         BigDecimal repayments = BigDecimal.ZERO;
         BigDecimal cashPayments = BigDecimal.ZERO;
@@ -523,7 +553,13 @@ public class FinancialReportService {
         Map<String, FinancialReportDtos.AmountBucket> byMethod = new LinkedHashMap<>();
         List<FinancialReportDtos.CollectionRow> rows = new ArrayList<>();
         for (Payment payment : completed) {
-            BigDecimal amount = nz(payment.getAmount());
+            boolean isRepayment = settlingDebt.contains(payment.getId());
+            if (!isRepayment && payment.getSale() == null) {
+                continue;
+            }
+            BigDecimal amount = isRepayment
+                    ? nz(payment.getAmount())
+                    : keptByPayment.getOrDefault(payment, nz(payment.getAmount()));
             String method = normalizeMethod(payment.getMethod());
             if (isCashMethod(method)) {
                 cashPayments = cashPayments.add(amount);
@@ -531,7 +567,7 @@ public class FinancialReportService {
                 nonCashPayments = nonCashPayments.add(amount);
             }
             addBucket(byMethod, method, methodLabel(method), methodLabelKm(method), amount);
-            if (settlingDebt.contains(payment.getId())) {
+            if (isRepayment) {
                 repayments = repayments.add(amount);
                 FinancialReportDtos.CollectionRow row = new FinancialReportDtos.CollectionRow();
                 row.setDate(BusinessTime.dateOf(payment.getCreatedAt()));
@@ -542,7 +578,7 @@ public class FinancialReportService {
                 row.setPaymentMethod(payment.getMethod());
                 row.setAmount(amount);
                 rows.add(row);
-            } else if (payment.getSale() != null) {
+            } else {
                 immediate = immediate.add(amount);
             }
         }
@@ -550,6 +586,10 @@ public class FinancialReportService {
         BigDecimal cashRefunds = BigDecimal.ZERO;
         BigDecimal nonCashRefunds = BigDecimal.ZERO;
         for (Payment payment : refunded) {
+            // Refund payouts are stored as negative REFUNDED rows; skip positive legacy cart rows marked REFUNDED.
+            if (nz(payment.getAmount()).signum() >= 0) {
+                continue;
+            }
             BigDecimal amount = nz(payment.getAmount()).abs();
             refunds = refunds.add(amount);
             String method = normalizeMethod(payment.getMethod());
@@ -575,7 +615,19 @@ public class FinancialReportService {
         totals.setByMethod(byMethod.values().stream()
                 .sorted(Comparator.comparing(FinancialReportDtos.AmountBucket::getAmount).reversed())
                 .toList());
-        totals.setReceivableOutstandingNow(nz(saleRepository.sumOpenReceivableOutstanding()));
+        Long scope = scopeStore();
+        BigDecimal openReceivables = BigDecimal.ZERO;
+        if (scope == null) {
+            openReceivables = nz(saleRepository.sumOpenReceivableOutstanding());
+        } else {
+            for (Object[] r : saleRepository.summarizeOpenReceivablesByStore()) {
+                if (r[0] != null && scope.equals(((Number) r[0]).longValue())) {
+                    openReceivables = (BigDecimal) r[4];
+                    break;
+                }
+            }
+        }
+        totals.setReceivableOutstandingNow(openReceivables);
         totals.setCreditSalesRevenue(creditSalesRevenue);
         response.setCollectionTotals(totals);
         response.setCollections(rows);
@@ -740,8 +792,21 @@ public class FinancialReportService {
     }
 
     private static String storeName(Sale sale) {
-        return sale.getShift() != null && sale.getShift().getStore() != null
-                ? sale.getShift().getStore().getName() : "Unassigned";
+        if (sale.getShift() != null) {
+            if (sale.getShift().getStore() != null) {
+                return sale.getShift().getStore().getName();
+            }
+            if (sale.getShift().getRegister() != null && sale.getShift().getRegister().getStore() != null) {
+                return sale.getShift().getRegister().getStore().getName();
+            }
+        }
+        if (sale.getStore() != null) {
+            return sale.getStore().getName();
+        }
+        if (sale.getTable() != null && sale.getTable().getStore() != null) {
+            return sale.getTable().getStore().getName();
+        }
+        return "Unassigned";
     }
 
     private FinancialReportDtos.CogsRow cogsRow(Sale sale, SaleFinancials.LineFigures line) {

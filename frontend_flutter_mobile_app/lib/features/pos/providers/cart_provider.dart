@@ -681,7 +681,13 @@ class CartNotifier extends StateNotifier<CartState> {
 
       // This is the same path used by a normal product click. It adds a new
       // local-cart line or increases the quantity of an existing line.
-      await addItemFromProduct(product);
+      final CartMutationResult mutation = await addItemFromProduct(product);
+      if (!mutation.ok) {
+        final String msg = mutation.stockCapAvailableQty != null
+            ? 'Only ${mutation.stockCapAvailableQty} of ${product.nameEn} available'
+            : (mutation.message ?? '${product.nameEn} could not be added');
+        return BarcodeAddResult(added: false, message: msg, product: product);
+      }
 
       return BarcodeAddResult(
         added: true,
@@ -744,7 +750,21 @@ class CartNotifier extends StateNotifier<CartState> {
   /// setItemDiscount, clear, applyDiscount/clearDiscount, setOrderMode,
   /// setTaxRate, setCustomer, setTable) follow this same pattern: mutate
   /// `state`, persist locally, then best-effort sync `service.*`.
-  Future<void> addItem(final CartItem item) async {
+  Future<CartMutationResult> addItem(final CartItem item) async {
+    if (!item.product.active) {
+      return CartMutationResult.blocked('${item.product.nameEn} is inactive');
+    }
+    if (!item.product.sellable) {
+      return CartMutationResult.blocked('${item.product.nameEn} is not sellable');
+    }
+    final desiredTotal = _cartQtyForProduct(item.product.id) + item.qty;
+    final int? cap = _stockCapIfExceeded(item.product, desiredTotal);
+    if (cap != null) {
+      return CartMutationResult.blocked(
+        '${item.product.nameEn} is out of stock',
+        stockCapAvailableQty: cap,
+      );
+    }
     state = state.copyWith(loading: true);
 
     try {
@@ -774,8 +794,10 @@ class CartNotifier extends StateNotifier<CartState> {
 
       await persistCart();
       await _syncService(() => service.saveCartItems(state.items), 'add');
+      return const CartMutationResult.ok();
     } catch (e) {
       debugPrint('Cart add failed: $e');
+      return CartMutationResult.blocked('Could not add item to cart');
     } finally {
       state = state.copyWith(loading: false);
     }

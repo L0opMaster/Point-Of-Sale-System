@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +12,7 @@ import '../../../core/providers/currency_provider.dart';
 import '../../../core/providers/khr_usd_exchange_rate_provider.dart';
 import '../../../core/providers/language_provider.dart';
 import '../../../core/providers/store_context_provider.dart';
+import '../../../core/services/auth_service.dart';
 import '../../../core/services/offline_pin_store.dart';
 import '../../../core/services/store_scoped_reads.dart';
 import '../../../core/storage/offline_database.dart';
@@ -42,6 +44,10 @@ class _OfflineSyncScreenState extends ConsumerState<OfflineSyncScreen> {
   }
 
   Future<void> _reload() async {
+    if (kIsWeb) {
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
     setState(() => _loading = true);
     try {
       final db = ref.read(offlineDatabaseProvider);
@@ -64,6 +70,7 @@ class _OfflineSyncScreenState extends ConsumerState<OfflineSyncScreen> {
   }
 
   Future<void> _syncNow() async {
+    if (kIsWeb) return;
     setState(() => _busy = true);
     try {
       await ref.read(connectivityStatusProvider.notifier).probeNow();
@@ -75,6 +82,7 @@ class _OfflineSyncScreenState extends ConsumerState<OfflineSyncScreen> {
   }
 
   Future<void> _refreshCatalogCache() async {
+    if (kIsWeb) return;
     setState(() => _busy = true);
     try {
       final ok = await ref.read(bootstrapSyncServiceProvider).syncNow(
@@ -97,11 +105,14 @@ class _OfflineSyncScreenState extends ConsumerState<OfflineSyncScreen> {
   }
 
   Future<void> _configurePinDialog() async {
+    if (kIsWeb) return;
     final user = ref.read(currentUserProvider);
     if (user == null) return;
+    final authCtl = TextEditingController();
     final pinCtl = TextEditingController();
     final confirmCtl = TextEditingController();
     String? err;
+    bool verifying = false;
 
     final saved = await showDialog<bool>(
       context: context,
@@ -114,8 +125,22 @@ class _OfflineSyncScreenState extends ConsumerState<OfflineSyncScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
+                  controller: authCtl,
+                  obscureText: true,
+                  enabled: !verifying,
+                  keyboardType: _hasPin ? TextInputType.number : TextInputType.visiblePassword,
+                  maxLength: _hasPin ? 8 : null,
+                  inputFormatters: _hasPin ? [FilteringTextInputFormatter.digitsOnly] : null,
+                  decoration: InputDecoration(
+                    labelText: _hasPin ? 'Current PIN' : 'Account Password',
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
                   controller: pinCtl,
                   obscureText: true,
+                  enabled: !verifying,
                   keyboardType: TextInputType.number,
                   maxLength: 8,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -128,6 +153,7 @@ class _OfflineSyncScreenState extends ConsumerState<OfflineSyncScreen> {
                 TextField(
                   controller: confirmCtl,
                   obscureText: true,
+                  enabled: !verifying,
                   keyboardType: TextInputType.number,
                   maxLength: 8,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -142,32 +168,79 @@ class _OfflineSyncScreenState extends ConsumerState<OfflineSyncScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
+              onPressed: verifying ? null : () => Navigator.of(ctx).pop(false),
               child: const Text('Cancel'),
             ),
             ElevatedButton(
-              onPressed: () async {
-                final pin = pinCtl.text.trim();
-                if (!RegExp(r'^\d{4,8}$').hasMatch(pin)) {
-                  setLocal(() => err = 'PIN must be 4 to 8 digits');
-                  return;
-                }
-                if (pin != confirmCtl.text.trim()) {
-                  setLocal(() => err = 'PINs do not match');
-                  return;
-                }
-                await OfflinePinStore.instance.cacheUserProfile(user);
-                await OfflinePinStore.instance.setPin(userId: user.id, pin: pin);
-                if (ctx.mounted) Navigator.of(ctx).pop(true);
-              },
-              child: const Text('Save PIN'),
+              onPressed: verifying
+                  ? null
+                  : () async {
+                      final secret = authCtl.text.trim();
+                      final pin = pinCtl.text.trim();
+                      if (secret.isEmpty) {
+                        setLocal(() => err = _hasPin
+                            ? 'Enter your current PIN to verify.'
+                            : 'Enter your account password to verify.');
+                        return;
+                      }
+                      if (!RegExp(r'^\d{4,8}$').hasMatch(pin)) {
+                        setLocal(() => err = 'PIN must be 4 to 8 digits');
+                        return;
+                      }
+                      if (pin != confirmCtl.text.trim()) {
+                        setLocal(() => err = 'PINs do not match');
+                        return;
+                      }
+                      setLocal(() {
+                        verifying = true;
+                        err = null;
+                      });
+                      try {
+                        if (_hasPin) {
+                          final check = await OfflinePinStore.instance.verifyPin(
+                            userId: user.id,
+                            pin: secret,
+                          );
+                          if (check.status != OfflinePinVerifyStatus.valid) {
+                            setLocal(() {
+                              verifying = false;
+                              err = check.status == OfflinePinVerifyStatus.lockedOut
+                                  ? 'Too many incorrect PIN attempts. Try again later.'
+                                  : 'Current PIN is incorrect.';
+                            });
+                            return;
+                          }
+                        } else {
+                          await ref.read(authServiceProvider).login(user.email, secret);
+                        }
+                        await OfflinePinStore.instance.cacheUserProfile(user);
+                        await OfflinePinStore.instance.setPin(userId: user.id, pin: pin);
+                        if (ctx.mounted) Navigator.of(ctx).pop(true);
+                      } catch (_) {
+                        if (!ctx.mounted) return;
+                        setLocal(() {
+                          verifying = false;
+                          err = 'Verification failed. Check your password and connection.';
+                        });
+                      }
+                    },
+              child: verifying
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Save PIN'),
             ),
           ],
         ),
       ),
     );
-    pinCtl.dispose();
-    confirmCtl.dispose();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      authCtl.dispose();
+      pinCtl.dispose();
+      confirmCtl.dispose();
+    });
 
     if (saved == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

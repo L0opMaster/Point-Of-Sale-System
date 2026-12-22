@@ -33,7 +33,13 @@ public class SaleController {
 
     @PostMapping
     @PreAuthorize("hasAnyAuthority('PERM_POS_REGISTER_SELL')")
-    public SaleDtos.SaleResponse create(@Valid @RequestBody SaleDtos.SaleCreateRequest request) {
+    public SaleDtos.SaleResponse create(
+            @Valid @RequestBody SaleDtos.SaleCreateRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+        if (idempotencyKey != null && !idempotencyKey.isBlank()
+                && (request.getClientRef() == null || request.getClientRef().isBlank())) {
+            request.setClientRef(idempotencyKey.trim());
+        }
         return saleService.create(request);
     }
 
@@ -102,7 +108,7 @@ public class SaleController {
 
     /** The kitchen ticket for this sale, or null if none has been created yet. */
     @GetMapping("/{id}/kitchen-ticket")
-    @PreAuthorize("hasAnyAuthority('PERM_DINING_KITCHEN_VIEW')")
+    @PreAuthorize("hasAnyAuthority('PERM_DINING_KITCHEN_VIEW', 'PERM_DINING_KITCHEN_SEND', 'PERM_DINING_KITCHEN_OPERATE', 'PERM_DINING_KITCHEN_CANCEL', 'PERM_DINING_KITCHEN_DELIVER')")
     public KitchenTicketDtos.KitchenTicketResponse getKitchenTicket(@PathVariable Long id) {
         return kitchenTicketService.getBySaleId(id);
     }

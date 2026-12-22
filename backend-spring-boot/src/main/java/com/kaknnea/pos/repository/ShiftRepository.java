@@ -11,11 +11,14 @@ import org.springframework.data.repository.query.Param;
 
 public interface ShiftRepository extends JpaRepository<Shift, Long> {
     Optional<Shift> findFirstByOpenedByIdAndStatusOrderByOpenedAtDesc(Long openedById, String status);
+    Optional<Shift> findByClientRef(String clientRef);
     /** Every shift of one status for a cashier (a cashier may run one shift per register). */
     List<Shift> findByOpenedByIdAndStatus(Long openedById, String status);
 
     /** The active (OPEN / PENDING_APPROVAL) shifts of a register - at most one, guaranteed by the database. */
     List<Shift> findByRegisterIdAndStatusIn(Long registerId, java.util.Collection<String> statuses);
+
+    boolean existsByRegisterId(Long registerId);
 
     /**
      * Loads a shift and takes its row lock (SELECT ... FOR UPDATE). Close, approve and reject all start here, so a

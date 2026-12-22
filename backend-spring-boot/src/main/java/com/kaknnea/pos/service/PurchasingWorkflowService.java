@@ -94,6 +94,8 @@ public class PurchasingWorkflowService {
     private final ProductRepository productRepository;
     private final PurchaseRfqRepository purchaseRfqRepository;
     private final UserRepository userRepository;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private StockBatchService stockBatchService;
     private final StoreRepository storeRepository;
     private final PurchaseOrderRepository purchaseOrderRepository;
     private final PurchaseOrderLineRepository purchaseOrderLineRepository;
@@ -195,6 +197,9 @@ public class PurchasingWorkflowService {
     public PurchasingWorkflowDtos.PurchaseRfqResponse getPurchaseRfq(Long id) {
         PurchaseRfq rfq = purchaseRfqRepository.findById(id)
                 .orElseThrow(() -> new ApiException("Purchase RFQ not found"));
+        if (rfq.getStore() != null) {
+            storeAccess.requireStoreAccess(rfq.getStore().getId());
+        }
         return toPurchaseRfqResponse(rfq);
     }
 
@@ -214,6 +219,9 @@ public class PurchasingWorkflowService {
             PurchasingWorkflowDtos.PurchaseRfqRequest request) {
         PurchaseRfq rfq = purchaseRfqRepository.findById(id)
                 .orElseThrow(() -> new ApiException("Purchase RFQ not found"));
+        if (rfq.getStore() != null) {
+            storeAccess.requireStoreAccess(rfq.getStore().getId());
+        }
         if (!List.of("DRAFT", "SUBMITTED").contains(rfq.getStatus())) {
             throw new ApiException("Only draft or submitted RFQs can be edited");
         }
@@ -227,6 +235,9 @@ public class PurchasingWorkflowService {
     public PurchasingWorkflowDtos.PurchaseRfqResponse transitionPurchaseRfq(Long id, String action) {
         PurchaseRfq rfq = purchaseRfqRepository.findById(id)
                 .orElseThrow(() -> new ApiException("Purchase RFQ not found"));
+        if (rfq.getStore() != null) {
+            storeAccess.requireStoreAccess(rfq.getStore().getId());
+        }
         switch (action) {
             case "submit" -> {
                 if ("SUBMITTED".equals(rfq.getStatus())) {
@@ -262,6 +273,9 @@ public class PurchasingWorkflowService {
     public PurchasingWorkflowDtos.PurchaseOrderResponse convertRfqToPurchaseOrder(Long id) {
         PurchaseRfq rfq = purchaseRfqRepository.findById(id)
                 .orElseThrow(() -> new ApiException("Purchase RFQ not found"));
+        if (rfq.getStore() != null) {
+            storeAccess.requireStoreAccess(rfq.getStore().getId());
+        }
         if (!"APPROVED".equals(rfq.getStatus())) {
             throw new ApiException("Only approved RFQs can be converted to a purchase order");
         }
@@ -305,6 +319,9 @@ public class PurchasingWorkflowService {
     public PurchasingWorkflowDtos.PurchaseOrderResponse getPurchaseOrder(Long id) {
         PurchaseOrder order = purchaseOrderRepository.findById(id)
                 .orElseThrow(() -> new ApiException("Purchase order not found"));
+        if (order.getStore() != null) {
+            storeAccess.requireStoreAccess(order.getStore().getId());
+        }
         return toPurchaseOrderResponse(order);
     }
 
@@ -326,6 +343,9 @@ public class PurchasingWorkflowService {
             PurchasingWorkflowDtos.PurchaseOrderRequest request) {
         PurchaseOrder order = purchaseOrderRepository.findById(id)
                 .orElseThrow(() -> new ApiException("Purchase order not found"));
+        if (order.getStore() != null) {
+            storeAccess.requireStoreAccess(order.getStore().getId());
+        }
         if (!List.of("DRAFT", "SUBMITTED").contains(order.getStatus())) {
             throw new ApiException("Only draft or submitted purchase orders can be edited");
         }
@@ -339,6 +359,9 @@ public class PurchasingWorkflowService {
     public PurchasingWorkflowDtos.PurchaseOrderResponse transitionPurchaseOrder(Long id, String action) {
         PurchaseOrder order = purchaseOrderRepository.findById(id)
                 .orElseThrow(() -> new ApiException("Purchase order not found"));
+        if (order.getStore() != null) {
+            storeAccess.requireStoreAccess(order.getStore().getId());
+        }
         switch (action) {
             case "submit" -> {
                 if ("SUBMITTED".equals(order.getStatus())) {
@@ -399,6 +422,9 @@ public class PurchasingWorkflowService {
     public PurchasingWorkflowDtos.GoodsReceiptResponse getGoodsReceipt(Long id) {
         GoodsReceipt receipt = goodsReceiptRepository.findById(id)
                 .orElseThrow(() -> new ApiException("Goods receipt not found"));
+        if (receipt.getStore() != null) {
+            storeAccess.requireStoreAccess(receipt.getStore().getId());
+        }
         return toGoodsReceiptResponse(receipt);
     }
 
@@ -556,6 +582,7 @@ public class PurchasingWorkflowService {
     public PurchasingWorkflowDtos.SupplierInvoiceResponse getSupplierInvoice(Long id) {
         SupplierInvoice invoice = supplierInvoiceRepository.findById(id)
                 .orElseThrow(() -> new ApiException("Supplier invoice not found"));
+        authorizeInvoiceStore(invoice);
         return toSupplierInvoiceResponse(invoice);
     }
 
@@ -782,6 +809,9 @@ public class PurchasingWorkflowService {
     public PurchasingWorkflowDtos.PurchaseReturnResponse getPurchaseReturn(Long id) {
         PurchaseReturn purchaseReturn = purchaseReturnRepository.findById(id)
                 .orElseThrow(() -> new ApiException("Purchase return not found"));
+        if (purchaseReturn.getStore() != null) {
+            storeAccess.requireStoreAccess(purchaseReturn.getStore().getId());
+        }
         return toPurchaseReturnResponse(purchaseReturn);
     }
 
@@ -832,10 +862,12 @@ public class PurchasingWorkflowService {
             line.setLineTotal(lineRequest.getUnitCost().multiply(lineRequest.getQuantity()));
             purchaseReturn.getLines().add(line);
             total = total.add(line.getLineTotal());
-            removeFromStock(store, product, lineRequest.getQuantity(), "PURCHASE_RETURN #" + purchaseReturn.getId());
         }
         purchaseReturn.setTotalAmount(total);
         PurchaseReturn saved = purchaseReturnRepository.save(purchaseReturn);
+        for (PurchaseReturnLine savedLine : saved.getLines()) {
+            removeFromStock(store, savedLine.getProduct(), savedLine.getQuantity(), "PURCHASE_RETURN #" + saved.getId());
+        }
         if (invoice != null) {
             invoice.setOutstandingAmount(invoice.getOutstandingAmount().subtract(total));
             if (invoice.getOutstandingAmount().compareTo(BigDecimal.ZERO) < 0) {
@@ -1464,6 +1496,9 @@ public class PurchasingWorkflowService {
         stockItem.setQuantity(nextQty);
         stockItem.setLowStockThreshold(product.getLowStockThreshold());
         stockItemRepository.save(stockItem);
+        if (stockBatchService != null) {
+            stockBatchService.receiveIfTrackedOrSpecified(store, product, quantity, null, null, null, unitCost);
+        }
         product.setCost(WeightedAverageCost.fold(productRepository.findCostForUpdate(product.getId()).orElse(product.getCost()), onHandBefore, quantity, unitCost));
         productRepository.save(product);
         StockMovement movement = new StockMovement();

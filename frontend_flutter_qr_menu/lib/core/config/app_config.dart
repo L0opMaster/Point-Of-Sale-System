@@ -1,22 +1,23 @@
+import 'package:flutter/foundation.dart';
+
 /// App-wide configuration. The API base URL is configurable at build time
-/// via `--dart-define=API_BASE_URL=https://your-backend.example.com` — the
-/// localhost fallback below is for local development only and must never be
-/// relied on in a deployed build (this app is served from an arbitrary
-/// domain scanned via QR code, so `localhost` will never resolve to the
-/// real backend once deployed).
+/// via `--dart-define=API_BASE_URL=https://your-backend.example.com` or
+/// `--dart-define=USE_SAME_ORIGIN=true` (when served behind a reverse proxy
+/// that forwards `/api/`, `/media/`, and `/ws/` to the backend).
 // ignore: avoid_classes_with_only_static_members
 class AppConfig {
   static const String _apiBaseUrlOverride = String.fromEnvironment(
     'API_BASE_URL',
   );
+  static const bool _useSameOrigin = bool.fromEnvironment('USE_SAME_ORIGIN');
 
   static String get apiBaseUrl {
     // Local-dev default only. Production/customer-facing builds MUST pass
-    // --dart-define=API_BASE_URL=https://your-backend.example.com — a localhost
-    // fallback will never be reachable from a phone opening a scanned QR code.
-    return _apiBaseUrlOverride.isNotEmpty
-        ? _apiBaseUrlOverride
-        : 'http://localhost:8081';
+    // --dart-define=API_BASE_URL=https://your-backend.example.com or
+    // --dart-define=USE_SAME_ORIGIN=true behind a reverse proxy.
+    if (_apiBaseUrlOverride.isNotEmpty) return _apiBaseUrlOverride;
+    if (kIsWeb && _useSameOrigin) return Uri.base.origin;
+    return 'http://localhost:8081';
   }
 
   static const String appName = 'QR Menu';

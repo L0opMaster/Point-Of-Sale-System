@@ -19,6 +19,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../../../core/services/printing/brand_print_logo.dart';
 import '../../../../core/services/printing/khmer_text_rasterizer.dart';
 import 'khmer_pdf_font.dart';
 
@@ -34,8 +35,8 @@ class TableQrPdf {
     148 * PdfPageFormat.mm,
     marginLeft: 10 * PdfPageFormat.mm,
     marginRight: 10 * PdfPageFormat.mm,
-    marginTop: 14 * PdfPageFormat.mm,
-    marginBottom: 14 * PdfPageFormat.mm,
+    marginTop: 8 * PdfPageFormat.mm,
+    marginBottom: 8 * PdfPageFormat.mm,
   );
 
   /// Builds the card. [qrData] is the full URL already assembled by the
@@ -58,6 +59,7 @@ class TableQrPdf {
     // pw.Page's build callback is synchronous, so this can't happen inside
     // it (same reasoning as a4_report_pdf.dart).
     final qrImage = await _renderQrImage(qrData);
+    final logoImage = await BrandPrintLogo.loadColorPdfImage();
     final businessNameWidget = (businessName != null && businessName.isNotEmpty)
         ? await KhmerTextRasterizer.textOrImage(businessName,
             fontSize: 16, bold: true)
@@ -90,25 +92,29 @@ class TableQrPdf {
             mainAxisAlignment: pw.MainAxisAlignment.center,
             crossAxisAlignment: pw.CrossAxisAlignment.center,
             children: [
+              if (logoImage != null) ...[
+                pw.Image(logoImage, width: 104, height: 104),
+                pw.SizedBox(height: 6),
+              ],
               if (businessNameWidget != null) ...[
                 businessNameWidget,
-                pw.SizedBox(height: 8),
+                pw.SizedBox(height: 6),
               ],
               tableNameWidget,
               if (sectionWidget != null) ...[
                 pw.SizedBox(height: 3),
                 sectionWidget,
               ],
-              pw.SizedBox(height: 18),
+              pw.SizedBox(height: 10),
               pw.Container(
-                padding: const pw.EdgeInsets.all(10),
+                padding: const pw.EdgeInsets.all(8),
                 decoration: pw.BoxDecoration(
                   border: pw.Border.all(color: PdfColors.black, width: 1),
                   borderRadius: pw.BorderRadius.circular(6),
                 ),
-                child: pw.Image(qrImage, width: 200, height: 200),
+                child: pw.Image(qrImage, width: 140, height: 140),
               ),
-              pw.SizedBox(height: 18),
+              pw.SizedBox(height: 10),
               scanEnWidget,
               pw.SizedBox(height: 3),
               scanKmWidget,

@@ -10,6 +10,7 @@ enum PaymentMethod {
   bankTransfer,
   wing,
   acleda,
+  trueMoney,
   check,
   other,
 }
@@ -31,6 +32,8 @@ extension PaymentMethodX on PaymentMethod {
         return l10n.paymentScreenMethodWing;
       case PaymentMethod.acleda:
         return l10n.paymentScreenMethodAcleda;
+      case PaymentMethod.trueMoney:
+        return 'TrueMoney';
       case PaymentMethod.check:
         return l10n.paymentScreenMethodCheck;
       case PaymentMethod.other:
@@ -54,6 +57,8 @@ extension PaymentMethodX on PaymentMethod {
         return 'WING';
       case PaymentMethod.acleda:
         return 'ACLEDA';
+      case PaymentMethod.trueMoney:
+        return 'TRUE_MONEY';
       case PaymentMethod.check:
         return 'CHECK';
       case PaymentMethod.other:
@@ -77,6 +82,8 @@ extension PaymentMethodX on PaymentMethod {
         return Icons.phone_iphone;
       case PaymentMethod.acleda:
         return Icons.account_balance;
+      case PaymentMethod.trueMoney:
+        return Icons.account_balance_wallet;
       case PaymentMethod.check:
         return Icons.receipt;
       case PaymentMethod.other:
@@ -100,6 +107,8 @@ extension PaymentMethodX on PaymentMethod {
         return const Color(0xFFFF5722);
       case PaymentMethod.acleda:
         return const Color(0xFF795548);
+      case PaymentMethod.trueMoney:
+        return const Color(0xFFFF6D00);
       case PaymentMethod.check:
         return const Color(0xFFFF9800);
       case PaymentMethod.other:
@@ -123,6 +132,8 @@ extension PaymentMethodX on PaymentMethod {
         return PaymentMethod.wing;
       case 'ACLEDA':
         return PaymentMethod.acleda;
+      case 'TRUE_MONEY':
+        return PaymentMethod.trueMoney;
       case 'CHECK':
         return PaymentMethod.check;
       default:

@@ -15,6 +15,9 @@ import '../../../core/services/terminal_id_service.dart';
 import 'package:pos_core_commons/pos_core_commons.dart';
 import '../../../core/widgets/dialog_header.dart';
 
+const String _prefillEmail = String.fromEnvironment('PREFILL_LOGIN_EMAIL');
+const String _prefillPassword = String.fromEnvironment('PREFILL_LOGIN_PASSWORD');
+
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -24,8 +27,8 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController(text: _prefillEmail);
+  final TextEditingController _passwordController = TextEditingController(text: _prefillPassword);
   // final TextEditingController _terminalID = TextEditingController(text: '1');
   bool _obscurePassword = true;
   List<CachedOfflineProfile> _offlineProfiles = const <CachedOfflineProfile>[];

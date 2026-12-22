@@ -4,6 +4,7 @@ import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:flutter/widgets.dart';
 import 'package:image/image.dart' as img;
 
+import '../../../../core/services/printing/brand_print_logo.dart';
 import '../../../../core/services/printing/print_typography.dart';
 import '../../../../core/utils/print_perf.dart';
 import 'printer_profile.dart';
@@ -148,8 +149,13 @@ class EscPosReceiptBuilder {
         bytes += timePrintStageSync('escposImageRasterEncode',
             () => bandedImageRaster(generator, image));
       } else {
-        bytes += timePrintStageSync('escposLatinText',
-            () => _buildLatinText(generator, receipt, paperSize, scaleOffset));
+        final thermalLogo = receipt.isTicketSlip
+            ? null
+            : await BrandPrintLogo.loadThermalRasterForPaper(paperSize);
+        bytes += timePrintStageSync(
+            'escposLatinText',
+            () => _buildLatinText(generator, receipt, paperSize, scaleOffset,
+                logoImage: thermalLogo));
       }
 
       // The auto-cutter blade sits a fixed mechanical distance below the
@@ -203,8 +209,9 @@ class EscPosReceiptBuilder {
     Generator generator,
     ReceiptViewModel receipt,
     PrinterPaperSize paperSize,
-    double scaleOffset,
-  ) {
+    double scaleOffset, {
+    img.Image? logoImage,
+  }) {
     var bytes = <int>[];
     final base = paperSize == PrinterPaperSize.mm58
         ? ReceiptFontSizes.mm58
@@ -382,6 +389,9 @@ class EscPosReceiptBuilder {
     if (receipt.isBill) {
       line(labels.billHeaderTitle,
           align: PosAlign.center, roleSize: base.subHeader);
+    }
+    if (logoImage != null) {
+      bytes += bandedImageRaster(generator, logoImage, align: PosAlign.center);
     }
     line(receipt.businessName,
         align: PosAlign.center,

@@ -88,8 +88,8 @@ class ApiShiftService extends ShiftService {
 
   @override
   Future<Shift?> getCurrentShift() async {
-    final response = await api.get('/api/shifts/current');
-    if (response == null) return null;
+    final response = await api.get<dynamic>('/api/shifts/current');
+    if (response == null || response is! Map<String, dynamic>) return null;
     return Shift.fromJson(response);
   }
 

@@ -36,6 +36,7 @@ public class QrPublicDtos {
         private String logoUrl;
         private String currencyCode;
         private String currencySymbol;
+        private boolean taxInclusive;
     }
 
     @Data
@@ -120,7 +121,7 @@ public class QrPublicDtos {
 
         /** Idempotency key for this Confirm-Order attempt — same value on any retry. */
         @NotBlank
-        @Size(min = 8, max = 128)
+        @Size(min = 8, max = 120)
         private String roundId;
 
         @Valid

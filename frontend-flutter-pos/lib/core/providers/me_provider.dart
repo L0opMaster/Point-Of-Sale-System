@@ -152,8 +152,11 @@ class PermissionSync {
     try {
       final Map<String, dynamic> me =
           await _ref.read(apiServiceProvider).get<Map<String, dynamic>>('/api/auth/me');
+      final String? existingUsername = _ref.read(currentUserProvider)?.username;
       final User fresh = User.fromJson(<String, dynamic>{
         'id': me['id'],
+        if (me['username'] != null || existingUsername != null)
+          'username': me['username'] ?? existingUsername,
         'email': me['email'],
         'fullName': me['fullName'],
         'roles': me['roles'] ?? const <String>[],

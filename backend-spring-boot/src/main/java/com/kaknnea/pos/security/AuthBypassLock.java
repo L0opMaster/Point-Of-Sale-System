@@ -52,14 +52,29 @@ public final class AuthBypassLock {
         return host.equals("localhost") || host.equals("127.0.0.1") || host.equals("[::1]") || host.equals("::1");
     }
 
+    public static void verifyProdCredentials(String[] activeProfiles, String datasourcePassword) {
+        List<String> profiles = Arrays.stream(activeProfiles == null ? new String[0] : activeProfiles)
+                .map(p -> p.toLowerCase(Locale.ROOT)).toList();
+        if (!profiles.contains("prod")) {
+            return;
+        }
+        String pw = datasourcePassword == null ? "" : datasourcePassword.trim();
+        if (pw.isEmpty() || "mypassword".equals(pw)) {
+            throw new IllegalStateException(
+                    "Refusing to start in 'prod' profile with blank or default DB_PASSWORD. Set a strong DB_PASSWORD environment variable.");
+        }
+    }
+
     /** Runs the check once the environment is known, before any request is served. */
     @Component
     static class Startup {
         Startup(Environment env,
                 @Value("${app.dev.disable-auth:false}") boolean disableAuth,
                 @Value("${app.security.permit-all:false}") boolean permitAll,
-                @Value("${spring.datasource.url:}") String url) {
+                @Value("${spring.datasource.url:}") String url,
+                @Value("${spring.datasource.password:}") String dbPassword) {
             verify(disableAuth, permitAll, env.getActiveProfiles(), url);
+            verifyProdCredentials(env.getActiveProfiles(), dbPassword);
         }
     }
 }

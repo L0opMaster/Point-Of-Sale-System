@@ -158,19 +158,16 @@ public class AuditService {
             "CUSTOMER_SCREEN_CONNECTED", "CUSTOMER_SCREEN_DISCONNECTED",
             "DEVICE_PAIRED", "DEVICE_UNPAIRED", "PRINTER_CONNECTED", "PRINTER_ERROR");
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.kaknnea.pos.security.StoreAccessService storeAccessService;
-
     private Long resolveCurrentStoreId() {
-        if (storeAccessService == null) {
+        if (storeAccess == null) {
             return null;
         }
         try {
-            Long trusted = storeAccessService.trustedStoreId();
+            Long trusted = storeAccess.trustedStoreId();
             if (trusted != null) {
                 return trusted;
             }
-            var permitted = storeAccessService.permittedStoreIds();
+            var permitted = storeAccess.permittedStoreIds();
             if (permitted != null && permitted.size() == 1) {
                 return permitted.iterator().next();
             }
@@ -205,7 +202,8 @@ public class AuditService {
                 if (actorEmail != null && userRepository != null) {
                     Long cachedId = actorIdCache.getIfPresent(actorEmail);
                     if (cachedId != null) {
-                        entry.setActor(userRepository.getReferenceById(cachedId));
+                        // Load a real entity (not a detached lazy getReferenceById proxy) on the background thread.
+                        userRepository.findById(cachedId).ifPresent(entry::setActor);
                     } else {
                         userRepository.findByEmail(actorEmail).ifPresent(u -> {
                             actorIdCache.put(actorEmail, u.getId());
@@ -250,8 +248,8 @@ public class AuditService {
         }
         Long trustedStoreId = resolveCurrentStoreId();
         Long effectiveStoreId = trustedStoreId;
-        if (effectiveStoreId == null && req.getStoreId() != null && storeAccessService != null
-                && (storeAccessService.hasAllStoresAccess() || storeAccessService.canUseStore(req.getStoreId()))) {
+        if (effectiveStoreId == null && req.getStoreId() != null && storeAccess != null
+                && (storeAccess.hasAllStoresAccess() || storeAccess.canUseStore(req.getStoreId()))) {
             effectiveStoreId = req.getStoreId();
         }
         entry.setSourceApp(truncate(req.getSourceApp() != null ? req.getSourceApp().toUpperCase(Locale.ROOT) : "POS_DESKTOP", 40));

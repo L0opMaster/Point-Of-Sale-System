@@ -810,8 +810,8 @@ public class CreditCollectionService {
     private String resolveLegacyMethod(Payment.PaymentMethod method) {
         return switch (method) {
             case CASH -> "CASH";
-            case CARD, CREDIT_CARD, DEBIT_CARD -> "CREDIT_CARD";
-            case KHQR, MOBILE_WALLET -> "MOBILE_WALLET";
+            case CARD, CREDIT_CARD, DEBIT_CARD -> "CARD";
+            case KHQR, MOBILE_WALLET -> "KHQR";
             case ABA -> "ABA";
             case WING -> "WING";
             case ACLEDA -> "ACLEDA";

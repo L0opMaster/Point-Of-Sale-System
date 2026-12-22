@@ -12,6 +12,17 @@ import java.util.List;
 public class DeviceDtos {
 
     @Data
+    public static class CreateDeviceRequest {
+        @NotBlank
+        @Size(max = 120)
+        private String name;
+        @Size(max = 80)
+        private String terminalId;
+        private Long storeId;
+        private Long registerId;
+    }
+
+    @Data
     public static class BindRegisterRequest {
         @NotNull
         private Long registerId;

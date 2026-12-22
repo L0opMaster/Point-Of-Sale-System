@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pos_core_commons/pos_core_commons.dart';
 
 import '../../../core/services/api_service.dart';
 import '../../../core/services/store_scoped_reads.dart';
@@ -254,9 +255,18 @@ class SaleService {
   }
 
   Future<SaleResponse> paySale(
-      int saleId, List<Map<String, dynamic>> payments) async {
-    final data = await _api.post('/api/pos/sales/$saleId/pay',
-        data: {'payments': payments}) as Map<String, dynamic>;
+    int saleId,
+    List<Map<String, dynamic>> payments, {
+    String? idempotencyKey,
+  }) async {
+    final key = (idempotencyKey != null && idempotencyKey.trim().isNotEmpty)
+        ? idempotencyKey.trim()
+        : TerminalIdStore.uuidV4();
+    final data = await _api.post(
+      '/api/pos/sales/$saleId/pay',
+      headers: <String, dynamic>{'Idempotency-Key': key},
+      data: {'payments': payments, 'clientRef': key},
+    ) as Map<String, dynamic>;
     return SaleResponse.fromJson(data);
   }
 
@@ -403,17 +413,26 @@ class SaleService {
     String? managerEmail,
     String? managerPassword,
     String? approvalToken,
+    String? idempotencyKey,
   }) async {
-    final data = await _api.post('/api/pos/sales/$saleId/refund', data: {
-      'amount': amount,
-      'method': method,
-      if (approvalToken != null) 'approvalToken': approvalToken,
-      if (reason != null && reason.isNotEmpty) 'reason': reason,
-      if (managerEmail != null && managerEmail.isNotEmpty)
-        'managerEmail': managerEmail,
-      if (managerPassword != null && managerPassword.isNotEmpty)
-        'managerPassword': managerPassword,
-    }) as Map<String, dynamic>;
+    final key = (idempotencyKey != null && idempotencyKey.trim().isNotEmpty)
+        ? idempotencyKey.trim()
+        : TerminalIdStore.uuidV4();
+    final data = await _api.post(
+      '/api/pos/sales/$saleId/refund',
+      headers: <String, dynamic>{'Idempotency-Key': key},
+      data: {
+        'amount': amount,
+        'method': method,
+        'clientRef': key,
+        if (approvalToken != null) 'approvalToken': approvalToken,
+        if (reason != null && reason.isNotEmpty) 'reason': reason,
+        if (managerEmail != null && managerEmail.isNotEmpty)
+          'managerEmail': managerEmail,
+        if (managerPassword != null && managerPassword.isNotEmpty)
+          'managerPassword': managerPassword,
+      },
+    ) as Map<String, dynamic>;
     return SaleResponse.fromJson(data);
   }
 
@@ -446,12 +465,21 @@ class SaleService {
     DateTime? dueDate,
     DateTime? expiresAt,
     String? notes,
+    String? idempotencyKey,
   }) async {
-    final data = await _api.post('/api/pos/sales/$saleId/credit', data: {
-      if (dueDate != null) 'dueDate': _isoDate(dueDate),
-      if (expiresAt != null) 'expiresAt': _isoDate(expiresAt),
-      if (notes != null && notes.isNotEmpty) 'notes': notes,
-    }) as Map<String, dynamic>;
+    final key = (idempotencyKey != null && idempotencyKey.trim().isNotEmpty)
+        ? idempotencyKey.trim()
+        : TerminalIdStore.uuidV4();
+    final data = await _api.post(
+      '/api/pos/sales/$saleId/credit',
+      headers: <String, dynamic>{'Idempotency-Key': key},
+      data: {
+        'clientRef': key,
+        if (dueDate != null) 'dueDate': _isoDate(dueDate),
+        if (expiresAt != null) 'expiresAt': _isoDate(expiresAt),
+        if (notes != null && notes.isNotEmpty) 'notes': notes,
+      },
+    ) as Map<String, dynamic>;
     return SaleResponse.fromJson(data);
   }
 
@@ -465,12 +493,21 @@ class SaleService {
     required double amount,
     required String method,
     String? notes,
+    String? idempotencyKey,
   }) async {
-    final data = await _api.post('/api/pos/sales/$saleId/repayments', data: {
-      'amount': amount,
-      'method': method,
-      if (notes != null && notes.isNotEmpty) 'notes': notes,
-    }) as Map<String, dynamic>;
+    final key = (idempotencyKey != null && idempotencyKey.trim().isNotEmpty)
+        ? idempotencyKey.trim()
+        : TerminalIdStore.uuidV4();
+    final data = await _api.post(
+      '/api/pos/sales/$saleId/repayments',
+      headers: <String, dynamic>{'Idempotency-Key': key},
+      data: {
+        'amount': amount,
+        'method': method,
+        'clientRef': key,
+        if (notes != null && notes.isNotEmpty) 'notes': notes,
+      },
+    ) as Map<String, dynamic>;
     return SaleResponse.fromJson(data);
   }
 

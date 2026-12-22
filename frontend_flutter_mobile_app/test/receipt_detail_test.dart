@@ -73,6 +73,7 @@ void main() {
   ) async {
     await tester.pumpWidget(_app('PAID'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Refund'));
     await tester.tap(find.text('Refund'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Amount Refund'), findsOneWidget);

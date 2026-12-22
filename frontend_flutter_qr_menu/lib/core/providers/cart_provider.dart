@@ -9,11 +9,16 @@ import '../models/cart_item.dart';
 import '../models/product.dart';
 import '../models/selected_modifier.dart';
 import '../utils/tax_calculator.dart';
+import 'table_session_provider.dart';
 
 class CartState {
-  const CartState({this.items = const <CartItem>[]});
+  const CartState({
+    this.items = const <CartItem>[],
+    this.taxInclusive = false,
+  });
 
   final List<CartItem> items;
+  final bool taxInclusive;
 
   int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
 
@@ -23,18 +28,22 @@ class CartState {
   /// never one rate across the whole order. A preview of what the backend will
   /// charge (see `TaxCalculator`); the confirmation shows the backend's total.
   double get taxAmount {
-    final result = TaxCalculator.compute([
-      for (final item in items)
-        TaxLine(
-          netMinor: (item.lineTotal * 100).round(),
-          rate: item.product.effectiveTaxRate,
-        ),
-    ]);
+    final result = TaxCalculator.compute(
+      [
+        for (final item in items)
+          TaxLine(
+            netMinor: (item.lineTotal * 100).round(),
+            rate: item.product.effectiveTaxRate,
+          ),
+      ],
+      inclusive: taxInclusive,
+    );
     return result.taxMinor / 100;
   }
 
-  /// [subtotal] plus [taxAmount].
-  double get total => subtotal + taxAmount;
+  /// [subtotal] when prices are tax-inclusive, or [subtotal] plus [taxAmount]
+  /// when tax-exclusive.
+  double get total => taxInclusive ? subtotal : subtotal + taxAmount;
 
   bool get isEmpty => items.isEmpty;
 }
@@ -52,9 +61,15 @@ class CartMutationResult {
   final int? stockCapAvailableQty;
 }
 
-final cartProvider = StateNotifierProvider<CartNotifier, CartState>(
-  (ref) => CartNotifier(),
-);
+final cartProvider = StateNotifierProvider<CartNotifier, CartState>((ref) {
+  final notifier = CartNotifier();
+  ref.listen<bool>(
+    tableSessionProvider.select((s) => s.info?.taxInclusive ?? false),
+    (_, inclusive) => notifier.syncTaxInclusive(inclusive),
+    fireImmediately: true,
+  );
+  return notifier;
+});
 
 /// Local draft cart — the backend is only ever told about it at Confirm
 /// time. Persisted to SharedPreferences per table token (via [bindTable])
@@ -74,7 +89,7 @@ class CartNotifier extends StateNotifier<CartState> {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString('${AppConfig.cartKeyPrefix}$token');
     if (raw == null) {
-      state = const CartState();
+      state = CartState(taxInclusive: state.taxInclusive);
       return;
     }
     try {
@@ -86,9 +101,45 @@ class CartNotifier extends StateNotifier<CartState> {
                   CartItem.fromStorageJson(e as Map<String, dynamic>),
             )
             .toList(),
+        taxInclusive: state.taxInclusive,
       );
     } catch (_) {
-      state = const CartState();
+      state = CartState(taxInclusive: state.taxInclusive);
+    }
+  }
+
+  void syncTaxInclusive(bool taxInclusive) {
+    if (state.taxInclusive == taxInclusive) return;
+    state = CartState(items: state.items, taxInclusive: taxInclusive);
+  }
+
+  /// Refreshes persisted cart items' embedded [Product] snapshots (price,
+  /// tax rate, stock/outOfStock flags) whenever fresh catalog data arrives
+  /// (e.g. after a `CATALOG_UPDATED` WebSocket event).
+  void reconcileProducts(List<Product> freshProducts) {
+    if (state.items.isEmpty || freshProducts.isEmpty) return;
+    final byId = <int, Product>{for (final p in freshProducts) p.id: p};
+    bool changed = false;
+    final updated = <CartItem>[];
+    for (final item in state.items) {
+      final fresh = byId[item.product.id];
+      if (fresh != null &&
+          (fresh.price != item.product.price ||
+              fresh.effectiveTaxRate != item.product.effectiveTaxRate ||
+              fresh.trackInventory != item.product.trackInventory ||
+              fresh.availableSaleQty != item.product.availableSaleQty ||
+              fresh.outOfStock != item.product.outOfStock ||
+              fresh.nameEn != item.product.nameEn ||
+              fresh.nameKm != item.product.nameKm)) {
+        updated.add(item.copyWith(product: fresh));
+        changed = true;
+      } else {
+        updated.add(item);
+      }
+    }
+    if (changed) {
+      state = CartState(items: updated, taxInclusive: state.taxInclusive);
+      _persist();
     }
   }
 
@@ -173,7 +224,10 @@ class CartNotifier extends StateNotifier<CartState> {
       return CartMutationResult.blocked(cap);
     }
 
-    state = CartState(items: _mergeIntoLines(state.items, candidate));
+    state = CartState(
+      items: _mergeIntoLines(state.items, candidate),
+      taxInclusive: state.taxInclusive,
+    );
     _persist();
     return const CartMutationResult.ok();
   }
@@ -214,7 +268,7 @@ class CartNotifier extends StateNotifier<CartState> {
       );
       items = _mergeIntoLines(items, candidate);
     }
-    state = CartState(items: items);
+    state = CartState(items: items, taxInclusive: state.taxInclusive);
     _persist();
     return const CartMutationResult.ok();
   }
@@ -243,6 +297,7 @@ class CartNotifier extends StateNotifier<CartState> {
           else
             item,
       ],
+      taxInclusive: state.taxInclusive,
     );
     _persist();
     return const CartMutationResult.ok();
@@ -251,6 +306,7 @@ class CartNotifier extends StateNotifier<CartState> {
   void removeItem(String lineId) {
     state = CartState(
       items: state.items.where((i) => i.lineId != lineId).toList(),
+      taxInclusive: state.taxInclusive,
     );
     _persist();
   }
@@ -259,7 +315,7 @@ class CartNotifier extends StateNotifier<CartState> {
   /// now the backend's responsibility) while keeping the table session
   /// intact.
   void clear() {
-    state = const CartState();
+    state = CartState(taxInclusive: state.taxInclusive);
     _persist();
   }
 

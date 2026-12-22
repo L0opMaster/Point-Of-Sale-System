@@ -83,8 +83,10 @@ class _PairingQrScanScreenState extends ConsumerState<PairingQrScanScreen> {
     }
     if (data.type != widget.expectedType) {
       setState(() {
-        _error =
-            'This QR code is for ${_typeLabel(data.type)}, not ${_typeLabel(widget.expectedType)}.';
+        _error = strings.wrongPairingQrType(
+          _typeLabel(strings, data.type),
+          _typeLabel(strings, widget.expectedType),
+        );
       });
       return;
     }
@@ -93,12 +95,12 @@ class _PairingQrScanScreenState extends ConsumerState<PairingQrScanScreen> {
     Navigator.of(context).pop(data);
   }
 
-  String _typeLabel(PairingQrType type) {
+  String _typeLabel(AppStrings strings, PairingQrType type) {
     switch (type) {
       case PairingQrType.phoneScanner:
-        return 'Phone Scanner';
+        return strings.qrTypePhoneScanner;
       case PairingQrType.customerDisplay:
-        return 'Customer Display';
+        return strings.qrTypeCustomerDisplay;
     }
   }
 
@@ -122,8 +124,12 @@ class _PairingQrScanScreenState extends ConsumerState<PairingQrScanScreen> {
                   : Icons.flashlight_on_outlined,
             ),
             onPressed: () async {
-              await _cameraController.toggleTorch();
-              if (mounted) setState(() => _torchOn = !_torchOn);
+              try {
+                await _cameraController.toggleTorch();
+                if (mounted) setState(() => _torchOn = !_torchOn);
+              } catch (_) {
+                // Device has no torch or camera is not ready.
+              }
             },
           ),
         ],

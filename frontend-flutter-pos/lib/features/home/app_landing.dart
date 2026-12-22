@@ -92,8 +92,14 @@ class RouteAccess {
     final bool showPosDeviceControls = true,
   }) {
     final String name = route.startsWith('/') ? route.substring(1) : route;
+    if (name == 'offline-sync') {
+      return DrawerPermissions.canOpen(user, 'pos', showPosDeviceControls: showPosDeviceControls);
+    }
     if (DrawerPermissions.canOpen(user, name, showPosDeviceControls: showPosDeviceControls)) return true;
-    if (!_setupRoutes.contains(name) || !RegisterAccess.canViewRegisters(user)) return false;
+    if (!_setupRoutes.contains(name)) return false;
+    final bool hasAccess = RegisterAccess.canViewRegisters(user) ||
+        (name == 'register-device' && RegisterAccess.canSelfRegisterDevice(user));
+    if (!hasAccess) return false;
     final bool terminalsEnabled = showPosDeviceControls && (user?.hasModule(ModuleKeys.selfServiceTerminals) ?? false);
     if (name == 'stores-registers') {
       return terminalsEnabled || (user?.hasModule(ModuleKeys.selfServiceBranches) ?? false);

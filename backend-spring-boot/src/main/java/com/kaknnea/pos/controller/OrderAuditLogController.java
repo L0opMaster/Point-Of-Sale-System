@@ -29,12 +29,13 @@ public class OrderAuditLogController {
     @PreAuthorize("hasAnyAuthority('PERM_POS_ORDER_AUDIT_VIEW', 'PERM_ORDER_AUDIT_VIEW')")
     public OrderAuditLogDtos.OrderAuditLogPageResponse search(
             @RequestParam(required = false) Long actorId,
+            @RequestParam(required = false) Long storeId,
             @RequestParam(required = false) Instant from,
             @RequestParam(required = false) Instant to,
             @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return orderAuditLogService.search(actorId, from, to, q,
+        return orderAuditLogService.search(actorId, storeId, from, to, q,
                 PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt")));
     }
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/auth_models.dart';
@@ -18,17 +20,23 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
       // let the app boot straight past login and only fail on the first
       // API call.
       final token = await _authService.getToken();
+      if (!mounted) return;
       if (token == null || isJwtExpired(token)) {
         if (token != null) {
           await _authService.logout();
         }
-        state = const AsyncValue.data(null);
+        if (mounted) state = const AsyncValue.data(null);
         return;
       }
       final user = await _authService.getCurrentUser();
-      state = AsyncValue.data(user);
+      if (mounted) {
+        state = AsyncValue.data(user);
+        if (user != null) {
+          unawaited(refreshMe());
+        }
+      }
     } catch (error, stackTrace) {
-      state = AsyncValue.error(error, stackTrace);
+      if (mounted) state = AsyncValue.error(error, stackTrace);
     }
   }
 

@@ -75,6 +75,9 @@ public class DeviceContextFilter extends OncePerRequestFilter {
                 request.setAttribute(DEVICE_ATTRIBUTE, device.getId());
                 if (device.getRegister() != null) {
                     request.setAttribute(BOUND_REGISTER_ATTRIBUTE, device.getRegister().getId());
+                    if (device.getRegister().getStore() != null) {
+                        request.setAttribute(DEVICE_STORE_ATTRIBUTE, device.getRegister().getStore().getId());
+                    }
                     placed = true;
                 } else if (device.getStore() != null) {
                     // no register, but top management put it in a store: that store is its physical context, like a register's store
@@ -142,6 +145,7 @@ public class DeviceContextFilter extends OncePerRequestFilter {
         }
         if (!isGet && (path.startsWith("/api/pos/") || path.equals("/api/pos")
                 || path.startsWith("/api/sales/") || path.equals("/api/sales")
+                || path.startsWith("/api/payments/") || path.equals("/api/payments")
                 || path.startsWith("/api/shifts/") || path.equals("/api/shifts"))) {
             return true;
         }

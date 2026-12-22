@@ -68,10 +68,8 @@ Future<BuildContext> _ctx(WidgetTester tester) async {
 }
 
 int _pageCount(List<int> bytes) => RegExp(r'/Type\s*/Page[^s]').allMatches(String.fromCharCodes(bytes)).length;
-bool _hasImage(List<int> bytes) {
-  final t = String.fromCharCodes(bytes);
-  return t.contains('/Subtype /Image') || t.contains('/Subtype/Image');
-}
+int _imageCount(List<int> bytes) =>
+    RegExp(r'/Subtype\s*/Image').allMatches(String.fromCharCodes(bytes)).length;
 
 bool _findSeq(List<int> bytes, List<int> seq) {
   for (var i = 0; i <= bytes.length - seq.length; i++) {
@@ -613,7 +611,7 @@ void main() {
       expect(RegExp(r'/MediaBox\s*\[\s*0(\.0+)?\s+0(\.0+)?\s+595\.2[0-9]*\s+841\.8[0-9]*\s*\]').hasMatch(text), isTrue,
           reason: 'A4 = 595.28 x 841.89 pt');
       expect(_pageCount(bytes), inInclusiveRange(1, 3)); // seven sections: a normal report is two to three A4 pages
-      expect(_hasImage(bytes), isFalse); // plain English in USD: the fast vector path
+      expect(_imageCount(bytes), lessThanOrEqualTo(2)); // plain English in USD: header logo only, vector text
     });
 
     test('the tables: closure, drawer with expected/counted/variance, sales, payments, refunds, repayments, open items, finalization', () {
@@ -663,7 +661,7 @@ void main() {
       final khmer = await tester.runAsync(
           () => const ZReportA4Renderer().build(_report(currency: 'KHR'), _km, currency: 'KHR'));
       expect(String.fromCharCodes(khmer!.sublist(0, 5)), '%PDF-');
-      expect(_hasImage(khmer), isTrue);
+      expect(_imageCount(khmer), greaterThan(2));
     });
 
     testWidgets('English in riel: the riel sign is rasterized (the PDF font cannot draw it); in USD nothing is',
@@ -671,8 +669,8 @@ void main() {
       final khr = await tester.runAsync(
           () => const ZReportA4Renderer().build(_report(currency: 'KHR'), _en, currency: 'KHR'));
       final usd = await tester.runAsync(() => const ZReportA4Renderer().build(_report(), _en, currency: 'USD'));
-      expect(_hasImage(khr!), isTrue);
-      expect(_hasImage(usd!), isFalse);
+      expect(_imageCount(khr!), greaterThan(2));
+      expect(_imageCount(usd!), lessThanOrEqualTo(2));
     });
 
     testWidgets('large numbers, long names and a force-close with a long reason build without error', (tester) async {

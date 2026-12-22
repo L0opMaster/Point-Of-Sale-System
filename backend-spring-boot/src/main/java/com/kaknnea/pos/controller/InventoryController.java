@@ -73,6 +73,7 @@ public class InventoryController {
     @PostMapping("/stocks/in")
     @PreAuthorize("hasAnyAuthority('PERM_INV_ADJUSTMENTS_STOCK_IN')")
     public InventoryDtos.StockResponse stockIn(@Valid @RequestBody InventoryDtos.StockInRequest request) {
+        requireInventoryModule();
         request.setStoreId(storeAccess.requireStoreAccessOrDefault(request.getStoreId()).getId());
         return inventoryService.stockIn(request);
     }
@@ -80,6 +81,7 @@ public class InventoryController {
     @PostMapping("/stock-in")
     @PreAuthorize("hasAnyAuthority('PERM_INV_ADJUSTMENTS_STOCK_IN')")
     public InventoryDtos.StockResponse stockInAlias(@Valid @RequestBody InventoryDtos.StockInRequest request) {
+        requireInventoryModule();
         request.setStoreId(storeAccess.requireStoreAccessOrDefault(request.getStoreId()).getId());
         return inventoryService.stockIn(request);
     }
@@ -87,6 +89,7 @@ public class InventoryController {
     @PostMapping("/stocks/adjust")
     @PreAuthorize("hasAnyAuthority('PERM_INV_ADJUSTMENTS_CREATE')")
     public InventoryDtos.StockResponse adjust(@Valid @RequestBody InventoryDtos.StockAdjustRequest request) {
+        requireInventoryModule();
         request.setStoreId(storeAccess.requireStoreAccessOrDefault(request.getStoreId()).getId());
         return inventoryService.adjust(request);
     }
@@ -94,6 +97,7 @@ public class InventoryController {
     @PostMapping("/adjust")
     @PreAuthorize("hasAnyAuthority('PERM_INV_ADJUSTMENTS_CREATE')")
     public InventoryDtos.StockResponse adjustAlias(@Valid @RequestBody InventoryDtos.StockAdjustRequest request) {
+        requireInventoryModule();
         request.setStoreId(storeAccess.requireStoreAccessOrDefault(request.getStoreId()).getId());
         return inventoryService.adjust(request);
     }
@@ -146,6 +150,7 @@ public class InventoryController {
     @PreAuthorize("hasAnyAuthority('PERM_INV_COUNTS_ENTER')")
     public InventoryDtos.InventoryCountEntryResponse recordCount(
             @Valid @RequestBody InventoryDtos.InventoryCountEntryRequest request) {
+        requireInventoryModule();
         request.setStoreId(storeAccess.requireStoreAccessOrDefault(request.getStoreId()).getId());
         return inventoryService.recordCount(request);
     }
@@ -154,6 +159,7 @@ public class InventoryController {
     @PreAuthorize("hasAnyAuthority('PERM_INV_COUNTS_POST')")
     public InventoryDtos.InventoryCountPostResponse postCount(
             @Valid @RequestBody InventoryDtos.InventoryCountPostRequest request) {
+        requireInventoryModule();
         request.setStoreId(storeAccess.requireStoreAccessOrDefault(request.getStoreId()).getId());
         return inventoryService.postCount(request);
     }

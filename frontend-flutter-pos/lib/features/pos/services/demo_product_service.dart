@@ -400,26 +400,49 @@ class _FallbackProductService extends ProductService {
   }
 
   @override
-  Future<Product> createProduct(Product product) {
-    return _tryApi(
+  Future<Product> createProduct(Product product) async {
+    final created = await _tryApi(
       () => _api.createProduct(product),
       () => _demo.createProduct(product),
     );
+    try {
+      final storeId = await _resolveCacheStoreId();
+      await OfflineDatabase.instance.upsertCachedProduct(
+        storeId: storeId,
+        productJson: created.toJson(),
+      );
+    } catch (_) {}
+    return created;
   }
 
   @override
-  Future<Product> updateProduct(Product product) {
-    return _tryApi(
+  Future<Product> updateProduct(Product product) async {
+    final updated = await _tryApi(
       () => _api.updateProduct(product),
       () => _demo.updateProduct(product),
     );
+    try {
+      final storeId = await _resolveCacheStoreId();
+      await OfflineDatabase.instance.upsertCachedProduct(
+        storeId: storeId,
+        productJson: updated.toJson(),
+      );
+    } catch (_) {}
+    return updated;
   }
 
   @override
-  Future<void> deleteProduct(int id) {
-    return _tryApi(
+  Future<void> deleteProduct(int id) async {
+    await _tryApi(
       () => _api.deleteProduct(id),
       () => _demo.deleteProduct(id),
     );
+    try {
+      final storeId = await _resolveCacheStoreId();
+      await OfflineDatabase.instance.deleteCachedProduct(
+        storeId: storeId,
+        productId: id,
+      );
+    } catch (_) {}
   }
 }

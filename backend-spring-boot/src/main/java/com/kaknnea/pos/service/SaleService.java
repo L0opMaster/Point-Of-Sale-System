@@ -84,6 +84,12 @@ public class SaleService {
     /** Per-store document numbers (optional so hand-built unit-test instances keep working). */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private DocumentNumberService documentNumbers;
+    /** Optional transaction manager for clean REQUIRES_NEW recovery on idempotency races & approver lockouts. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.transaction.PlatformTransactionManager transactionManager;
+    /** Optional store-membership lookup for inline manager refund approval store checks. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.kaknnea.pos.repository.UserStoreRepository userStoreRepository;
     private final PriceListService priceListService;
     private final CreditCollectionService creditCollectionService;
     private final CustomerCreditAllocationRepository creditAllocationRepository;
@@ -169,8 +175,39 @@ public class SaleService {
     // com.kaknnea.pos.util.TaxCalculator, shared with HeldTicketService and
     // QrOrderService — see that class's doc comment.
 
-    @Transactional
     public SaleDtos.SaleResponse create(SaleDtos.SaleCreateRequest request) {
+        String effectiveClientRef = trimToNull(request.getClientRef());
+        if (effectiveClientRef == null) {
+            effectiveClientRef = trimToNull(request.getIdempotencyKey());
+        }
+        try {
+            if (transactionManager != null) {
+                var tx = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+                return tx.execute(status -> createInTx(request));
+            }
+            return createInTx(request);
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            if (effectiveClientRef != null) {
+                SaleDtos.SaleResponse raced = findRacedSaleResponseInNewTx(effectiveClientRef);
+                if (raced != null) {
+                    return raced;
+                }
+            }
+            throw ex;
+        }
+    }
+
+    private SaleDtos.SaleResponse findRacedSaleResponseInNewTx(String clientRef) {
+        if (transactionManager != null) {
+            var tx = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+            tx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            tx.setReadOnly(true);
+            return tx.execute(status -> saleRepository.findByClientRef(clientRef).map(this::toResponse).orElse(null));
+        }
+        return saleRepository.findByClientRef(clientRef).map(this::toResponse).orElse(null);
+    }
+
+    private SaleDtos.SaleResponse createInTx(SaleDtos.SaleCreateRequest request) {
         String effectiveClientRef = trimToNull(request.getClientRef());
         if (effectiveClientRef == null) {
             effectiveClientRef = trimToNull(request.getIdempotencyKey());
@@ -272,8 +309,9 @@ public class SaleService {
         BigDecimal taxable = subtotal.subtract(discount);
         // request.getTaxRate() is vestigial — tax is per-product now (see
         // TaxCalculator); a stale client still sending it is harmless.
-        BigDecimal taxAmount = TaxCalculator.applyLineTaxes(lines, discount);
-        BigDecimal grandTotal = taxable.add(taxAmount).add(sale.getDeliveryCharge()).add(sale.getOtherCharge());
+        BigDecimal taxAmount = TaxCalculator.applyLineTaxes(lines, discount, taxContext.inclusive());
+        BigDecimal grandTotal = (taxContext.inclusive() ? taxable : taxable.add(taxAmount))
+                .add(sale.getDeliveryCharge()).add(sale.getOtherCharge());
         sale.setDiscountAmount(discount);
         sale.setTaxRate(TaxCalculator.blendedTaxRate(taxable, taxAmount));
         sale.setTaxAmount(taxAmount);
@@ -292,18 +330,7 @@ public class SaleService {
         sale.setDeliveryNote(request.getDeliveryNote());
         sale.setExchangeRateKhr(currentKhrExchangeRate());
 
-        Sale saved;
-        try {
-            saved = saleRepository.saveAndFlush(sale);
-        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
-            if (effectiveClientRef != null) {
-                Sale raced = saleRepository.findByClientRef(effectiveClientRef).orElse(null);
-                if (raced != null) {
-                    return toResponse(raced);
-                }
-            }
-            throw ex;
-        }
+        Sale saved = saleRepository.saveAndFlush(sale);
         persistInvoiceDiscount(saved, discount, request.getDiscountReason());
         orderAuditLogService.record(saved, saved.getDiningSession(), actor, OrderAuditLogService.SOURCE_POS_APP);
         return toResponse(saved);
@@ -314,12 +341,37 @@ public class SaleService {
      * deduplicates by {@code clientRef}, avoids mutating closed Z-report shifts, deducts stock allowing
      * flagged negative variances so already-paid revenue is never lost, and records offline audit fields.
      */
-    @Transactional
     public OfflineSyncDtos.OfflineSaleSyncResponse syncOfflineSale(OfflineSyncDtos.OfflineSaleSyncRequest request) {
         String effectiveClientRef = trimToNull(request.getClientRef());
         if (effectiveClientRef == null) {
             throw new ApiException("clientRef is required for offline sale sync");
         }
+        try {
+            if (transactionManager != null) {
+                var tx = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+                return tx.execute(status -> syncOfflineSaleInTx(request, effectiveClientRef));
+            }
+            return syncOfflineSaleInTx(request, effectiveClientRef);
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            OfflineSyncDtos.OfflineSaleSyncResponse raced = findRacedOfflineResponseInNewTx(effectiveClientRef);
+            if (raced != null) {
+                return raced;
+            }
+            throw ex;
+        }
+    }
+
+    private OfflineSyncDtos.OfflineSaleSyncResponse findRacedOfflineResponseInNewTx(String clientRef) {
+        if (transactionManager != null) {
+            var tx = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+            tx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            tx.setReadOnly(true);
+            return tx.execute(status -> saleRepository.findByClientRef(clientRef).map(this::deduplicatedOfflineResponse).orElse(null));
+        }
+        return saleRepository.findByClientRef(clientRef).map(this::deduplicatedOfflineResponse).orElse(null);
+    }
+
+    private OfflineSyncDtos.OfflineSaleSyncResponse syncOfflineSaleInTx(OfflineSyncDtos.OfflineSaleSyncRequest request, String effectiveClientRef) {
         Sale existing = saleRepository.findByClientRef(effectiveClientRef).orElse(null);
         Sale orphanedDraft = null;
         if (existing != null) {
@@ -388,12 +440,12 @@ public class SaleService {
                     .orElseThrow(() -> new ApiException("Product not found: " + lineReq.getProductId()));
             QuantityMath.requireUnitQuantity(lineReq.getQuantity(), "Line quantity", ProductUnitRules.saleAllowsFraction(product));
             BigDecimal catalogUnit = catalogPriceOrZero(lineReq, product, sale.getCustomer())
-                    .add(modifierPriceDelta(lineReq.getModifierData()));
+                    .add(modifierPriceDelta(product, lineReq.getModifierData(), false));
             BigDecimal requestedUnit = lineReq.getUnitPrice() != null ? lineReq.getUnitPrice().max(BigDecimal.ZERO) : null;
             BigDecimal unitPrice = requestedUnit != null ? requestedUnit : catalogUnit;
             if (requestedUnit != null && requestedUnit.compareTo(catalogUnit) != 0) {
                 boolean actorCanOverride = com.kaknnea.pos.util.RoleUtil.hasRole("OWNER")
-                        || ShiftPermissions.callerHoldsAny(List.of("POS_PRICE_OVERRIDE"));
+                        || ShiftPermissions.callerHoldsAny(PosPermissions.PRICE_OVERRIDE);
                 if (diffOfflineCashier || !actorCanOverride) {
                     String sku = product.getSku() != null ? product.getSku() : String.valueOf(product.getId());
                     warnings.add("OFFLINE_PRICE_DIFF:" + sku);
@@ -488,16 +540,7 @@ public class SaleService {
             sale.setOfflineSyncWarning(joined.length() > 500 ? joined.substring(0, 500) : joined);
         }
 
-        Sale saved;
-        try {
-            saved = saleRepository.saveAndFlush(sale);
-        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
-            Sale raced = saleRepository.findByClientRef(effectiveClientRef).orElse(null);
-            if (raced != null) {
-                return deduplicatedOfflineResponse(raced);
-            }
-            throw ex;
-        }
+        Sale saved = saleRepository.saveAndFlush(sale);
         if (saved.getSaleNumber() == null) {
             final Sale numberedSale = saved;
             numberedSale.setSaleNumber(documentNumbers == null
@@ -520,8 +563,7 @@ public class SaleService {
             payment.setPaymentMethod(toPaymentEnum(pr.getMethod()));
             payment.setAmount(amt);
             payment.setStatus(Payment.PaymentStatus.COMPLETED);
-            String ref = payIdx == 0 ? effectiveClientRef : effectiveClientRef + "#" + payIdx;
-            payment.setClientRef(ref.length() > 64 ? ref.substring(0, 64) : ref);
+            payment.setClientRef(paymentClientRef(effectiveClientRef, payIdx));
             payIdx++;
             Payment savedPayment = paymentRepository.save(payment);
             if (savedPayment.getReferenceNumber() == null || savedPayment.getReferenceNumber().isBlank()) {
@@ -799,8 +841,9 @@ public class SaleService {
         BigDecimal discount = (request.getInvoiceDiscount() == null ? BigDecimal.ZERO : request.getInvoiceDiscount())
                 .add(rewardDiscount);
         BigDecimal taxable = subtotal.subtract(discount);
-        BigDecimal taxAmount = TaxCalculator.applyLineTaxes(lines, discount);
-        BigDecimal grandTotal = taxable.add(taxAmount).add(sale.getDeliveryCharge()).add(sale.getOtherCharge());
+        BigDecimal taxAmount = TaxCalculator.applyLineTaxes(lines, discount, taxContext.inclusive());
+        BigDecimal grandTotal = (taxContext.inclusive() ? taxable : taxable.add(taxAmount))
+                .add(sale.getDeliveryCharge()).add(sale.getOtherCharge());
         sale.setDiscountAmount(discount);
         sale.setTaxRate(TaxCalculator.blendedTaxRate(taxable, taxAmount));
         sale.setTaxAmount(taxAmount);
@@ -891,29 +934,9 @@ public class SaleService {
         if (sale.isPointsApplied()) {
             loyaltyService.reverseForRefund(sale, true);
         }
-        if (wasCredit && sale.getCustomer() != null) {
-            // Reverse the balance credit() added — mirrors that method's
-            // balance-add, in reverse — so voiding an unpaid credit sale
-            // doesn't leave a phantom balance on the customer.
-            Customer customer = sale.getCustomer();
-            BigDecimal outstanding = sale.getGrandTotal() == null ? BigDecimal.ZERO : sale.getGrandTotal();
-            BigDecimal currentBalance = customer.getCreditBalance() == null ? BigDecimal.ZERO : customer.getCreditBalance();
-            customer.setCreditBalance(currentBalance.subtract(outstanding).max(BigDecimal.ZERO));
-            customerRepository.save(customer);
-            creditAccountRepository.findByCustomerId(customer.getId()).ifPresent(account -> {
-                account.setBalance(customer.getCreditBalance());
-                creditAccountRepository.save(account);
-            });
-        }
         Sale saved = saleRepository.save(sale);
-        if (wasCredit && saved.getCustomer() != null) {
-            creditCollectionService.syncBalanceForCustomer(saved.getCustomer().getId());
-        }
         var actor = userRepository.findByEmail(SecurityUtil.currentUsername()).orElse(null);
         auditService.log(actor, "SALE_VOID", "Sale", String.valueOf(saved.getId()), null, saved);
-        if (wasCredit) {
-            auditService.log(actor, "SALE_CREDIT_CANCELLED", "Sale", String.valueOf(saved.getId()), null, saved);
-        }
         return toResponse(saved);
     }
 
@@ -1150,13 +1173,21 @@ public class SaleService {
         if (paid.signum() <= 0) {
             throw new ApiException("Nothing was paid on this sale, so there is nothing to give back");
         }
-        java.util.Map<String, BigDecimal> byMethod = new java.util.LinkedHashMap<>();
+        List<Payment> validPayments = new java.util.ArrayList<>();
         for (Payment p : paymentRepository.findBySaleIdOrderByCreatedAtAscIdAsc(sale.getId())) {
             if (p.getAmount() == null || p.getAmount().signum() <= 0 || p.getStatus() == Payment.PaymentStatus.REFUNDED
                     || p.getStatus() == Payment.PaymentStatus.VOID || p.getStatus() == Payment.PaymentStatus.FAILED) {
                 continue;
             }
-            byMethod.merge(normalizePaymentMethod(p.getMethod()), p.getAmount(), BigDecimal::add);
+            validPayments.add(p);
+        }
+        java.util.Map<String, BigDecimal> byMethod = new java.util.LinkedHashMap<>();
+        List<BigDecimal> kept = PaymentNetting.keptAmounts(validPayments, paid);
+        for (int idx = 0; idx < validPayments.size(); idx++) {
+            BigDecimal keptAmt = kept.get(idx);
+            if (keptAmt.signum() > 0) {
+                byMethod.merge(normalizePaymentMethod(validPayments.get(idx).getMethod()), keptAmt, BigDecimal::add);
+            }
         }
         if (byMethod.isEmpty()) {
             byMethod.put("CASH", paid);
@@ -1291,32 +1322,38 @@ public class SaleService {
         if ("CREDIT".equals(sale.getStatus())) {
             throw new ApiException("Cannot pay credit sale");
         }
-        if ("PAID".equals(sale.getStatus()) || sale.getPaidAmount().compareTo(sale.getGrandTotal()) >= 0) {
+        if ("PAID".equals(sale.getStatus())
+                || (sale.getGrandTotal() != null && sale.getGrandTotal().compareTo(BigDecimal.ZERO) > 0
+                    && sale.getPaidAmount().compareTo(sale.getGrandTotal()) >= 0)) {
             if (closeSessionIfSettled && "PAID".equals(sale.getStatus())) {
                 closeSessionIfFullySettled(sale);
             }
             return toResponse(sale);
         }
         String payClientRef = trimToNull(request.getClientRef());
-        if (payClientRef != null && paymentRepository.existsBySaleIdAndClientRef(sale.getId(), payClientRef)) {
+        if (payClientRef != null && paymentRepository.existsBySaleIdAndClientRef(sale.getId(), paymentClientRef(payClientRef, 0))) {
             return toResponse(sale);
         }
         validateSaleStockAvailable(sale, paymentShift);
         BigDecimal remainingBeforePayment = sale.getGrandTotal().subtract(sale.getPaidAmount());
         BigDecimal requestTotal = BigDecimal.ZERO;
         BigDecimal nonCashTotal = BigDecimal.ZERO;
+        boolean positiveTotal = sale.getGrandTotal() != null && sale.getGrandTotal().compareTo(BigDecimal.ZERO) > 0;
         for (SaleDtos.PaymentRequest pr : request.getPayments()) {
             String normalizedMethod = normalizePaymentMethod(pr.getMethod());
             BigDecimal amount = pr.getAmount() == null ? BigDecimal.ZERO : pr.getAmount();
-            if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+            if (amount.compareTo(BigDecimal.ZERO) < 0 || (positiveTotal && amount.compareTo(BigDecimal.ZERO) == 0)) {
                 throw new ApiException("Payment amount must be greater than zero");
+            }
+            if (amount.compareTo(BigDecimal.ZERO) == 0) {
+                continue;
             }
             requestTotal = requestTotal.add(amount);
             if (!"CASH".equals(normalizedMethod)) {
                 nonCashTotal = nonCashTotal.add(amount);
             }
         }
-        if (requestTotal.compareTo(BigDecimal.ZERO) <= 0) {
+        if (positiveTotal && requestTotal.compareTo(BigDecimal.ZERO) <= 0) {
             throw new ApiException("At least one payment amount is required");
         }
         if (nonCashTotal.compareTo(remainingBeforePayment) > 0) {
@@ -1327,6 +1364,9 @@ public class SaleService {
 
         int paymentIndex = 0;
         for (SaleDtos.PaymentRequest pr : request.getPayments()) {
+            if (pr.getAmount() == null || pr.getAmount().compareTo(BigDecimal.ZERO) == 0) {
+                continue;
+            }
             Payment payment = new Payment();
             payment.setSale(sale);
             payment.setShift(paymentShift);
@@ -1336,8 +1376,7 @@ public class SaleService {
             payment.setAmount(pr.getAmount());
             payment.setStatus(Payment.PaymentStatus.COMPLETED);
             if (payClientRef != null) {
-                String ref = paymentIndex == 0 ? payClientRef : payClientRef + "#" + paymentIndex;
-                payment.setClientRef(ref.length() > 64 ? ref.substring(0, 64) : ref);
+                payment.setClientRef(paymentClientRef(payClientRef, paymentIndex));
             }
             paymentIndex++;
             Payment savedPayment = paymentRepository.save(payment);
@@ -1356,6 +1395,11 @@ public class SaleService {
             sale.setStatus("PAID");
             sale.setPaidAt(Instant.now());
             sale.markCompleted(sale.getPaidAt()); // the sale becomes financially complete with the payment that settles it
+            if (sale.getSaleNumber() == null || sale.getSaleNumber().isBlank()) {
+                sale.setSaleNumber(documentNumbers == null
+                        ? DocumentNumberUtil.saleReceiptNumber(sale)
+                        : documentNumbers.saleNumber(sale, () -> DocumentNumberUtil.saleReceiptNumber(sale)));
+            }
             if (!sale.isStockApplied()) {
                 applyStockForSale(sale);
                 sale.setStockApplied(true);
@@ -1710,9 +1754,11 @@ public class SaleService {
                     .min(saleDiscountCapacity(anchor));
 
             BigDecimal newDiscount = safeAmount(anchor.getDiscountAmount()).add(reward);
-            BigDecimal newTax = TaxCalculator.computeLineTaxes(anchor.getLines(), newDiscount).stream()
+            boolean inclusive = TaxCalculator.TaxContext.resolve(businessSettingsRepository).inclusive();
+            BigDecimal newTax = TaxCalculator.computeLineTaxes(anchor.getLines(), newDiscount, inclusive).stream()
                     .map(TaxCalculator.LineTax::tax).reduce(BigDecimal.ZERO, BigDecimal::add);
-            BigDecimal newGrand = safeAmount(anchor.getSubtotal()).subtract(newDiscount).add(newTax)
+            BigDecimal newTaxable = safeAmount(anchor.getSubtotal()).subtract(newDiscount);
+            BigDecimal newGrand = (inclusive ? newTaxable : newTaxable.add(newTax))
                     .add(safeAmount(anchor.getDeliveryCharge())).add(safeAmount(anchor.getOtherCharge()));
             BigDecimal saved = safeAmount(anchor.getGrandTotal()).subtract(newGrand);
 
@@ -1740,9 +1786,11 @@ public class SaleService {
 
     /** Re-derives a Sale's tax and totals for {@code totalDiscount}, from its lines' frozen tax rates. */
     private void repriceWithDiscount(Sale sale, BigDecimal totalDiscount) {
+        boolean inclusive = TaxCalculator.TaxContext.resolve(businessSettingsRepository).inclusive();
         BigDecimal taxable = safeAmount(sale.getSubtotal()).subtract(totalDiscount);
-        BigDecimal tax = TaxCalculator.applyLineTaxes(sale.getLines(), totalDiscount);
-        BigDecimal grandTotal = taxable.add(tax).add(safeAmount(sale.getDeliveryCharge())).add(safeAmount(sale.getOtherCharge()));
+        BigDecimal tax = TaxCalculator.applyLineTaxes(sale.getLines(), totalDiscount, inclusive);
+        BigDecimal grandTotal = (inclusive ? taxable : taxable.add(tax))
+                .add(safeAmount(sale.getDeliveryCharge())).add(safeAmount(sale.getOtherCharge()));
         sale.setDiscountAmount(totalDiscount);
         sale.setTaxAmount(tax);
         sale.setTaxRate(TaxCalculator.blendedTaxRate(taxable, tax));
@@ -1792,8 +1840,21 @@ public class SaleService {
      * @param settleLoyalty forwarded to {@link #pay}'s same-named parameter
      * for every Sale settled here — see that parameter's doc comment.
      */
+    private static String paymentClientRef(String baseRef, int index) {
+        if (baseRef == null) {
+            return null;
+        }
+        if (index == 0) {
+            return baseRef.length() > 64 ? baseRef.substring(0, 64) : baseRef;
+        }
+        String suffix = "#" + index;
+        int maxBase = 64 - suffix.length();
+        String prefix = baseRef.length() > maxBase ? baseRef.substring(0, maxBase) : baseRef;
+        return prefix + suffix;
+    }
+
     private SettlementResult settleBillableSales(List<Sale> billableSales, List<SaleDtos.PaymentRequest> paymentLines,
-            List<BigDecimal> remainingByLine, boolean settleLoyalty) {
+            List<BigDecimal> remainingByLine, boolean settleLoyalty, String baseClientRef) {
         List<Long> paidSaleIds = new java.util.ArrayList<>();
         int totalPointsEarned = 0;
         for (Sale sale : billableSales) {
@@ -1818,6 +1879,7 @@ public class SaleService {
             }
             SaleDtos.PayRequest saleRequest = new SaleDtos.PayRequest();
             saleRequest.setPayments(saleLines);
+            saleRequest.setClientRef(baseClientRef);
             // closeSessionIfSettled=false — the caller (payDiningSessionBill/
             // payCombinedDiningSessionBills) closes the session itself exactly
             // once after this whole loop finishes; see that flag's doc comment.
@@ -1930,7 +1992,8 @@ public class SaleService {
         refreshBill(ctx);
         BigDecimal balanceDue = ctx.bill.getBalanceDue();
         PaymentAllocation allocation = validateBillPayment(request.getPayments(), balanceDue);
-        SettlementResult settlement = settleBillableSales(ctx.billableSales, request.getPayments(), allocation.remainingByLine, true);
+        SettlementResult settlement = settleBillableSales(
+                ctx.billableSales, request.getPayments(), allocation.remainingByLine, true, trimToNull(request.getClientRef()));
         String billNumber = billNumberOf(ctx.session);
         stampBillNumber(settlement.saleIds, billNumber);
 
@@ -2028,7 +2091,8 @@ public class SaleService {
         PaymentAllocation allocation = validateBillPayment(request.getPayments(), balanceDue);
 
         SettlementResult settlement = settleBillableSales(
-                allBillableSales, request.getPayments(), allocation.remainingByLine, combinedLoyaltyEnabled);
+                allBillableSales, request.getPayments(), allocation.remainingByLine, combinedLoyaltyEnabled,
+                trimToNull(request.getClientRef()));
         List<Long> paidSaleIds = settlement.saleIds;
         java.util.Set<Long> paidSaleIdSet = new java.util.HashSet<>(paidSaleIds);
 
@@ -2594,7 +2658,12 @@ public class SaleService {
                 payment.setReferenceNumber(refundNumber);
             }
         }
-        paymentRepository.save(payment);
+        Payment savedRefundPayment = paymentRepository.save(payment);
+        if (savedRefundPayment != null
+                && (savedRefundPayment.getReferenceNumber() == null || savedRefundPayment.getReferenceNumber().isBlank())) {
+            savedRefundPayment.setReferenceNumber(DocumentNumberUtil.paymentReference(savedRefundPayment));
+            paymentRepository.save(savedRefundPayment);
+        }
         if (sale.getShift() == null && refundShift != null) {
             sale.setShift(refundShift);
         }
@@ -2641,6 +2710,10 @@ public class SaleService {
      * PARTIALLY_REFUNDED (settled); otherwise it stays CREDIT with the smaller debt.
      */
     private SaleDtos.SaleResponse refundCreditSale(Sale sale, SaleDtos.RefundRequest request, boolean preApproved, User preApprover) {
+        String refundClientRef = trimToNull(request.getClientRef());
+        if (refundClientRef != null && paymentRepository.existsBySaleIdAndClientRef(sale.getId(), refundClientRef)) {
+            return toResponse(sale);
+        }
         BigDecimal grand = sale.getGrandTotal();
         BigDecimal returned = request.getAmount() != null ? request.getAmount() : calculateRefundAmount(sale, request);
         if (returned.compareTo(BigDecimal.ZERO) <= 0) {
@@ -2680,6 +2753,9 @@ public class SaleService {
             payment.setStatus(Payment.PaymentStatus.REFUNDED);
             payment.setNotes(buildRefundNotes(request, approvingManager));
             payment.setAmount(cashRefund.negate());
+            if (refundClientRef != null) {
+                payment.setClientRef(refundClientRef.length() > 64 ? refundClientRef.substring(0, 64) : refundClientRef);
+            }
             if (documentNumbers != null) {
                 // the refund's own per-store number (A-R00003); a store with no prefix keeps the PAY-... reference derived from the id
                 String refundNumber = documentNumbers.next(SaleStores.idOf(sale), DocumentNumberService.Type.REFUND);
@@ -2687,7 +2763,12 @@ public class SaleService {
                     payment.setReferenceNumber(refundNumber);
                 }
             }
-            paymentRepository.save(payment);
+            Payment savedRefundPayment = paymentRepository.save(payment);
+        if (savedRefundPayment != null
+                && (savedRefundPayment.getReferenceNumber() == null || savedRefundPayment.getReferenceNumber().isBlank())) {
+            savedRefundPayment.setReferenceNumber(DocumentNumberUtil.paymentReference(savedRefundPayment));
+            paymentRepository.save(savedRefundPayment);
+        }
             sale.setPaidAmount(paid.subtract(cashRefund));
         }
         if (sale.getShift() == null && refundShift != null) {
@@ -2745,7 +2826,7 @@ public class SaleService {
         User approver = null;
         String token = request.getApprovalToken();
         if (token != null && !token.isBlank()) {
-            Long approverId = approvalService.consume(token, "POS_REFUND", sale.getId(), request.getAmount(),
+            Long approverId = approvalService.consume(token, "POS_REFUND", sale.getId(), refundAmount,
                     "POS_REFUND:sale:" + sale.getId()).orElseThrow(() ->
                             new ApiException("The manager approval is invalid, expired, already used or for another action"));
             approver = userRepository.findById(approverId).orElse(null);
@@ -2821,11 +2902,24 @@ public class SaleService {
         if (!mayApprove(manager, PosPermissions.REFUND_APPROVE)) {
             throw new ApiException("User does not have manager privileges");
         }
+        if (!managerSharesStoreOrGlobal(manager, storeIdOf(sale))) {
+            throw new ApiException("Manager does not have access to this store");
+        }
         if (!passwordEncoder.matches(request.getManagerPassword(), manager.getPasswordHash())) {
             recordApproverFailure(manager);
             throw new ApiException("Invalid manager credentials");
         }
         return manager;
+    }
+
+    private boolean managerSharesStoreOrGlobal(User manager, Long saleStoreId) {
+        if (saleStoreId == null || userStoreRepository == null) {
+            return true;
+        }
+        if (mayApprove(manager, java.util.List.of("SYSTEM_GLOBAL_ACCESS"))) {
+            return true;
+        }
+        return userStoreRepository.findActiveStoreIdsByUserId(manager.getId()).contains(saleStoreId);
     }
 
     private void requireActiveApprover(User manager) {
@@ -2838,6 +2932,20 @@ public class SaleService {
     }
 
     private void recordApproverFailure(User manager) {
+        if (transactionManager != null && manager.getId() != null) {
+            var tx = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+            tx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            tx.executeWithoutResult(status -> {
+                User fresh = userRepository.findById(manager.getId()).orElse(manager);
+                fresh.setFailedLoginAttempts(fresh.getFailedLoginAttempts() + 1);
+                if (fresh.getFailedLoginAttempts() >= 5) {
+                    fresh.setLockoutUntil(Instant.now().plusSeconds(15 * 60));
+                    fresh.setFailedLoginAttempts(0);
+                }
+                userRepository.saveAndFlush(fresh);
+            });
+            return;
+        }
         manager.setFailedLoginAttempts(manager.getFailedLoginAttempts() + 1);
         if (manager.getFailedLoginAttempts() >= 5) {
             manager.setLockoutUntil(Instant.now().plusSeconds(15 * 60));
@@ -2919,7 +3027,12 @@ public class SaleService {
         if (repayClientRef != null) {
             payment.setClientRef(repayClientRef.length() > 64 ? repayClientRef.substring(0, 64) : repayClientRef);
         }
-        paymentRepository.save(payment);
+        Payment savedRefundPayment = paymentRepository.save(payment);
+        if (savedRefundPayment != null
+                && (savedRefundPayment.getReferenceNumber() == null || savedRefundPayment.getReferenceNumber().isBlank())) {
+            savedRefundPayment.setReferenceNumber(DocumentNumberUtil.paymentReference(savedRefundPayment));
+            paymentRepository.save(savedRefundPayment);
+        }
 
         sale.setPaidAmount(sale.getPaidAmount().add(request.getAmount()));
         if (sale.getShift() == null && paymentShift != null) {
@@ -3097,18 +3210,27 @@ public class SaleService {
         if (requiredByProduct.isEmpty()) {
             return;
         }
-        List<Long> productIds = requiredByProduct.keySet().stream().toList();
+        List<Long> productIds = requiredByProduct.keySet().stream().sorted().toList();
+        // Lock StockItem rows in ascending productId order before checking open-order reservations
+        // so two concurrent QR/waiter submissions for the last unit serialize cleanly without deadlock.
+        Map<Long, StockItem> lockedItems = new java.util.HashMap<>();
+        for (Long productId : productIds) {
+            RequiredStock required = requiredByProduct.get(productId);
+            StockItem stockItem = stockItemRepository
+                    .findByProductIdAndStoreIdForUpdate(productId, store.getId())
+                    .orElseThrow(() -> new ApiException(insufficientStockMessage(required.product(), BigDecimal.ZERO, required.quantity())));
+            lockedItems.put(productId, stockItem);
+        }
         Map<Long, BigDecimal> reservedByOthers = new java.util.HashMap<>();
         saleRepository.findReservedQuantitiesByProductIds(productIds, store.getId(), sale.getId())
                 .forEach(view -> reservedByOthers.put(view.getProductId(),
                         view.getReservedQty() == null ? BigDecimal.ZERO : view.getReservedQty()));
-        for (RequiredStock required : requiredByProduct.values()) {
+        for (Long productId : productIds) {
+            RequiredStock required = requiredByProduct.get(productId);
             BigDecimal requiredStockQty = toStockUnitQuantity(required.product(), required.quantity());
-            StockItem stockItem = stockItemRepository
-                    .findByProductIdAndStoreId(required.product().getId(), store.getId())
-                    .orElseThrow(() -> new ApiException(insufficientStockMessage(required.product(), BigDecimal.ZERO, required.quantity())));
+            StockItem stockItem = lockedItems.get(productId);
             BigDecimal onHandStockQty = stockItem.getQuantity() == null ? BigDecimal.ZERO : stockItem.getQuantity();
-            BigDecimal reservedSaleQty = reservedByOthers.getOrDefault(required.product().getId(), BigDecimal.ZERO);
+            BigDecimal reservedSaleQty = reservedByOthers.getOrDefault(productId, BigDecimal.ZERO);
             BigDecimal reservedStockQty = toStockUnitQuantity(required.product(), reservedSaleQty);
             BigDecimal availableStockQty = onHandStockQty.subtract(reservedStockQty).max(BigDecimal.ZERO);
             if (availableStockQty.compareTo(requiredStockQty) < 0) {
@@ -3536,6 +3658,9 @@ public class SaleService {
         BigDecimal stockQuantity = toExactStockUnitQuantity(product, quantity);
         item.setQuantity(item.getQuantity().add(stockQuantity));
         stockItemRepository.save(item);
+        if (stockBatchService != null) {
+            stockBatchService.restoreIfTracked(store, product, stockQuantity, movementReason(reason, sale, null));
+        }
         StockMovement movement = new StockMovement();
         movement.setProduct(product);
         movement.setStore(store);
@@ -3614,43 +3739,11 @@ public class SaleService {
      * which the legacy conversion returned its input untouched.
      */
     private QuantityMath.Factor saleToStockFactor(Product product) {
-        if (!product.isTrackInventory()) {
-            return null;
-        }
-        Unit saleUnit = product.getSaleUnit();
-        Unit stockUnit = product.getStockUnit();
-        if (saleUnit == null || stockUnit == null) {
-            return null;
-        }
-        if (saleUnit.getId() != null && saleUnit.getId().equals(stockUnit.getId())) {
-            return null;
-        }
-        if (saleUnit.getBaseUnitGroup() == null || stockUnit.getBaseUnitGroup() == null
-                || !saleUnit.getBaseUnitGroup().equalsIgnoreCase(stockUnit.getBaseUnitGroup())) {
-            return null;
-        }
-        BigDecimal saleFactor = normalizedUnitFactor(saleUnit);
-        BigDecimal stockFactor = normalizedUnitFactor(stockUnit);
-        if (saleFactor.compareTo(BigDecimal.ZERO) <= 0 || stockFactor.compareTo(BigDecimal.ZERO) <= 0) {
-            return null;
-        }
-        return QuantityMath.Factor.of(saleFactor, stockFactor);
+        return ProductUnitRules.saleToStockFactor(product);
     }
 
-    /**
-     * Exact sale-unit to stock-unit quantity for the sale deduction: the whole conversion is multiplied out and divided
-     * once, and the result must be a representable stock quantity (at most 6 decimals, 16 integer digits) or the call
-     * fails with an {@link ApiException} naming the product - never rounded, never truncated. When no unit conversion
-     * applies the quantity is only checked, not changed. A bundle component's quantity arrives already multiplied by its
-     * component quantity (an exact BigDecimal product), so the chain is [component quantity] then [sale to stock].
-     */
     private BigDecimal toExactStockUnitQuantity(Product product, BigDecimal saleQuantity) {
-        BigDecimal safeSaleQuantity = saleQuantity == null ? BigDecimal.ZERO : saleQuantity;
-        String label = productDisplayName(product) + " stock quantity";
-        QuantityMath.Factor factor = saleToStockFactor(product);
-        return factor == null
-                ? QuantityMath.convertExact(safeSaleQuantity, label)
-                : QuantityMath.convertExact(safeSaleQuantity, label, factor);
+        return ProductUnitRules.toExactStockUnitQuantity(product, saleQuantity, productDisplayName(product) + " stock quantity");
     }
 
     /**
@@ -3764,8 +3857,9 @@ public class SaleService {
         BigDecimal subtotal = lines.stream().map(SaleLine::getLineTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal discount = request.getInvoiceDiscount() == null ? BigDecimal.ZERO : request.getInvoiceDiscount();
         BigDecimal taxable = subtotal.subtract(discount);
-        BigDecimal taxAmount = TaxCalculator.applyLineTaxes(lines, discount);
-        BigDecimal grandTotal = taxable.add(taxAmount).add(sale.getDeliveryCharge()).add(sale.getOtherCharge());
+        BigDecimal taxAmount = TaxCalculator.applyLineTaxes(lines, discount, taxContext.inclusive());
+        BigDecimal grandTotal = (taxContext.inclusive() ? taxable : taxable.add(taxAmount))
+                .add(sale.getDeliveryCharge()).add(sale.getOtherCharge());
         sale.setSubtotal(subtotal);
         sale.setDiscountAmount(discount);
         sale.setTaxRate(TaxCalculator.blendedTaxRate(taxable, taxAmount));
@@ -4355,11 +4449,11 @@ public class SaleService {
      * when omitted, server catalog price + modifier deltas are computed.
      */
     private BigDecimal resolveUnitPriceWithModifiers(SaleDtos.SaleLineRequest lineReq, Product product, Customer customer) {
+        BigDecimal serverDelta = modifierPriceDelta(product, lineReq.getModifierData(), true);
         if (lineReq.getUnitPrice() != null) {
             return lineReq.getUnitPrice().max(BigDecimal.ZERO);
         }
-        return resolveCatalogPrice(lineReq, product, customer)
-                .add(modifierPriceDelta(lineReq.getModifierData()));
+        return resolveCatalogPrice(lineReq, product, customer).add(serverDelta);
     }
 
     /** The price the server itself would charge: the customer's price list, else the product's price. */
@@ -4512,7 +4606,7 @@ public class SaleService {
         for (SaleDtos.SaleLineRequest lr : request.getLines()) {
             Product product = productRepository.findById(lr.getProductId()).orElseThrow(() -> new ApiException("Product not found"));
             BigDecimal catalog = catalogPriceOrZero(lr, product, sale.getCustomer())
-                    .add(modifierPriceDelta(lr.getModifierData()));
+                    .add(modifierPriceDelta(product, lr.getModifierData(), false));
             BigDecimal effective = lr.getUnitPrice() != null ? lr.getUnitPrice().max(BigDecimal.ZERO) : catalog;
             if (lr.getUnitPrice() != null && effective.compareTo(catalog) != 0) {
                 priceDifference = priceDifference.add(effective.subtract(catalog).abs().multiply(lr.getQuantity()));
@@ -4528,6 +4622,10 @@ public class SaleService {
                     "typed price differs from catalog");
         }
         BigDecimal discount = lineDiscounts.add(request.getInvoiceDiscount() == null ? BigDecimal.ZERO : request.getInvoiceDiscount());
+        if (discount.signum() > 0 && isDiscountReasonRequired()
+                && (request.getDiscountReason() == null || request.getDiscountReason().isBlank())) {
+            throw new ApiException("A discount reason is required");
+        }
         if (discount.signum() > 0 && !policyGate.mayDiscountOverLimit()) {
             boolean withinLimit = policyGate.mayDiscount() && gross.signum() > 0
                     && discount.multiply(new BigDecimal("100")).compareTo(gross.multiply(securityPolicy.discountLimitPercent(storeId))) <= 0;
@@ -4538,31 +4636,96 @@ public class SaleService {
         }
     }
 
+    private boolean isDiscountReasonRequired() {
+        BusinessSettings settings = businessSettingsRepository == null
+                ? null : businessSettingsRepository.findFirstByOrderByIdAsc().orElse(null);
+        return settings != null && settings.isRequireDiscountReason();
+    }
+
     /**
-     * Sums the `priceDelta` of every selected modifier option stored in a line's
-     * `modifierData` (the JSON array `[{groupId,groupName,optionId,optionName,priceDelta}]`
-     * the POS cart sends — see CartItem.modifierDataJson on the frontend). Returns
-     * ZERO for null/blank/unparseable data so a malformed value never blocks a sale.
+     * Resolves modifier price deltas strictly from the product's server-side
+     * {@link ModifierGroup}/{@link ModifierOption} entities (never trusting client
+     * JSON {@code priceDelta}, which could otherwise be negative and bypass
+     * {@code PRICE_OVERRIDE} / {@code DISCOUNT_OVER_LIMIT}). When {@code enforceRules}
+     * is true (online POS sale creation), also validates required groups,
+     * single-select constraints, and option ownership.
      */
-    private BigDecimal modifierPriceDelta(String modifierDataJson) {
-        if (modifierDataJson == null || modifierDataJson.isBlank()) {
-            return BigDecimal.ZERO;
-        }
-        try {
-            JsonNode node = MODIFIER_MAPPER.readTree(modifierDataJson);
-            BigDecimal total = BigDecimal.ZERO;
-            if (node.isArray()) {
-                for (JsonNode option : node) {
-                    if (option.hasNonNull("priceDelta")) {
-                        total = total.add(BigDecimal.valueOf(option.get("priceDelta").asDouble()));
-                    }
+    private BigDecimal modifierPriceDelta(Product product, String modifierDataJson, boolean enforceRules) {
+        List<ModifierGroup> activeGroups = (product == null || product.getModifierGroups() == null)
+                ? List.of()
+                : product.getModifierGroups().stream().filter(ModifierGroup::isActive).toList();
+        Map<Long, ModifierGroup> groupByOptionId = new java.util.HashMap<>();
+        Map<Long, ModifierOption> optionById = new java.util.HashMap<>();
+        for (ModifierGroup group : activeGroups) {
+            if (group.getOptions() == null) {
+                continue;
+            }
+            for (ModifierOption option : group.getOptions()) {
+                if (option.isActive() && option.getId() != null) {
+                    optionById.put(option.getId(), option);
+                    groupByOptionId.put(option.getId(), group);
                 }
             }
-            return total;
-        } catch (Exception e) {
-            log.warn("Could not parse modifierData for pricing: {}", e.getMessage());
-            return BigDecimal.ZERO;
         }
+
+        BigDecimal total = BigDecimal.ZERO;
+        Map<Long, Long> selectedCountByGroup = new java.util.HashMap<>();
+        java.util.Set<String> seenPairs = new java.util.HashSet<>();
+
+        if (modifierDataJson != null && !modifierDataJson.isBlank()) {
+            try {
+                JsonNode node = MODIFIER_MAPPER.readTree(modifierDataJson);
+                if (node.isArray()) {
+                    for (JsonNode entry : node) {
+                        Long optionId = entry.hasNonNull("optionId") && entry.get("optionId").canConvertToLong()
+                                ? entry.get("optionId").asLong() : null;
+                        Long reqGroupId = entry.hasNonNull("groupId") && entry.get("groupId").canConvertToLong()
+                                ? entry.get("groupId").asLong() : null;
+                        ModifierOption option = optionId == null ? null : optionById.get(optionId);
+                        ModifierGroup ownerGroup = optionId == null ? null : groupByOptionId.get(optionId);
+                        boolean groupMismatch = ownerGroup != null && reqGroupId != null && !reqGroupId.equals(ownerGroup.getId());
+                        if (option == null || ownerGroup == null || groupMismatch) {
+                            if (enforceRules) {
+                                throw new ApiException("Invalid modifier option for "
+                                        + (product == null ? "product" : product.getNameEn()));
+                            }
+                            continue;
+                        }
+                        String pairKey = ownerGroup.getId() + ":" + option.getId();
+                        if (!seenPairs.add(pairKey)) {
+                            if (enforceRules) {
+                                throw new ApiException("Duplicate modifier option for " + product.getNameEn());
+                            }
+                            continue;
+                        }
+                        selectedCountByGroup.merge(ownerGroup.getId(), 1L, Long::sum);
+                        if (option.getPriceDelta() != null) {
+                            total = total.add(option.getPriceDelta());
+                        }
+                    }
+                }
+            } catch (ApiException e) {
+                throw e;
+            } catch (Exception e) {
+                if (enforceRules) {
+                    throw new ApiException("Invalid modifier selection data");
+                }
+                log.warn("Could not parse modifierData for pricing: {}", e.getMessage());
+            }
+        }
+
+        if (enforceRules) {
+            for (ModifierGroup group : activeGroups) {
+                long count = selectedCountByGroup.getOrDefault(group.getId(), 0L);
+                if (group.isRequired() && count == 0) {
+                    throw new ApiException("\"" + group.getNameEn() + "\" is required for " + product.getNameEn());
+                }
+                if (!group.isMultiSelect() && count > 1) {
+                    throw new ApiException("\"" + group.getNameEn() + "\" allows only one selection");
+                }
+            }
+        }
+        return total;
     }
 
     /**
@@ -5229,7 +5392,7 @@ public class SaleService {
                 rl.setUnitSymbol(line.getProduct().getSaleUnit().getSymbol());
             }
             rl.setUnitPrice(line.getUnitPrice());
-            rl.setModifierAmount(modifierPriceDelta(line.getModifierData()));
+            rl.setModifierAmount(modifierPriceDelta(line.getProduct(), line.getModifierData(), false));
             rl.setLineTotal(line.getLineTotal());
             rl.setRefundedQty(refundedQuantityForLine(line, sale));
             rl.setModifierSummary(line.getModifierSummary());

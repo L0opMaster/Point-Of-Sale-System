@@ -32,8 +32,9 @@ class _FakeSaleService extends SaleService {
   @override
   Future<SaleResponse> paySale(
     int saleId,
-    List<Map<String, dynamic>> payments,
-  ) async {
+    List<Map<String, dynamic>> payments, {
+    String? idempotencyKey,
+  }) async {
     paidWith = payments;
     return SaleResponse(
       id: saleId,

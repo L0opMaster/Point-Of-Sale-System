@@ -1359,6 +1359,7 @@
   "itemManagementSortStock": "Stock",
   "itemManagementSortName": "Name",
   "itemManagementStatusFilterAll": "All statuses",
+  "itemManagementCategoryFilterAll": "All categories",
   "itemManagementShowingCount": "Showing {shown} of {total}",
   "@itemManagementShowingCount": {
     "placeholders": {
@@ -4006,5 +4007,21 @@
   "@offlineServerSalePendingPayment": {"placeholders": {"invoice": {"type": "String"}}},
   "offlineTableSelectionBlocked": "Table selection requires an internet connection.",
   "offlineShiftRequiredBlocked": "An open shift is required before selling offline. Connect to open a shift.",
-  "financeNonCash": "Non-cash"
+  "financeNonCash": "Non-cash",
+  "moreDeviceId": "Device ID",
+  "moreCopyDeviceId": "Copy Device ID",
+  "moreDeviceIdCopied": "Device ID copied",
+  "moreChangeUsername": "Change Username",
+  "moreActivityAuditLog": "Activity Audit Log",
+  "cashDrawerSectionTitle": "Cash Drawer",
+  "cashDrawerEnableTitle": "Use cash drawer",
+  "cashDrawerEnableSubtitle": "Open the connected cash drawer automatically for cash payments (OFF by default).",
+  "cashDrawerOpenTimingLabel": "When to open cash drawer",
+  "cashDrawerOpenOnPaymentTitle": "Open on payment button",
+  "cashDrawerOpenOnPaymentSubtitle": "Opens immediately when clicking Charge Cash, Split Payment, or Pay Full Amount.",
+  "cashDrawerOpenOnPrintTitle": "Open on Print receipt",
+  "cashDrawerOpenOnPrintSubtitle": "Opens when clicking Print on the receipt screen after payment.",
+  "cashDrawerCashOnlyNote": "Cash payments only — Card, ABA PayWay, KHQR, and Bank transfers never open the drawer.",
+  "cashDrawerTestOpen": "Test open cash drawer",
+  "cashDrawerTestSuccess": "Cash drawer kick pulse sent."
 }

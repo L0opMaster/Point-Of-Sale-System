@@ -10,6 +10,7 @@ import '../models/kitchen_ticket.dart';
 import '../providers/kitchen_ticket_events_provider.dart';
 import '../providers/kitchen_tickets_provider.dart';
 import '../services/kitchen_ticket_events_client.dart';
+import '../services/printing/kitchen_ticket_escpos_builder.dart';
 import '../services/printing/kitchen_ticket_pdf_service.dart';
 import '../services/printing/kitchen_ticket_printer_service.dart';
 import '../services/printing/printer_profile.dart';
@@ -106,7 +107,23 @@ class KitchenDisplayScreen extends ConsumerWidget {
         final config = await printerService.loadConfig();
         if (!context.mounted) return;
         if (config.transportType != PrinterTransportType.pdfDriver) {
-          await printerService.printTicket(ticket, config);
+          final needsBitmap = language == AppLanguage.km ||
+              KitchenTicketEscPosBuilder.ticketHasNonAscii(ticket);
+          final bitmap = needsBitmap
+              ? await ref
+                  .read(kitchenTicketPdfServiceProvider)
+                  .renderBitmapImage(
+                    context,
+                    ticket,
+                    language: language,
+                    l10n: l10n,
+                  )
+              : null;
+          await printerService.printTicket(
+            ticket,
+            config,
+            bitmapImage: bitmap,
+          );
           return;
         }
         final pdfBytes = await ref.read(kitchenTicketPdfServiceProvider).buildPdf(

@@ -93,4 +93,37 @@ class CachingAndRateLimitTest {
         filter.doFilter(r2, res2, noop);
         assertEquals(429, res2.getStatus());
     }
+
+    @Test
+    void qrRateLimitIsolatesTablesBehindSharedWifiNatIp() throws Exception {
+        RateLimitProperties props = new RateLimitProperties();
+        props.setEnabled(true);
+        props.setQrReadPerMinute(1);
+        RateLimitFilter filter = new RateLimitFilter(props);
+        FilterChain noop = (req, res) -> {};
+
+        MockHttpServletRequest t1a = new MockHttpServletRequest("GET", "/api/public/qr/orders/1");
+        t1a.setRemoteAddr("203.0.113.10");
+        t1a.setParameter("token", "table-token-A");
+        MockHttpServletResponse res1a = new MockHttpServletResponse();
+        filter.doFilter(t1a, res1a, noop);
+        assertEquals(200, res1a.getStatus());
+
+        // Second request for Table A hits 429, but Table B on the same NAT IP still passes
+        MockHttpServletRequest t1b = new MockHttpServletRequest("GET", "/api/public/qr/orders/1");
+        t1b.setRemoteAddr("203.0.113.10");
+        t1b.setParameter("token", "table-token-A");
+        MockHttpServletResponse res1b = new MockHttpServletResponse();
+        filter.doFilter(t1b, res1b, noop);
+        assertEquals(429, res1b.getStatus());
+
+        MockHttpServletRequest t2 = new MockHttpServletRequest("GET", "/api/public/qr/orders/2");
+        t2.setRemoteAddr("203.0.113.10");
+        t2.setParameter("token", "table-token-B");
+        MockHttpServletResponse res2 = new MockHttpServletResponse();
+        filter.doFilter(t2, res2, noop);
+        assertEquals(200, res2.getStatus());
+
+        assertEquals(2, filter.resetBuckets("203.0.113.10", "QR_READ"));
+    }
 }

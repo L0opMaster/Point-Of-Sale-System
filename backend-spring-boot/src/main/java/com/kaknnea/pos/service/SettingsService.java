@@ -147,6 +147,9 @@ public class SettingsService {
      */
     public SettingsDtos.BusinessSettingsResponse getBusiness(Long storeId) {
         SettingsDtos.BusinessSettingsResponse resp = toBusinessResponse(getOrCreateBusinessSettings());
+        if (storeId != null && storeAccess != null) {
+            storeAccess.requireStoreAccess(storeId);
+        }
         Long store = storeId;
         if (store == null && storeAccess != null && com.kaknnea.pos.service.ShiftResolver.boundRegisterId() != null) {
             store = storeAccess.trustedStoreId();
@@ -257,6 +260,7 @@ public class SettingsService {
         resp.setReceiptFooter(settings.getReceiptFooter());
         resp.setDefaultLanguage(normalizeLanguage(settings.getDefaultLanguage()));
         resp.setRequireShiftForSales(settings.isRequireShiftForSales());
+        resp.setTaxInclusive(settings.isTaxInclusive());
         return resp;
     }
 
@@ -313,6 +317,7 @@ public class SettingsService {
         response.setRequireShiftForSales(businessSettings.isRequireShiftForSales());
         response.setShowDemoAccount(businessSettings.isShowDemoAccount());
         response.setKitchenSendEnabled(businessSettings.isKitchenSendEnabled());
+        response.setTaxInclusive(businessSettings.isTaxInclusive());
         return response;
     }
 
@@ -988,6 +993,8 @@ public class SettingsService {
             settings.setCashRoundingMode("NONE");
             settings.setEnableFavorites(false);
             settings.setAutoPrintReceipt(false);
+            settings.setCashDrawerEnabled(false);
+            settings.setCashDrawerOpenMode("ON_PAYMENT");
             settings.setReceiptShowCustomer(true);
             settings.setReceiptPaperWidth(58);
             settings.setRequireDiscountReason(false);
@@ -1010,6 +1017,8 @@ public class SettingsService {
         r.setCashRoundingInterval(s.getCashRoundingInterval());
         r.setEnableFavorites(s.isEnableFavorites());
         r.setAutoPrintReceipt(s.isAutoPrintReceipt());
+        r.setCashDrawerEnabled(s.isCashDrawerEnabled());
+        r.setCashDrawerOpenMode(normalizeCashDrawerOpenMode(s.getCashDrawerOpenMode()));
         r.setReceiptShowCustomer(s.isReceiptShowCustomer());
         r.setReceiptShowBarcode(s.isReceiptShowBarcode());
         r.setReceiptPaperWidth(s.getReceiptPaperWidth());
@@ -1061,6 +1070,14 @@ public class SettingsService {
         if (request.getCashRoundingInterval() != null) s.setCashRoundingInterval(request.getCashRoundingInterval());
         if (request.getEnableFavorites() != null) s.setEnableFavorites(request.getEnableFavorites());
         if (request.getAutoPrintReceipt() != null) s.setAutoPrintReceipt(request.getAutoPrintReceipt());
+        if (request.getCashDrawerEnabled() != null) s.setCashDrawerEnabled(request.getCashDrawerEnabled());
+        if (request.getCashDrawerOpenMode() != null) {
+            String mode = request.getCashDrawerOpenMode().trim().toUpperCase(java.util.Locale.ROOT);
+            if (!"ON_PAYMENT".equals(mode) && !"ON_PRINT".equals(mode)) {
+                throw new com.kaknnea.pos.exception.ApiException("Cash drawer open mode must be ON_PAYMENT or ON_PRINT");
+            }
+            s.setCashDrawerOpenMode(mode);
+        }
         if (request.getReceiptShowCustomer() != null) s.setReceiptShowCustomer(request.getReceiptShowCustomer());
         if (request.getReceiptShowBarcode() != null) s.setReceiptShowBarcode(request.getReceiptShowBarcode());
         if (request.getReceiptPaperWidth() != null) s.setReceiptPaperWidth(request.getReceiptPaperWidth());
@@ -1094,6 +1111,12 @@ public class SettingsService {
         }
         repository.save(s);
         return getPosSettings();
+    }
+
+    private static String normalizeCashDrawerOpenMode(String raw) {
+        if (raw == null) return "ON_PAYMENT";
+        String upper = raw.trim().toUpperCase(java.util.Locale.ROOT);
+        return "ON_PRINT".equals(upper) ? "ON_PRINT" : "ON_PAYMENT";
     }
 
     // ── Discount presets ──────────────────────────────────────────────────────

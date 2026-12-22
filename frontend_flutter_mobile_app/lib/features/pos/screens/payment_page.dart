@@ -33,6 +33,7 @@ import '../providers/receipt_provider.dart';
 import '../providers/shift_provider.dart';
 import '../services/offline_checkout_service.dart';
 import '../services/print_actions.dart';
+import '../services/printing/cash_drawer_service.dart';
 import '../services/sale_approvals.dart';
 import '../services/sale_service.dart';
 import '../utils/auto_print_runner.dart';
@@ -88,6 +89,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
   SaleResponse? _sale;
   SaleResponse? _pendingServerSale;
   ReceiptResponse? _offlineReceipt;
+  bool _completedUsedCash = false;
   SessionBillReceipt? _sessionReceipt;
   bool _printing = false;
   double _change = 0;
@@ -103,7 +105,18 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
     ref
         .read(tenderCurrenciesProvider.future)
         .then((rates) {
-          if (mounted && rates.isNotEmpty) setState(() => _rates = rates);
+          if (mounted && rates.isNotEmpty) {
+            setState(() {
+              _rates = rates;
+              final parsed = double.tryParse(_cashCtl.text);
+              if (parsed != null) {
+                _received = _roundForCurrency(
+                  _convert(parsed, _tender, _currency),
+                  _currency,
+                );
+              }
+            });
+          }
         })
         .catchError((_) {});
     unawaited(_loadOfflinePolicy());
@@ -133,10 +146,33 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
     super.dispose();
   }
 
+  double _roundForCurrency(double amount, String currency) {
+    if (currency.toUpperCase() == 'KHR') {
+      return amount.roundToDouble();
+    }
+    return (amount * 100).roundToDouble() / 100;
+  }
+
   double _convert(double amount, String from, String to) {
     final fromRate = _rates[from]?.ratePerUsd ?? 1;
     final toRate = _rates[to]?.ratePerUsd ?? 1;
     return amount / fromRate * toRate;
+  }
+
+  List<PaymentMethod> _activePaymentMethods() {
+    final dtos = ref.watch(paymentMethodsProvider).valueOrNull;
+    if (dtos == null || dtos.isEmpty) {
+      return PaymentMethod.values;
+    }
+    final active = <PaymentMethod>[];
+    for (final dto in dtos) {
+      if (!dto.active) continue;
+      final m = PaymentMethodX.fromCode(dto.code);
+      if (!active.contains(m)) {
+        active.add(m);
+      }
+    }
+    return active.isEmpty ? PaymentMethod.values : active;
   }
 
   List<double> get _quick => _tender == 'KHR'
@@ -144,7 +180,9 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
       : const [1, 5, 10, 20, 50, 100];
 
   void _setReceivedRaw(double? raw) => setState(() {
-    _received = raw == null ? null : _convert(raw, _tender, _currency);
+    _received = raw == null
+        ? null
+        : _roundForCurrency(_convert(raw, _tender, _currency), _currency);
   });
 
   double get _short {
@@ -164,7 +202,10 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
   List<Map<String, dynamic>> _payments() {
     if (_total <= 0.005) return const <Map<String, dynamic>>[];
     final tendered = _method == PaymentMethod.cash ? _received : null;
-    final amount = (tendered != null && tendered > _total) ? tendered : _total;
+    final rawAmount = (tendered != null && tendered > _total)
+        ? tendered
+        : _total;
+    final amount = _roundForCurrency(rawAmount, _currency);
     return [
       {'method': _method.code, 'amount': amount},
     ];
@@ -232,6 +273,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
     if (widget.customerId != null) {
       ref.invalidate(customerByIdProvider(widget.customerId!));
     }
+    final usedCash = _method == PaymentMethod.cash;
     setState(() {
       _sale = SaleResponse(
         id: id,
@@ -244,8 +286,15 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
       );
       _change = receipt.changeAmount;
       _sessionReceipt = receipt;
+      _completedUsedCash = usedCash;
       _phase = _Phase.completed;
     });
+    if (usedCash) {
+      unawaited(ref.read(cashDrawerServiceProvider).triggerIfConfigured(
+            stage: CashDrawerTriggerStage.payment,
+            usedCash: usedCash,
+          ));
+    }
     // The new receipt belongs on the Receipts tab right away, not only once
     // the cashier taps the tab or pulls to refresh.
     unawaited(
@@ -386,13 +435,21 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
       unawaited(ref.read(heldTicketProvider.notifier).loadHeldTickets());
     }
     await ref.read(outboxSyncWorkerProvider).refreshQueueCounts();
+    final usedCash = _method == PaymentMethod.cash;
     if (!mounted) return;
     setState(() {
       _sale = result.saleResponse;
       _offlineReceipt = result.receiptResponse;
       _change = change;
+      _completedUsedCash = usedCash;
       _phase = _Phase.completed;
     });
+    if (usedCash) {
+      unawaited(ref.read(cashDrawerServiceProvider).triggerIfConfigured(
+            stage: CashDrawerTriggerStage.payment,
+            usedCash: usedCash,
+          ));
+    }
     unawaited(
       ref.read(receiptProvider.notifier).loadActiveShiftSales(paged: true),
     );
@@ -511,13 +568,21 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
       if (widget.customerId != null) {
         ref.invalidate(customerByIdProvider(widget.customerId!));
       }
+      final usedCash = _method == PaymentMethod.cash;
       if (!mounted) return;
       setState(() {
         _sale = paid;
         _offlineReceipt = null;
         _change = change;
+        _completedUsedCash = usedCash;
         _phase = _Phase.completed;
       });
+      if (usedCash) {
+        unawaited(ref.read(cashDrawerServiceProvider).triggerIfConfigured(
+              stage: CashDrawerTriggerStage.payment,
+              usedCash: usedCash,
+            ));
+      }
       // The new receipt belongs on the Receipts tab right away, not only once
       // the cashier taps the tab or pulls to refresh.
       unawaited(
@@ -546,21 +611,35 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
     }
   }
 
-  Future<PrintResult> _printNow() {
+  Future<PrintResult> _printNow() async {
+    final drawerSettings =
+        await ref.read(cashDrawerServiceProvider).loadSettings();
+    if (!mounted) return const PrintResult.failed(PrintFailure.other);
+    final openCashDrawer =
+        drawerSettings.shouldTriggerOnPrint(usedCash: _completedUsedCash);
     final session = _sessionReceipt;
     final offline = _offlineReceipt;
     final actions = ref.read(printActionsProvider);
     if (session != null) {
-      return actions.printPaidSession(context, session);
+      return actions.printPaidSession(
+        context,
+        session,
+        openCashDrawer: openCashDrawer,
+      );
     }
     if (offline != null) {
       return actions.printReceiptResponse(
         context,
         offline,
         jobName: 'offline_${_sale!.invoiceNumber ?? _clientRef}',
+        openCashDrawer: openCashDrawer,
       );
     }
-    return actions.printSale(context, _sale!.id);
+    return actions.printSale(
+      context,
+      _sale!.id,
+      openCashDrawer: openCashDrawer,
+    );
   }
 
   /// Prints by hand from the done screen; shows exactly what went wrong.
@@ -708,7 +787,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final m in PaymentMethod.values)
+                for (final m in _activePaymentMethods())
                   ChoiceChip(
                     avatar: Icon(m.icon, size: 18),
                     label: Text(m.label(l10n)),

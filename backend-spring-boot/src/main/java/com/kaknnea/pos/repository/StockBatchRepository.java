@@ -22,6 +22,15 @@ public interface StockBatchRepository extends JpaRepository<StockBatch, Long> {
             """)
     List<StockBatch> findPositiveBatchesFefoForUpdate(@Param("storeId") Long storeId, @Param("productId") Long productId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT b FROM StockBatch b
+            WHERE b.store.id = :storeId
+              AND b.product.id = :productId
+            ORDER BY CASE WHEN b.expiryDate IS NULL THEN 1 ELSE 0 END ASC, b.expiryDate ASC, b.id ASC
+            """)
+    List<StockBatch> findAllBatchesFefoForUpdate(@Param("storeId") Long storeId, @Param("productId") Long productId);
+
     @Query("""
             SELECT b FROM StockBatch b
             WHERE b.store.id = :storeId

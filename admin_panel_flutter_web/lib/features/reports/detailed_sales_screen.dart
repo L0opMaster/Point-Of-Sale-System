@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format/currency.dart';
+import '../../core/stores/store_scope.dart';
 import '../../core/widgets/data_view.dart';
 import '../../core/widgets/period_picker.dart';
 import '../employees/employee_form_screen.dart' show apiErrorText;
@@ -24,6 +25,11 @@ class _DetailedSalesScreenState extends ConsumerState<DetailedSalesScreen> {
 
   @override
   Widget build(final BuildContext context) {
+    ref.listen<StoreSelection>(storeSelectionProvider, (prev, next) {
+      if (prev != next && _page != 0) {
+        setState(() => _page = 0);
+      }
+    });
     final AsyncValue<SalesPage> sales = ref.watch(salesPageProvider((_span, _page)));
     final String currency = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
     String money(final double v) => formatAmount(v, currency);

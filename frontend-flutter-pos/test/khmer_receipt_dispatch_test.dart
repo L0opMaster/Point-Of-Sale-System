@@ -123,9 +123,9 @@ void main() {
           .runAsync(() => builder.build(ctx, receipt, PrinterPaperSize.mm80));
 
       expect(fake.renderCalls, 0);
-      expect(_containsBytes(bytes!, _gsV0RasterHeader), isFalse);
+      expect(_containsBytes(bytes!, _gsV0RasterHeader), isTrue); // thermal header logo
       // The receipt's own footer text ("Thank you") reaches the byte
-      // stream directly as ASCII — proof it's native text, not an image.
+      // stream directly as ASCII — proof body text is native text, not an image.
       expect(latin1.decode(bytes, allowInvalid: true).contains('Thank you'),
           isTrue);
     });
@@ -230,8 +230,8 @@ void main() {
 
       expect(fake.renderCalls, 0);
       final text = String.fromCharCodes(bytes!);
-      expect(text.contains('/Subtype /Image'), isFalse);
-      expect(text.contains('/Subtype/Image'), isFalse);
+      expect(RegExp(r'/Subtype\s*/Image').allMatches(text).length,
+          lessThanOrEqualTo(2)); // thermal header logo (+ alpha mask) only, native pw.Text body
     });
 
     testWidgets(

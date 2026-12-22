@@ -25,6 +25,8 @@ public class PriceListService {
     private final PriceListRepository priceListRepository;
     private final ProductRepository productRepository;
     private final StoreRepository storeRepository;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.kaknnea.pos.security.StoreAccessService storeAccess;
 
     public PriceListService(PriceListRepository priceListRepository, ProductRepository productRepository, StoreRepository storeRepository) {
         this.priceListRepository = priceListRepository;
@@ -34,7 +36,14 @@ public class PriceListService {
 
     @Transactional(readOnly = true)
     public List<PriceListDtos.PriceListResponse> list() {
-        return priceListRepository.findAll().stream().map(this::toResponse).toList();
+        List<PriceList> rows = priceListRepository.findAll();
+        if (storeAccess != null && !storeAccess.hasAllStoresAccess()) {
+            java.util.Set<Long> permitted = storeAccess.permittedStoreIds();
+            rows = rows.stream()
+                    .filter(pl -> pl.getStore() == null || permitted.contains(pl.getStore().getId()))
+                    .toList();
+        }
+        return rows.stream().map(this::toResponse).toList();
     }
 
     @Transactional
@@ -48,6 +57,9 @@ public class PriceListService {
     @Transactional
     public PriceListDtos.PriceListResponse update(Long id, PriceListDtos.PriceListRequest request) {
         PriceList priceList = priceListRepository.findById(id).orElseThrow(() -> new ApiException("Price list not found"));
+        if (storeAccess != null && !storeAccess.hasAllStoresAccess() && priceList.getStore() != null) {
+            storeAccess.requireStoreAccess(priceList.getStore().getId());
+        }
         apply(priceList, request);
         validateNoScopeOverlap(priceList);
         return toResponse(priceListRepository.save(priceList));
@@ -86,6 +98,9 @@ public class PriceListService {
         priceList.setActive(request.isActive());
         Store store = null;
         if (request.getStoreId() != null) {
+            if (storeAccess != null && !storeAccess.hasAllStoresAccess()) {
+                storeAccess.requireStoreAccess(request.getStoreId());
+            }
             store = storeRepository.findById(request.getStoreId()).orElseThrow(() -> new ApiException("Store not found"));
         }
         priceList.setStore(store);

@@ -90,6 +90,10 @@ void main() {
     testWidgets('a cashier on SOMEONE ELSE\'s shift can neither close nor force-close it', (tester) async {
       await _pump(tester, _user('CASHIER'), openedBy: 99);
       expect(find.byKey(const ValueKey('force-close-shift')), findsNothing);
+      expect(find.byKey(const ValueKey('close-shift')), findsNothing);
+
+      await _pump(tester, _user('CASHIER'), openedBy: null);
+      expect(find.byKey(const ValueKey('force-close-shift')), findsNothing);
       expect(find.byKey(const ValueKey('close-shift')), findsOneWidget, reason: 'unknown owner is treated as their own, the server decides');
     });
 

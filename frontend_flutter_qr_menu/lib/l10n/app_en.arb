@@ -90,9 +90,9 @@
   "confirmProductUnavailable": "One or more items are no longer available. Please review your cart.",
 
   "orderSentTitleNew": "Order Sent!",
-  "orderSentTitleUpdated": "Order Updated!",
+  "orderSentTitleUpdated": "Order Already Received",
   "orderSentSubtitleNew": "The restaurant has received your order.",
-  "orderSentSubtitleUpdated": "Your new items have been added to your order.",
+  "orderSentSubtitleUpdated": "Your order has already been submitted.",
   "orderSentNumberLabel": "Order Number",
   "orderSentTableLabel": "Table",
   "orderSentTotalLabel": "Total",

@@ -43,7 +43,7 @@ class KitchenTicketsNotifier extends StateNotifier<List<KitchenTicket>> {
       if (next == KitchenTicketEventsConnectionState.connected) {
         unawaited(_fetchMissedTickets());
       }
-    });
+    }, fireImmediately: true);
     _ref.listen<bool>(isAuthenticatedProvider, (final previous, final isAuth) {
       if (!isAuth) {
         _seenKeys.clear();
@@ -87,6 +87,9 @@ class KitchenTicketsNotifier extends StateNotifier<List<KitchenTicket>> {
           .read(kitchenTicketServiceProvider)
           .getById(event.kitchenTicketId);
       if (!mounted) return;
+      if (state.any((final existing) => existing.id == ticket.id)) {
+        return;
+      }
       state = [...state, ticket];
     } catch (error) {
       debugPrint('Failed to fetch kitchen ticket ${event.kitchenTicketId}: '

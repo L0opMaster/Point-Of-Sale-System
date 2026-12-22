@@ -1,7 +1,9 @@
 import 'dart:convert';
 
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
+import 'package:image/image.dart' as img;
 
+import '../../../../core/services/printing/brand_print_logo.dart';
 import '../../models/kitchen_ticket.dart';
 import 'printer_profile.dart';
 
@@ -45,6 +47,49 @@ String _formatQuantity(double quantity) => quantity == quantity.roundToDouble()
 class KitchenTicketEscPosBuilder {
   const KitchenTicketEscPosBuilder();
 
+  static bool _hasNonAscii(String? text) {
+    if (text == null || text.isEmpty) return false;
+    return text.runes.any((rune) => rune >= 128);
+  }
+
+  /// True when any visible field on [ticket] contains non-ASCII script (e.g.
+  /// Khmer product names, modifiers, or notes) so callers can route through
+  /// [buildFromBitmap] instead of ASCII-only ESC/POS text.
+  static bool ticketHasNonAscii(KitchenTicket ticket) {
+    if (_hasNonAscii(ticket.tableNumber) || _hasNonAscii(ticket.saleNumber)) {
+      return true;
+    }
+    for (final line in ticket.lines) {
+      if (_hasNonAscii(line.productNameEn) ||
+          _hasNonAscii(line.productNameKm) ||
+          _hasNonAscii(line.modifierSummary) ||
+          _hasNonAscii(line.note)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Builds ESC/POS raster bytes from a pre-rendered monochrome [bitmap],
+  /// preserving Khmer vowel/coeng shaping on thermal printers.
+  Future<List<int>> buildFromBitmap(
+    img.Image bitmap,
+    PrinterPaperSize paperSize,
+  ) async {
+    final profile = await CapabilityProfile.load();
+    final generator = Generator(paperSize.escPosPaperSize, profile);
+    final int targetWidth = paperSize == PrinterPaperSize.mm58 ? 384 : 576;
+    final img.Image resized = bitmap.width == targetWidth
+        ? bitmap
+        : img.copyResize(bitmap, width: targetWidth);
+    var bytes = <int>[];
+    bytes += generator.reset();
+    bytes += generator.imageRaster(resized);
+    bytes += generator.feed(2);
+    bytes += generator.cut();
+    return bytes;
+  }
+
   Future<List<int>> build(
     KitchenTicket ticket,
     PrinterPaperSize paperSize,
@@ -53,6 +98,14 @@ class KitchenTicketEscPosBuilder {
     final generator = Generator(paperSize.escPosPaperSize, profile);
     var bytes = <int>[];
     bytes += generator.reset();
+    final logoImage = await BrandPrintLogo.loadThermalRaster();
+    if (logoImage != null) {
+      bytes += generator.imageRaster(
+        logoImage,
+        align: PosAlign.center,
+        imageFn: PosImageFn.bitImageRaster,
+      );
+    }
 
     bytes += generator.text(
       'KITCHEN TICKET',

@@ -59,8 +59,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     final unlocked = await showDialog<User>(
       context: context,
-      builder: (final BuildContext ctx) => StatefulBuilder(
-        builder: (final BuildContext ctx, final StateSetter setLocalState) {
+      builder: (final BuildContext ctx) => _LoginDialogControllerOwner(
+        controllers: [pinCtl],
+        child: StatefulBuilder(
+          builder: (final BuildContext ctx, final StateSetter setLocalState) {
           Future<void> submitPin() async {
             if (verifying) return;
             setLocalState(() => verifying = true);
@@ -166,9 +168,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ],
           );
         },
+        ),
       ),
     );
-    pinCtl.dispose();
 
     if (unlocked != null) {
       final conn = ref.read(connectivityStatusProvider.notifier);
@@ -429,4 +431,33 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ),
     );
   }
+}
+
+
+class _LoginDialogControllerOwner extends StatefulWidget {
+  const _LoginDialogControllerOwner({
+    required this.controllers,
+    required this.child,
+  });
+
+  final List<TextEditingController> controllers;
+  final Widget child;
+
+  @override
+  State<_LoginDialogControllerOwner> createState() =>
+      _LoginDialogControllerOwnerState();
+}
+
+class _LoginDialogControllerOwnerState
+    extends State<_LoginDialogControllerOwner> {
+  @override
+  void dispose() {
+    for (final c in widget.controllers) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

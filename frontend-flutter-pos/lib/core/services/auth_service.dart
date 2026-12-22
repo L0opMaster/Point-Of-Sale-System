@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/config/app_config.dart';
 import '../../core/services/api_service.dart';
+import '../../core/storage/offline_database.dart';
 import '../models/auth_models.dart';
 import 'package:pos_core_commons/pos_core_commons.dart';
 
@@ -117,6 +118,8 @@ class AuthService {
   /// by ApiService's 401 interceptor (see api_service.dart onUnauthorized)
   /// to force a re-login when the backend rejects the session.
   Future<void> logout() async {
+    _apiService.clearReferenceCache();
+    await OfflineDatabase.instance.clearWebCache();
     await AuthTokenStore.instance.clear();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(AppConfig.userKey);

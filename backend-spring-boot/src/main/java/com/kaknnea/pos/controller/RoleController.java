@@ -88,8 +88,7 @@ public class RoleController {
                 assignable.add(n);
             }
         }
-        List<String> locked = delegationGuard.mayGrantInfrastructure() ? List.of()
-                : com.kaknnea.pos.security.InfrastructurePermissions.ALL.stream().sorted().toList();
+        List<String> locked = delegationGuard.lockedInfrastructurePermissions().stream().sorted().toList();
         return java.util.Map.of("editable", editable, "assignable", assignable, "lockedPermissions", locked);
     }
 
@@ -249,7 +248,9 @@ public class RoleController {
         java.util.LinkedHashSet<Permission> all = new java.util.LinkedHashSet<>(permissionRepository.findAll());
         if (!delegationGuard.mayGrantInfrastructure()) {
             // "all" is everything this caller may hand out; what the role already holds stays
-            all.removeIf(p -> com.kaknnea.pos.security.InfrastructurePermissions.contains(p.getName()) && !before.contains(p.getName()));
+            all.removeIf(p -> com.kaknnea.pos.security.InfrastructurePermissions.contains(p.getName())
+                    && !delegationGuard.mayGrantInfrastructurePermission(p.getName())
+                    && !before.contains(p.getName()));
         }
         requireMayChange(before, all);
         return replace(role, all, before, "grant all");

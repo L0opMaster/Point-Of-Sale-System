@@ -99,14 +99,16 @@ class _PhoneScannerReceiverButtonState
   /// also pending) can't pile up duplicate sockets.
   Future<void> _reconnectIfNeeded() async {
     final String? sessionCode = _sessionCode;
-    if (sessionCode == null) return;
+    if (sessionCode == null || !mounted) return;
     if (_relay.state != ScannerRelayConnectionState.disconnected) return;
     try {
+      final ticket = await requestWsTicket(background: true);
+      if (!mounted || _sessionCode != sessionCode) return;
       await _relay.connect(
         serverBaseUrl: AppConfig.apiBaseUrl,
         sessionCode: sessionCode,
         role: ScannerRelayRole.pos,
-        ticket: await requestWsTicket(),
+        ticket: ticket,
       );
     } catch (_) {
       // The relay's own connectionStates stream already reports
@@ -167,8 +169,9 @@ class _PhoneScannerReceiverButtonState
     );
     _lanServerUrl.value = null;
     unawaited(
-      resolvePairingServerUrl(AppConfig.apiBaseUrl)
-          .then((String? url) => _lanServerUrl.value = url),
+      resolvePairingServerUrl(AppConfig.apiBaseUrl).then((String? url) {
+        if (mounted) _lanServerUrl.value = url;
+      }),
     );
 
     try {

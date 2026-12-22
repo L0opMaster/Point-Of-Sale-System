@@ -50,9 +50,18 @@ public class AuthAliasController {
     }
 
     @PostMapping("/change-password")
+    @org.springframework.security.access.prepost.PreAuthorize("isAuthenticated()")
     public SecurityDtos.PasswordResetResponse changePassword(
             @Valid @RequestBody SecurityDtos.PasswordChangeRequest request,
             Authentication authentication) {
         return authService.changePassword(authentication.getName(), request);
+    }
+
+    @PostMapping("/change-username")
+    @org.springframework.security.access.prepost.PreAuthorize("isAuthenticated()")
+    public SecurityDtos.UsernameChangeResponse changeUsername(
+            @Valid @RequestBody SecurityDtos.UsernameChangeRequest request,
+            Authentication authentication) {
+        return authService.changeUsername(authentication.getName(), request);
     }
 }

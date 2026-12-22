@@ -6,7 +6,9 @@
 //   GET          /api/pos/sales/{id}/receipt receipt detail
 //   POST         /api/pos/sales/{id}/email   email receipt PDF
 //   POST         /api/pos/sales/{id}/refund  partial or full refund
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pos_core_commons/pos_core_commons.dart';
 
 import '../../core/auth/auth_service.dart';
 import '../../core/auth/session_provider.dart';
@@ -136,6 +138,9 @@ Future<void> updateRegister(
       if (active != null) 'active': active,
     });
 
+Future<void> deleteRegister(final AuthService auth, final int id) =>
+    auth.client.delete<void>('/api/registers/$id');
+
 Future<void> forceUnbindRegister(final AuthService auth, final int id) =>
     auth.client.post<Map<String, dynamic>>('/api/registers/$id/unbind');
 
@@ -238,6 +243,7 @@ class ReceiptDetail {
     this.taxAmount = 0,
     this.grandTotal = 0,
     this.paidAmount = 0,
+    this.refundedAmount = 0,
     this.lines = const [],
     this.payments = const [],
   });
@@ -255,8 +261,9 @@ class ReceiptDetail {
         subtotal: _d(j['subtotal']),
         discountAmount: _d(j['discountAmount']),
         taxAmount: _d(j['taxAmount']),
-        grandTotal: _d(j['grandTotal']),
+        grandTotal: _d(j['total'] ?? j['grandTotal']),
         paidAmount: _d(j['paidAmount']),
+        refundedAmount: _d(j['refundedAmount']),
         lines: [for (final l in _l(j['lines'])) ReceiptLineItem.fromJson(l)],
         payments: [for (final p in _l(j['payments'])) ReceiptPaymentItem.fromJson(p)],
       );
@@ -275,8 +282,12 @@ class ReceiptDetail {
   final double taxAmount;
   final double grandTotal;
   final double paidAmount;
+  final double refundedAmount;
   final List<ReceiptLineItem> lines;
   final List<ReceiptPaymentItem> payments;
+
+  double get remainingRefundable =>
+      (grandTotal - refundedAmount).clamp(0.0, grandTotal < 0 ? 0.0 : grandTotal);
 }
 
 typedef ReceiptsQuery = ({DateSpan span, String? status, String query});
@@ -314,14 +325,24 @@ Future<void> refundReceipt(
   required final String reason,
   final String? managerEmail,
   final String? managerPassword,
-}) =>
-    auth.client.post<Map<String, dynamic>>('/api/pos/sales/$saleId/refund', data: {
+  final String? idempotencyKey,
+}) {
+  final String key = (idempotencyKey != null && idempotencyKey.trim().isNotEmpty)
+      ? idempotencyKey.trim()
+      : TerminalIdStore.uuidV4();
+  return auth.client.post<Map<String, dynamic>>(
+    '/api/pos/sales/$saleId/refund',
+    options: Options(headers: {'Idempotency-Key': key}),
+    data: {
       'amount': amount,
       'method': method,
       'reason': reason.trim(),
+      'clientRef': key,
       if (managerEmail != null && managerEmail.trim().isNotEmpty) 'managerEmail': managerEmail.trim(),
       if (managerPassword != null && managerPassword.isNotEmpty) 'managerPassword': managerPassword,
-    });
+    },
+  );
+}
 
 
 // ── Devices ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -427,6 +448,25 @@ Future<EnrollmentCodeResult> generateEnrollmentCode(final AuthService auth) asyn
   return EnrollmentCodeResult.fromJson(response.data ?? const {});
 }
 
+Future<AdminDevice> createDevice(
+  final AuthService auth, {
+  required final String name,
+  final String? terminalId,
+  final int? storeId,
+  final int? registerId,
+}) async {
+  final response = await auth.client.post<Map<String, dynamic>>('/api/devices', data: {
+    'name': name.trim(),
+    if (terminalId != null && terminalId.trim().isNotEmpty) 'terminalId': terminalId.trim(),
+    if (storeId != null) 'storeId': storeId,
+    if (registerId != null) 'registerId': registerId,
+  });
+  return AdminDevice.fromJson(response.data ?? const {});
+}
+
+Future<void> deleteDevice(final AuthService auth, final int deviceId) =>
+    auth.client.delete<void>('/api/devices/$deviceId');
+
 Future<void> renameDevice(final AuthService auth, final int deviceId, final String name) =>
     auth.client.put<Map<String, dynamic>>('/api/devices/$deviceId/name', data: {'name': name.trim()});
 
@@ -505,9 +545,11 @@ class OrderAuditPage {
 typedef OrderAuditQuery = ({DateSpan span, String query, int page});
 
 final orderAuditLogProvider = FutureProvider.autoDispose.family<OrderAuditPage, OrderAuditQuery>((ref, q) async {
+  final Map<String, dynamic> store = ref.watch(storeQueryProvider);
   final DateTime startUtc = DateTime(q.span.from.year, q.span.from.month, q.span.from.day).toUtc();
   final DateTime endUtc = DateTime(q.span.to.year, q.span.to.month, q.span.to.day, 23, 59, 59).toUtc();
   final params = <String, dynamic>{
+    ...store,
     'from': startUtc.toIso8601String(),
     'to': endUtc.toIso8601String(),
     'page': q.page,

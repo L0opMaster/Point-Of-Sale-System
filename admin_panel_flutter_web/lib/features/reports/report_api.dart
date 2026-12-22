@@ -278,6 +278,27 @@ Future<void> rejectShiftVariance(
       },
     );
 
+Future<ShiftRow> forceCloseShift(
+  final AuthService auth,
+  final int shiftId, {
+  required final double closingCash,
+  required final String managerEmail,
+  required final String managerPassword,
+  required final String overrideReason,
+}) async {
+  final response = await auth.client.post<Map<String, dynamic>>(
+    '/api/shifts/$shiftId/close',
+    data: {
+      'closingCash': closingCash,
+      'forceClose': true,
+      'managerEmail': managerEmail.trim(),
+      'managerPassword': managerPassword,
+      'overrideReason': overrideReason.trim(),
+    },
+  );
+  return ShiftRow.fromJson(response.data ?? const {});
+}
+
 final shiftHistoryProvider = FutureProvider.autoDispose<List<ShiftRow>>((ref) async {
   final Map<String, dynamic> store = ref.watch(storeQueryProvider);
   final response = await ref.watch(authServiceProvider).client.get<List<dynamic>>('/api/shifts/history', queryParameters: store);

@@ -46,11 +46,15 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
   bool _loaded = false;
   bool _busy = false;
 
-  /// Classic Bluetooth SPP printers cannot be reached from iOS.
-  bool get _bluetoothAvailable => defaultTargetPlatform != TargetPlatform.iOS;
+  /// Classic Bluetooth SPP printers are supported on Android only.
+  bool get _bluetoothAvailable =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  /// Direct raw TCP sockets are unavailable in Web browsers.
+  bool get _networkAvailable => !kIsWeb;
 
   /// USB-OTG host mode is Android-only.
-  bool get _usbAvailable => UsbPrinterChannel.isSupported;
+  bool get _usbAvailable => !kIsWeb && UsbPrinterChannel.isSupported;
 
   @override
   void initState() {
@@ -69,12 +73,18 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
     final config = await ref.read(thermalPrinterServiceProvider).loadConfig();
     if (!mounted) return;
     setState(() {
+      final fallbackType = _networkAvailable
+          ? PrinterTransportType.network
+          : PrinterTransportType.pdfDriver;
       _type =
           config.transportType == PrinterTransportType.bluetooth &&
               !_bluetoothAvailable
-          ? PrinterTransportType.network
+          ? fallbackType
           : config.transportType == PrinterTransportType.usb && !_usbAvailable
-          ? PrinterTransportType.network
+          ? fallbackType
+          : config.transportType == PrinterTransportType.network &&
+                !_networkAvailable
+          ? PrinterTransportType.pdfDriver
           : config.transportType;
       _paper = config.paperSize;
       _btAddress = config.bluetoothAddress;
@@ -131,6 +141,7 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
 
   /// A TCP connect is enough: any printer with a raw port accepts it.
   Future<void> _testConnection() async {
+    if (kIsWeb) return;
     final l10n = context.l10n;
     final host = _host.text.trim();
     final port = int.tryParse(_port.text.trim()) ?? 9100;
@@ -241,11 +252,12 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
                     icon: Icon(Icons.usb),
                     label: Text('USB'),
                   ),
-                ButtonSegment(
-                  value: PrinterTransportType.network,
-                  icon: const Icon(Icons.wifi),
-                  label: Text(l10n.mobilePrinterWifi),
-                ),
+                if (_networkAvailable)
+                  ButtonSegment(
+                    value: PrinterTransportType.network,
+                    icon: const Icon(Icons.wifi),
+                    label: Text(l10n.mobilePrinterWifi),
+                  ),
                 ButtonSegment(
                   value: PrinterTransportType.pdfDriver,
                   icon: const Icon(Icons.print_outlined),

@@ -9,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/pos_theme.dart';
 import '../providers/pos_ui_prefs_provider.dart';
+import '../services/printing/cash_drawer_commands.dart';
+import '../services/printing/cash_drawer_service.dart';
 import '../services/settings_service.dart';
 import 'store_settings_screen.dart';
 import '../../../core/utils/l10n_extensions.dart';
@@ -39,6 +41,11 @@ class _PosSettingsScreenState extends ConsumerState<PosSettingsScreen> {
   bool _autoPrintReceipt = false;
   bool _receiptShowCustomer = true;
   bool _receiptShowBarcode = false;
+
+  // Cash drawer (OFF by default, opens on payment button by default)
+  bool _cashDrawerEnabled = false;
+  String _cashDrawerOpenMode = CashDrawerOpenMode.onPayment.wireValue;
+  bool _testingCashDrawer = false;
 
   // Discount
   bool _requireDiscountReason = false;
@@ -100,6 +107,9 @@ class _PosSettingsScreenState extends ConsumerState<PosSettingsScreen> {
       _autoPrintReceipt = pos['autoPrintReceipt'] as bool? ?? false;
       _receiptShowCustomer = pos['receiptShowCustomer'] as bool? ?? true;
       _receiptShowBarcode = pos['receiptShowBarcode'] as bool? ?? false;
+      _cashDrawerEnabled = pos['cashDrawerEnabled'] as bool? ?? false;
+      _cashDrawerOpenMode =
+          CashDrawerOpenMode.fromWire(pos['cashDrawerOpenMode']).wireValue;
       _requireDiscountReason = pos['requireDiscountReason'] as bool? ?? false;
       _requirePinForPos = pos['requirePinForPos'] as bool? ?? false;
       _enableKitchenDisplay = pos['enableKitchenDisplay'] as bool? ?? false;
@@ -142,6 +152,8 @@ class _PosSettingsScreenState extends ConsumerState<PosSettingsScreen> {
         'autoPrintReceipt': _autoPrintReceipt,
         'receiptShowCustomer': _receiptShowCustomer,
         'receiptShowBarcode': _receiptShowBarcode,
+        'cashDrawerEnabled': _cashDrawerEnabled,
+        'cashDrawerOpenMode': _cashDrawerOpenMode,
         'requireDiscountReason': _requireDiscountReason,
         'requirePinForPos': _requirePinForPos,
         'enableKitchenDisplay': _enableKitchenDisplay,
@@ -314,6 +326,115 @@ class _PosSettingsScreenState extends ConsumerState<PosSettingsScreen> {
                       title: Text(context.l10n.posSettingsScreenShowBarcodes),
                       onChanged: (v) => setState(() => _receiptShowBarcode = v),
                     ),
+                  ],
+                ),
+                // ── Cash Drawer ──
+                _SectionCard(
+                  title: context.l10n.cashDrawerSectionTitle,
+                  icon: Icons.point_of_sale,
+                  children: [
+                    SwitchListTile(
+                      key: const ValueKey('mobile-pos-cash-drawer-switch'),
+                      value: _cashDrawerEnabled,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(context.l10n.cashDrawerEnableTitle),
+                      subtitle: Text(context.l10n.cashDrawerEnableSubtitle),
+                      onChanged: (v) => setState(() => _cashDrawerEnabled = v),
+                    ),
+                    if (_cashDrawerEnabled) ...[
+                      const Divider(height: 16),
+                      Text(
+                        context.l10n.cashDrawerOpenTimingLabel,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      RadioGroup<String>(
+                        groupValue: _cashDrawerOpenMode,
+                        onChanged: (v) {
+                          if (v != null) {
+                            setState(() => _cashDrawerOpenMode = v);
+                          }
+                        },
+                        child: Column(
+                          children: [
+                            RadioListTile<String>(
+                              key: const ValueKey(
+                                'mobile-pos-cash-drawer-on-payment',
+                              ),
+                              value: CashDrawerOpenMode.onPayment.wireValue,
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(
+                                context.l10n.cashDrawerOpenOnPaymentTitle,
+                              ),
+                              subtitle: Text(
+                                context.l10n.cashDrawerOpenOnPaymentSubtitle,
+                              ),
+                            ),
+                            RadioListTile<String>(
+                              key: const ValueKey(
+                                'mobile-pos-cash-drawer-on-print',
+                              ),
+                              value: CashDrawerOpenMode.onPrint.wireValue,
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(
+                                context.l10n.cashDrawerOpenOnPrintTitle,
+                              ),
+                              subtitle: Text(
+                                context.l10n.cashDrawerOpenOnPrintSubtitle,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        context.l10n.cashDrawerCashOnlyNote,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: PosTheme.textSecondaryOf(context),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        key: const ValueKey(
+                          'mobile-pos-cash-drawer-test-button',
+                        ),
+                        onPressed: _testingCashDrawer
+                            ? null
+                            : () async {
+                                final messenger = ScaffoldMessenger.of(context);
+                                final successMsg =
+                                    context.l10n.cashDrawerTestSuccess;
+                                setState(() => _testingCashDrawer = true);
+                                try {
+                                  await ref
+                                      .read(cashDrawerServiceProvider)
+                                      .testOpen();
+                                  if (!mounted) return;
+                                  messenger.showSnackBar(
+                                    SnackBar(content: Text(successMsg)),
+                                  );
+                                } catch (e) {
+                                  if (!mounted) return;
+                                  messenger.showSnackBar(
+                                    SnackBar(content: Text('$e')),
+                                  );
+                                } finally {
+                                  if (mounted) {
+                                    setState(() => _testingCashDrawer = false);
+                                  }
+                                }
+                              },
+                        icon: _testingCashDrawer
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.open_in_new, size: 18),
+                        label: Text(context.l10n.cashDrawerTestOpen),
+                      ),
+                    ],
                   ],
                 ),
                 // ── Discount ──

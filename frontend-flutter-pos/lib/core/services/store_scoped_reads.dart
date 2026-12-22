@@ -77,6 +77,7 @@ class StoreScopedReads {
     '/api/finance/ap-ledger',
     '/api/expenses/summary',
     '/api/other-incomes/summary',
+    '/api/daily-purchases',
     '/api/daily-purchases/summary',
   };
 

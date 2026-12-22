@@ -12,6 +12,7 @@ import '../../../core/providers/connectivity_provider.dart';
 import '../../../core/providers/me_provider.dart';
 import '../../../core/navigation/register_navigation.dart';
 import '../../../core/providers/device_register_provider.dart';
+import '../../../core/services/printing/brand_print_logo.dart';
 import '../../../core/providers/store_context_provider.dart';
 import 'drawer_permissions.dart';
 import 'drawer_registry.dart';
@@ -30,16 +31,23 @@ class _CompanyLogoAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fallback = Icon(
+    final iconFallback = Icon(
       Icons.point_of_sale,
       color: PosTheme.primaryGreen,
       size: 28,
+    );
+    final fallback = Image.asset(
+      BrandPrintLogo.colorAsset,
+      width: 44,
+      height: 44,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => iconFallback,
     );
     final image = _image(fallback);
     return CircleAvatar(
       radius: 22,
       backgroundColor: Colors.white,
-      child: image == null ? fallback : ClipOval(child: image),
+      child: ClipOval(child: image ?? fallback),
     );
   }
 

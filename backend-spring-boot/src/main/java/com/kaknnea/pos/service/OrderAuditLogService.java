@@ -44,11 +44,42 @@ public class OrderAuditLogService {
         orderAuditLogRepository.save(entry);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.kaknnea.pos.security.StoreAccessService storeAccess;
+
     @Transactional(readOnly = true)
     public OrderAuditLogDtos.OrderAuditLogPageResponse search(Long actorId, Instant from, Instant to, String q,
             Pageable pageable) {
+        return search(actorId, null, from, to, q, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public OrderAuditLogDtos.OrderAuditLogPageResponse search(Long actorId, Long storeId, Instant from, Instant to, String q,
+            Pageable pageable) {
+        Long effectiveStoreId = storeId;
+        java.util.Set<Long> multiStoreFilter = null;
+        if (storeAccess != null) {
+            if (effectiveStoreId != null) {
+                if (!storeAccess.hasAllStoresAccess()) {
+                    storeAccess.requireStoreAccess(effectiveStoreId);
+                }
+            } else if (!storeAccess.hasAllStoresAccess()) {
+                var permitted = storeAccess.permittedStoreIds();
+                if (permitted.size() == 1) {
+                    effectiveStoreId = permitted.iterator().next();
+                } else if (permitted.isEmpty()) {
+                    OrderAuditLogDtos.OrderAuditLogPageResponse empty = new OrderAuditLogDtos.OrderAuditLogPageResponse();
+                    empty.setEntries(Page.empty(pageable));
+                    return empty;
+                } else {
+                    multiStoreFilter = permitted;
+                }
+            }
+        }
         String query = q == null ? "" : q.trim();
-        Page<OrderAuditLog> page = orderAuditLogRepository.search(actorId, from, to, query, pageable);
+        Page<OrderAuditLog> page = multiStoreFilter != null
+                ? orderAuditLogRepository.searchInStores(actorId, multiStoreFilter, from, to, query, pageable)
+                : orderAuditLogRepository.search(actorId, effectiveStoreId, from, to, query, pageable);
         OrderAuditLogDtos.OrderAuditLogPageResponse response = new OrderAuditLogDtos.OrderAuditLogPageResponse();
         response.setEntries(page.map(this::toEntry));
         return response;

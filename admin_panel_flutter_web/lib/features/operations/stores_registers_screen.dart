@@ -21,8 +21,7 @@ class StoresRegistersScreen extends ConsumerWidget {
   Widget build(final BuildContext context, final WidgetRef ref) {
     final AdminUser? me = ref.watch(currentUserProvider);
     final bool branchesEnabled = me?.hasModule(ModuleKeys.selfServiceBranches) ?? true;
-    final bool showDeviceControls = me?.showPosDeviceControls ?? true;
-    final bool terminalsEnabled = showDeviceControls && (me?.hasModule(ModuleKeys.selfServiceTerminals) ?? true);
+    final bool terminalsEnabled = me?.hasModule(ModuleKeys.selfServiceTerminals) ?? true;
     final bool canManageStores = branchesEnabled && (me?.can('STORE_MANAGE') ?? false);
     final bool canManageRegisters = terminalsEnabled && (me?.can('SHIFTS_REGISTERS_MANAGE') ?? false);
     final bool canUnbind = terminalsEnabled && (me?.canAny(const ['DEVICE_TERMINATE', 'DEVICE_TERMINATE_ALL']) ?? false);
@@ -41,6 +40,7 @@ class StoresRegistersScreen extends ConsumerWidget {
     Future<void> openStoreDialog([final AdminStore? store]) async {
       final messenger = ScaffoldMessenger.of(context);
       final bool? ok = await showDialog<bool>(context: context, builder: (_) => _StoreDialog(store: store));
+      if (!context.mounted) return;
       if (ok == true) {
         refreshAll();
         messenger.showSnackBar(SnackBar(content: Text(store == null ? 'Store created' : 'Store updated')));
@@ -54,6 +54,7 @@ class StoresRegistersScreen extends ConsumerWidget {
         context: context,
         builder: (_) => _RegisterDialog(stores: storeList, register: reg, initialStoreId: selectedStoreId),
       );
+      if (!context.mounted) return;
       if (ok == true) {
         ref.invalidate(adminRegistersProvider);
         messenger.showSnackBar(SnackBar(content: Text(reg == null ? 'Register created' : 'Register updated')));
@@ -64,8 +65,10 @@ class StoresRegistersScreen extends ConsumerWidget {
       final messenger = ScaffoldMessenger.of(context);
       try {
         await updateRegister(ref.read(authServiceProvider), r.id, active: active);
+        if (!context.mounted) return;
         ref.invalidate(adminRegistersProvider);
       } catch (e) {
+        if (!context.mounted) return;
         messenger.showSnackBar(SnackBar(content: Text(apiErrorText(e))));
       }
     }
@@ -89,14 +92,49 @@ class StoresRegistersScreen extends ConsumerWidget {
           ],
         ),
       );
-      if (confirmed != true) return;
+      if (confirmed != true || !context.mounted) return;
       try {
         await forceUnbindRegister(ref.read(authServiceProvider), r.id);
+        if (!context.mounted) return;
         ref
           ..invalidate(adminRegistersProvider)
           ..invalidate(adminDevicesProvider);
         messenger.showSnackBar(SnackBar(content: Text('Register ${r.code} unbound')));
       } catch (e) {
+        if (!context.mounted) return;
+        messenger.showSnackBar(SnackBar(content: Text(apiErrorText(e))));
+      }
+    }
+
+    Future<void> confirmDeleteRegister(final AdminRegister r) async {
+      final messenger = ScaffoldMessenger.of(context);
+      final bool? confirmed = await showDialog<bool>(
+        context: context,
+        builder: (c) => HeaderedAlertDialog(
+          key: const ValueKey('register-delete-confirm'),
+          title: Text('Delete register ${r.code}?'),
+          content: Text('Delete ${r.name} (${r.code})? Any bound device will be detached. Registers with past shifts must be deactivated instead.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('Cancel')),
+            FilledButton(
+              key: const ValueKey('register-delete-go'),
+              style: FilledButton.styleFrom(backgroundColor: Theme.of(c).colorScheme.error),
+              onPressed: () => Navigator.of(c).pop(true),
+              child: const Text('Delete'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
+      try {
+        await deleteRegister(ref.read(authServiceProvider), r.id);
+        if (!context.mounted) return;
+        ref
+          ..invalidate(adminRegistersProvider)
+          ..invalidate(adminDevicesProvider);
+        messenger.showSnackBar(SnackBar(content: Text('Register ${r.code} deleted')));
+      } catch (e) {
+        if (!context.mounted) return;
         messenger.showSnackBar(SnackBar(content: Text(apiErrorText(e))));
       }
     }
@@ -232,6 +270,13 @@ class StoresRegistersScreen extends ConsumerWidget {
                                         tooltip: 'Force-unbind device',
                                         icon: const Icon(Icons.link_off, size: 20),
                                         onPressed: r.inUse ? null : () => unbindRegister(r),
+                                      ),
+                                    if (canManageRegisters)
+                                      IconButton(
+                                        key: ValueKey('register-delete-${r.id}'),
+                                        tooltip: 'Delete ${r.code}',
+                                        icon: Icon(Icons.delete_outline, size: 20, color: Theme.of(context).colorScheme.error),
+                                        onPressed: r.inUse ? null : () => confirmDeleteRegister(r),
                                       ),
                                   ])),
                               ]),

@@ -38,7 +38,6 @@ dependencies:
   flutter_riverpod: ^2.4.9
   web_socket_channel: ^3.0.3
   shared_preferences: ^2.2.2
-  intl: ^0.20.2
 
   # Camera-based QR scanning for pairing — same package/version
   # frontend-flutter-pos and frontend_flutter_mobile already depend on.

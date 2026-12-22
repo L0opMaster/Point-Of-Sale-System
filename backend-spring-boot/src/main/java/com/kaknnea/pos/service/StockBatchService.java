@@ -93,4 +93,123 @@ public class StockBatchService {
         LocalDate cutoff = BusinessTime.today().plusDays(Math.max(0, withinDays));
         return stockBatchRepository.findExpiringOrExpired(storeId, cutoff, BigDecimal.ZERO);
     }
+
+    /**
+     * Keeps batch-tracked SKUs in sync on inbound receipts (GRN / stock-in): creates a batch when
+     * lot/expiry metadata is supplied OR when the SKU already has batch rows in this store.
+     * Non-batch-tracked SKUs without batch metadata remain untouched.
+     */
+    @Transactional
+    public void receiveIfTrackedOrSpecified(Store store, Product product, BigDecimal quantity,
+            String batchNumber, String lotNumber, LocalDate expiryDate, BigDecimal unitCost) {
+        if (store == null || product == null || quantity == null || quantity.compareTo(BigDecimal.ZERO) <= 0) {
+            return;
+        }
+        boolean hasMetadata = (batchNumber != null && !batchNumber.isBlank()) || expiryDate != null;
+        List<StockBatch> existing = hasMetadata
+                ? List.of()
+                : stockBatchRepository.findAllBatchesFefoForUpdate(store.getId(), product.getId());
+        if (!hasMetadata && existing.isEmpty()) {
+            return;
+        }
+        StockBatch batch = new StockBatch();
+        batch.setStore(store);
+        batch.setProduct(product);
+        batch.setBatchNumber((batchNumber != null && !batchNumber.isBlank())
+                ? batchNumber.trim()
+                : "AUTO-" + BusinessTime.today() + "-" + System.currentTimeMillis() % 100_000);
+        batch.setLotNumber(lotNumber);
+        batch.setExpiryDate(expiryDate);
+        batch.setQuantity(quantity);
+        batch.setUnitCost(unitCost);
+        stockBatchRepository.save(batch);
+    }
+
+    /** Restores returned/voided stock into the newest unexpired batch when the SKU is batch-tracked. */
+    @Transactional
+    public void restoreIfTracked(Store store, Product product, BigDecimal quantity, String reference) {
+        if (store == null || product == null || quantity == null || quantity.compareTo(BigDecimal.ZERO) <= 0) {
+            return;
+        }
+        List<StockBatch> batches = stockBatchRepository.findAllBatchesFefoForUpdate(store.getId(), product.getId());
+        if (batches.isEmpty()) {
+            return;
+        }
+        LocalDate today = BusinessTime.today();
+        StockBatch target = null;
+        for (int i = batches.size() - 1; i >= 0; i--) {
+            StockBatch b = batches.get(i);
+            if (b.getExpiryDate() == null || !b.getExpiryDate().isBefore(today)) {
+                target = b;
+                break;
+            }
+        }
+        if (target == null) {
+            target = new StockBatch();
+            target.setStore(store);
+            target.setProduct(product);
+            target.setBatchNumber(reference != null && !reference.isBlank() ? reference : "RET-" + today);
+            target.setQuantity(BigDecimal.ZERO);
+        }
+        target.setQuantity(target.getQuantity().add(quantity));
+        stockBatchRepository.save(target);
+    }
+
+    /** Moves batch quantities FEFO from source store to destination store when source is batch-tracked. */
+    @Transactional
+    public void transferIfTracked(Store fromStore, Store toStore, Product product, BigDecimal quantity, String transferRef) {
+        if (fromStore == null || toStore == null || product == null || quantity == null || quantity.compareTo(BigDecimal.ZERO) <= 0) {
+            return;
+        }
+        List<StockBatch> fromBatches = stockBatchRepository.findPositiveBatchesFefoForUpdate(fromStore.getId(), product.getId());
+        if (fromBatches.isEmpty()) {
+            return;
+        }
+        BigDecimal remaining = quantity;
+        for (StockBatch src : fromBatches) {
+            if (remaining.compareTo(BigDecimal.ZERO) <= 0) {
+                break;
+            }
+            BigDecimal take = src.getQuantity().min(remaining);
+            src.setQuantity(src.getQuantity().subtract(take));
+            stockBatchRepository.save(src);
+
+            StockBatch dst = new StockBatch();
+            dst.setStore(toStore);
+            dst.setProduct(product);
+            dst.setBatchNumber(src.getBatchNumber());
+            dst.setLotNumber(src.getLotNumber());
+            dst.setExpiryDate(src.getExpiryDate());
+            dst.setQuantity(take);
+            dst.setUnitCost(src.getUnitCost());
+            stockBatchRepository.save(dst);
+            remaining = remaining.subtract(take);
+        }
+    }
+
+    /** Synchronizes batch rows on signed stock adjustments / inventory counts when the SKU is batch-tracked. */
+    @Transactional
+    public void adjustIfTracked(Store store, Product product, BigDecimal signedDelta, String reason) {
+        if (store == null || product == null || signedDelta == null || signedDelta.compareTo(BigDecimal.ZERO) == 0) {
+            return;
+        }
+        if (signedDelta.signum() > 0) {
+            restoreIfTracked(store, product, signedDelta, reason);
+        } else {
+            List<StockBatch> batches = stockBatchRepository.findPositiveBatchesFefoForUpdate(store.getId(), product.getId());
+            if (batches.isEmpty()) {
+                return;
+            }
+            BigDecimal remaining = signedDelta.abs();
+            for (StockBatch batch : batches) {
+                if (remaining.compareTo(BigDecimal.ZERO) <= 0) {
+                    break;
+                }
+                BigDecimal take = batch.getQuantity().min(remaining);
+                batch.setQuantity(batch.getQuantity().subtract(take));
+                stockBatchRepository.save(batch);
+                remaining = remaining.subtract(take);
+            }
+        }
+    }
 }

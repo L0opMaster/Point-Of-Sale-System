@@ -58,10 +58,8 @@ Future<BuildContext> _ctx(WidgetTester tester) async {
 }
 
 int _pageCount(List<int> bytes) => RegExp(r'/Type\s*/Page[^s]').allMatches(String.fromCharCodes(bytes)).length;
-bool _hasImage(List<int> bytes) {
-  final t = String.fromCharCodes(bytes);
-  return t.contains('/Subtype /Image') || t.contains('/Subtype/Image');
-}
+int _imageCount(List<int> bytes) =>
+    RegExp(r'/Subtype\s*/Image').allMatches(String.fromCharCodes(bytes)).length;
 
 XReportThermalRenderer _fakeRaster(List<Widget> seen) => XReportThermalRenderer(
       rasterize: (context, content, paper) async {
@@ -291,7 +289,7 @@ void main() {
       expect(RegExp(r'/MediaBox\s*\[\s*0(\.0+)?\s+0(\.0+)?\s+595\.2[0-9]*\s+841\.8[0-9]*\s*\]').hasMatch(text), isTrue,
           reason: 'A4 = 595.28 x 841.89 pt');
       expect(_pageCount(bytes), inInclusiveRange(1, 2)); // a normal report: one or two A4 pages
-      expect(_hasImage(bytes), isFalse); // plain English: the fast vector path
+      expect(_imageCount(bytes), lessThanOrEqualTo(2)); // plain English: header logo only, fast vector path
     });
 
     test('the tables carry header, drawer, sales, payments, refunds, repayments and expected cash', () {
@@ -334,15 +332,15 @@ void main() {
     testWidgets('Khmer wording and the riel sign are rasterized (existing Khmer-safe path)', (tester) async {
       final bytes = await tester.runAsync(() => const XReportA4Renderer().build(_report(), _km, currency: 'KHR'));
       expect(String.fromCharCodes(bytes!.sublist(0, 5)), '%PDF-');
-      expect(_hasImage(bytes), isTrue);
+      expect(_imageCount(bytes), greaterThan(2));
     });
 
     testWidgets('English wording in riel: the riel sign is rasterized (the PDF font cannot draw it); in USD nothing is',
         (tester) async {
       final khr = await tester.runAsync(() => const XReportA4Renderer().build(_report(), _en, currency: 'KHR'));
       final usd = await tester.runAsync(() => const XReportA4Renderer().build(_report(), _en, currency: 'USD'));
-      expect(_hasImage(khr!), isTrue);
-      expect(_hasImage(usd!), isFalse);
+      expect(_imageCount(khr!), greaterThan(2));
+      expect(_imageCount(usd!), lessThanOrEqualTo(2));
     });
 
     testWidgets('an empty report (nothing sold, no methods) and zeros build fine', (tester) async {

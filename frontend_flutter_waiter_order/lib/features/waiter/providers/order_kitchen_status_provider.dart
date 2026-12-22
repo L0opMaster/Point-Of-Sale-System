@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/auth_provider.dart';
 import '../models/kitchen_status_event.dart';
+import '../services/kitchen_status_events_client.dart';
 import '../services/waiter_order_service.dart';
 import 'kitchen_status_events_provider.dart';
 
@@ -36,6 +37,15 @@ class OrderKitchenStatusNotifier extends StateNotifier<Map<int, String>> {
         .read(kitchenStatusEventsProvider.notifier)
         .events
         .listen(_handleEvent);
+    _ref.listen<KitchenStatusEventsConnectionState>(
+      kitchenStatusEventsProvider,
+      (final prev, final next) {
+        if (next == KitchenStatusEventsConnectionState.connected &&
+            prev != KitchenStatusEventsConnectionState.connected) {
+          unawaited(_refreshTrackedActive());
+        }
+      },
+    );
     _ref.listen<bool>(isAuthenticatedProvider, (final prev, final isAuth) {
       if (!isAuth) {
         _checkedSaleIds.clear();
@@ -57,6 +67,14 @@ class OrderKitchenStatusNotifier extends StateNotifier<Map<int, String>> {
       state = {...state, event.saleId: 'REJECTED'};
       return;
     }
+    if (event.type == KitchenStatusEventType.orderAccepted) {
+      _checkedSaleIds.add(event.saleId);
+      final current = state[event.saleId];
+      if (current == null || current == 'SUBMITTED') {
+        state = {...state, event.saleId: 'ACCEPTED'};
+      }
+      return;
+    }
     if (event.type != KitchenStatusEventType.created &&
         event.type != KitchenStatusEventType.statusChanged) {
       return;
@@ -65,6 +83,27 @@ class OrderKitchenStatusNotifier extends StateNotifier<Map<int, String>> {
     if (status == null) return;
     _checkedSaleIds.add(event.saleId);
     state = {...state, event.saleId: status};
+  }
+
+  Future<void> _refreshTrackedActive() async {
+    const terminal = {'FINISHED', 'CANCELLED', 'REJECTED'};
+    final activeIds = [
+      for (final saleId in _checkedSaleIds)
+        if (!terminal.contains(state[saleId])) saleId,
+    ];
+    for (final saleId in activeIds) {
+      if (!mounted) return;
+      try {
+        final status = await _ref
+            .read(waiterOrderServiceProvider)
+            .getKitchenStatus(saleId);
+        if (status != null && mounted) {
+          state = {...state, saleId: status};
+        }
+      } catch (e) {
+        debugPrint('Kitchen status reconnect refresh failed for sale $saleId: $e');
+      }
+    }
   }
 
   /// Bootstraps [saleId]'s kitchen status from the backend if this session

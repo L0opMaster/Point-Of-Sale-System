@@ -48,7 +48,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class QrOrderService {
     private static final String QR_ORDER_ACTION = "QR_ORDER_SUBMIT";
-    private static final Set<String> TABLE_CANNOT_ORDER_STATUSES = Set.of("OUT_OF_ORDER");
+    private static final Set<String> TABLE_CANNOT_ORDER_STATUSES = Set.of("OUT_OF_ORDER", "RESERVED");
 
     private final TableRepository tableRepository;
 
@@ -60,6 +60,8 @@ public class QrOrderService {
     private PolicyGate policyGate;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private FeatureModuleService featureModuleService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.transaction.PlatformTransactionManager transactionManager;
     private final SaleRepository saleRepository;
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
@@ -187,8 +189,64 @@ public class QrOrderService {
                 .toList();
     }
 
-    @Transactional
     public QrPublicDtos.QrOrderResponse submitOrder(QrPublicDtos.QrOrderSubmitRequest request) {
+        try {
+            return runInTx(() -> submitOrderInTx(request));
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            QrPublicDtos.QrOrderResponse raced = findRacedOrderInNewTx(request);
+            if (raced != null) {
+                return raced;
+            }
+            throw ex;
+        } catch (OptimisticLockingFailureException ex) {
+            // Two customers at the same table submitted within the same instant —
+            // retry once in a clean transaction rather than reusing a dirty persistence context.
+            try {
+                return runInTx(() -> submitOrderInTx(request));
+            } catch (org.springframework.dao.DataIntegrityViolationException dive) {
+                QrPublicDtos.QrOrderResponse raced = findRacedOrderInNewTx(request);
+                if (raced != null) {
+                    return raced;
+                }
+                throw dive;
+            }
+        }
+    }
+
+    private QrPublicDtos.QrOrderResponse runInTx(java.util.function.Supplier<QrPublicDtos.QrOrderResponse> action) {
+        if (transactionManager != null) {
+            var tx = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+            return tx.execute(status -> action.get());
+        }
+        return action.get();
+    }
+
+    private QrPublicDtos.QrOrderResponse findRacedOrderInNewTx(QrPublicDtos.QrOrderSubmitRequest request) {
+        java.util.function.Supplier<QrPublicDtos.QrOrderResponse> lookup = () -> {
+            RestaurantTable table = requireTable(request.getTableToken());
+            TicketOperationLog replay = ticketOperationLogRepository
+                    .findFirstByActionAndIdempotencyKeyOrderByIdDesc(QR_ORDER_ACTION, request.getRoundId())
+                    .orElse(null);
+            if (replay == null) {
+                return null;
+            }
+            Sale replayTicket = replay.getTicket();
+            if (replayTicket == null || replayTicket.getTable() == null
+                    || !replayTicket.getTable().getId().equals(table.getId())) {
+                throw new ApiException("Order reference conflict. Please retry.");
+            }
+            return toOrderResponse(replayTicket, false, 0);
+        };
+        if (transactionManager != null) {
+            var tx = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+            tx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            tx.setReadOnly(true);
+            return tx.execute(status -> lookup.get());
+        }
+        return lookup.get();
+    }
+
+    private QrPublicDtos.QrOrderResponse submitOrderInTx(QrPublicDtos.QrOrderSubmitRequest request) {
         RestaurantTable table = requireTable(request.getTableToken());
         assertTableCanOrder(table);
 
@@ -204,13 +262,7 @@ public class QrOrderService {
             return toOrderResponse(replayTicket, false, 0);
         }
 
-        try {
-            return applyOrder(table, request);
-        } catch (OptimisticLockingFailureException ex) {
-            // Two customers at the same table submitted within the same instant —
-            // retry once against the now-current row rather than failing the order.
-            return applyOrder(table, request);
-        }
+        return applyOrder(table, request);
     }
 
     @Transactional(readOnly = true)
@@ -430,8 +482,9 @@ public class QrOrderService {
                 .map(SaleLine::getLineTotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add)
                 .setScale(2, RoundingMode.HALF_UP);
-        BigDecimal tax = TaxCalculator.applyLineTaxes(sale.getLines(), BigDecimal.ZERO);
-        BigDecimal grandTotal = subtotal.add(tax).setScale(2, RoundingMode.HALF_UP);
+        boolean inclusive = settingsService.currentTaxContext().inclusive();
+        BigDecimal tax = TaxCalculator.applyLineTaxes(sale.getLines(), BigDecimal.ZERO, inclusive);
+        BigDecimal grandTotal = (inclusive ? subtotal : subtotal.add(tax)).setScale(2, RoundingMode.HALF_UP);
 
         sale.setSubtotal(subtotal);
         sale.setDiscountAmount(BigDecimal.ZERO);
@@ -499,6 +552,7 @@ public class QrOrderService {
         response.setLogoUrl(settings.getLogoUrl());
         response.setCurrencyCode(settings.getCurrency());
         response.setCurrencySymbol(com.kaknnea.pos.util.MoneyFormatter.symbol(settings.getCurrency()));
+        response.setTaxInclusive(settings.isTaxInclusive());
         return response;
     }
 
@@ -575,6 +629,9 @@ public class QrOrderService {
     }
 
     private String defaultCode(Sale sale) {
+        if (sale.getSaleNumber() != null && !sale.getSaleNumber().isBlank()) {
+            return sale.getSaleNumber();
+        }
         return DocumentNumberUtil.heldTicketNumber(sale);
     }
 

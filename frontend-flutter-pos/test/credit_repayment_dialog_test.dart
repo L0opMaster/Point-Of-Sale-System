@@ -25,6 +25,7 @@ class _FakeSaleService extends SaleService {
     required double amount,
     required String method,
     String? notes,
+    String? idempotencyKey,
   }) async {
     lastSaleId = saleId;
     lastAmount = amount;

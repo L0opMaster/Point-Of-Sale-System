@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import 'printer_profile.dart';
@@ -8,11 +9,9 @@ import 'printer_profile.dart';
 ///
 /// Android 12+ (API 31+) gates classic Bluetooth connect/discovery behind
 /// the runtime `BLUETOOTH_CONNECT`/`BLUETOOTH_SCAN` permissions (declared in
-/// `android/app/src/main/AndroidManifest.xml`); iOS gates it behind
-/// `NSBluetoothAlwaysUsageDescription` (`ios/Runner/Info.plist`), which the
-/// OS prompts for automatically the first time a Bluetooth API is touched —
-/// `permission_handler`'s `Permission.bluetoothConnect` maps to the right
-/// platform check on either OS.
+/// `android/app/src/main/AndroidManifest.xml`); classic Bluetooth SPP printing
+/// is Android-only, so Web/iOS/desktop return `false` without invoking
+/// `permission_handler`.
 ///
 /// USB has no comparable *app-level* runtime permission on Android — the OS
 /// shows its own one-time "Allow this app to access the USB device?" dialog
@@ -22,6 +21,9 @@ import 'printer_profile.dart';
 /// ahead of time for USB, so it's a pass-through returning `true`.
 Future<bool> ensurePrinterPermission(PrinterTransportType type) async {
   if (type == PrinterTransportType.bluetooth) {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return false;
+    }
     final status = await Permission.bluetoothConnect.request();
     return status.isGranted;
   }

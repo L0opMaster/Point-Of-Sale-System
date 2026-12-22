@@ -166,5 +166,7 @@
   "enrollPromptSecretInvalid": "This device could not prove its identity: its device secret is missing or no longer valid. Ask a system administrator for a new enrollment code and type it here.",
   "enrollCodeLabel": "Enrollment code",
   "enrollSubmit": "Enroll and sign in",
-  "enrollCodeInvalid": "That code is not valid (unknown, already used or expired)."
+  "enrollCodeInvalid": "That code is not valid (unknown, already used or expired).",
+  "deviceGateCopyId": "Copy Device ID",
+  "deviceGateIdCopied": "Device ID copied"
 }

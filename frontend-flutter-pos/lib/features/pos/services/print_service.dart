@@ -37,6 +37,7 @@ import '../../../core/providers/currency_provider.dart';
 import '../../../core/providers/khr_usd_exchange_rate_provider.dart';
 import '../../../core/providers/language_provider.dart';
 import '../../../core/services/api_service.dart';
+import '../../../core/services/printing/brand_print_logo.dart';
 import '../../../core/services/printing/print_typography.dart';
 import '../../../core/services/printing/windows_receipt_fit.dart';
 import '../../../core/services/printing/windows_dialog_foreground_stub.dart'
@@ -48,6 +49,7 @@ import '../models/receipt_models.dart';
 import '../screens/payment_screen.dart' show PaymentMethodX;
 import 'printing/escpos_receipt_builder.dart' show thermalCutBytes, bandedImageRaster;
 import 'settings_service.dart';
+import 'printing/cash_drawer_commands.dart';
 import 'printing/khmer_pdf_font.dart';
 import 'printing/printer_pdf_format.dart';
 import 'printing/printer_platform_support.dart';
@@ -57,6 +59,7 @@ import 'printing/receipt_labels.dart';
 import 'printing/receipt_layout_spec.dart';
 import 'printing/receipt_view_model.dart';
 import 'printing/thermal_printer_service.dart';
+import 'printing/web_serial_drawer.dart';
 import 'printing/daily_report_a4_renderer.dart';
 import 'printing/daily_report_print_document.dart';
 import 'printing/x_report_a4_renderer.dart';
@@ -134,7 +137,7 @@ class PrintService {
     required String name,
     Duration timeout = const Duration(seconds: 60),
   }) async {
-    if (defaultTargetPlatform == TargetPlatform.macOS) {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.macOS) {
       return _openPdfWithDefaultViewer(bytes, name: name);
     }
     try {
@@ -192,7 +195,7 @@ class PrintService {
   /// chosen connection cannot work on this platform (Bluetooth on Windows), the
   /// outcome carries the message to show the cashier (see [PrintOutcome]).
   Future<PrintOutcome> printReceipt(BuildContext context, int saleId,
-      {double scaleOffset = 0}) async {
+      {double scaleOffset = 0, bool openCashDrawer = false}) async {
     try {
       final receiptJson = await _api
           .get<Map<String, dynamic>>('/api/pos/sales/$saleId/receipt');
@@ -220,7 +223,9 @@ class PrintService {
           exchangeRateKhrFallback: liveKhrRate,
           localKhrUsdRate: _ref.read(khrUsdExchangeRateProvider));
       return printReceiptViewModel(context, viewModel,
-          jobName: 'receipt_$saleId', scaleOffset: scaleOffset);
+          jobName: 'receipt_$saleId',
+          scaleOffset: scaleOffset,
+          openCashDrawer: openCashDrawer);
     } catch (e) {
       debugPrint('Print failed: $e');
       return _failureOutcome(context, e);
@@ -242,12 +247,16 @@ class PrintService {
     ReceiptViewModel receipt, {
     required String jobName,
     double scaleOffset = 0,
+    bool openCashDrawer = false,
   }) async {
     try {
       final config =
           await _ref.read(thermalPrinterServiceProvider).loadConfig();
       if (!context.mounted) return _printFailed;
       if (config.transportType == PrinterTransportType.pdfDriver) {
+        if (openCashDrawer && kIsWeb) {
+          unawaited(WebSerialDrawer.trySendBytes(kCashDrawerKickBytes));
+        }
         // Windows: render for the page the driver will actually print on
         // (see windows_receipt_fit.dart) so an 80mm receipt fills the roll
         // instead of being shrunk — and clipped — by fit-to-page.
@@ -283,9 +292,13 @@ class PrintService {
         await showNativePrintDialog(pdfBytes, name: jobName);
       } else {
         if (!context.mounted) return _printFailed;
-        await _ref
-            .read(thermalPrinterServiceProvider)
-            .printReceipt(context, receipt, config, scaleOffset: scaleOffset);
+        await _ref.read(thermalPrinterServiceProvider).printReceipt(
+              context,
+              receipt,
+              config,
+              scaleOffset: scaleOffset,
+              openCashDrawer: openCashDrawer,
+            );
       }
       return _printed;
     } catch (e) {
@@ -378,6 +391,7 @@ class PrintService {
     String? instruction,
   }) async {
     final doc = pw.Document(theme: await KhmerPdfFont.loadTheme());
+    final logoImage = await BrandPrintLogo.loadThermalPdfImage();
     final content = hasKhmer && context.mounted
         ? await _khmerImageWidgetContent(
             context,
@@ -392,6 +406,10 @@ class PrintService {
         : pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.stretch,
             children: [
+              if (logoImage != null) ...[
+                pw.Center(child: pw.Image(logoImage, width: 84, height: 84)),
+                pw.SizedBox(height: ReceiptSpacing.smallGap),
+              ],
               if (businessName != null && businessName.isNotEmpty) ...[
                 pw.Text(businessName,
                     textAlign: pw.TextAlign.center,
@@ -648,6 +666,7 @@ class PrintService {
     bool forWindowsDriver = false,
   }) async {
     final doc = pw.Document(theme: await KhmerPdfFont.loadTheme());
+    final creditLogo = await BrandPrintLogo.loadThermalPdfImage();
     // Every row on this thermal receipt is bold (700) — regular-weight
     // strokes render too faintly on thermal paper — so [bold] no longer
     // toggles weight.
@@ -695,6 +714,10 @@ class PrintService {
         : pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.stretch,
             children: [
+              if (creditLogo != null) ...[
+                pw.Center(child: pw.Image(creditLogo, width: 84, height: 84)),
+                pw.SizedBox(height: ReceiptSpacing.smallGap),
+              ],
               pw.Text(labels.title,
                   textAlign: pw.TextAlign.center,
                   style: pw.TextStyle(
@@ -1195,7 +1218,9 @@ class PrintService {
       return _khmerImagePageContent(context, r, paperSize, format,
           scaleOffset: scaleOffset, forWindowsDriver: forWindowsDriver);
     }
-    return _receiptPageContent(r, paperSize, scaleOffset: scaleOffset);
+    final receiptLogo = await BrandPrintLogo.loadThermalPdfImage();
+    return _receiptPageContent(r, paperSize,
+        scaleOffset: scaleOffset, logoImage: receiptLogo);
   }
 
   /// Renders [r] via [ReceiptBitmapRenderer] (the same renderer the ESC/POS
@@ -1513,7 +1538,7 @@ class PrintService {
   }
 
   pw.Widget _receiptPageContent(ReceiptViewModel r, PrinterPaperSize paperSize,
-      {double scaleOffset = 0}) {
+      {double scaleOffset = 0, pw.ImageProvider? logoImage}) {
     final t =
         paperSize.receiptTypography(scaleOffset: scaleOffset, forPrint: true);
     final labels = r.labels;
@@ -1542,6 +1567,10 @@ class PrintService {
         ],
 
         // ── Header ──
+        if (logoImage != null) ...[
+          pw.Center(child: pw.Image(logoImage, width: 96, height: 96)),
+          pw.SizedBox(height: ReceiptSpacing.smallGap),
+        ],
         _clipped(
           r.businessName,
           pw.TextStyle(

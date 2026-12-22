@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,7 +8,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/services/store_scoped_reads.dart';
 import '../../../../core/utils/print_perf.dart';
 import 'bluetooth_printer_transport.dart';
+import 'cash_drawer_commands.dart';
 import 'escpos_receipt_builder.dart';
+import 'web_serial_drawer.dart';
 import 'network_printer_transport.dart';
 import 'printer_permission.dart';
 import 'printer_platform_support.dart';
@@ -112,9 +115,10 @@ class ThermalPrinterService {
     ReceiptViewModel receipt,
     PrinterConfig config, {
     double scaleOffset = 0,
+    bool openCashDrawer = false,
   }) {
     return _serialized(
-        () => _printReceipt(context, receipt, config, scaleOffset));
+        () => _printReceipt(context, receipt, config, scaleOffset, openCashDrawer));
   }
 
   Future<void> _printReceipt(
@@ -122,6 +126,7 @@ class ThermalPrinterService {
     ReceiptViewModel receipt,
     PrinterConfig config,
     double scaleOffset,
+    bool openCashDrawer,
   ) async {
     ensurePrinterTransportSupported(config.transportType);
     if (!await ensurePrinterPermission(config.transportType)) {
@@ -136,9 +141,49 @@ class ThermalPrinterService {
           'builderBuild',
           () => builder.build(context, receipt, config.paperSize,
               scaleOffset: scaleOffset));
-      await timePrintStage('transportWrite', () => transport.write(bytes));
+      final payload = openCashDrawer
+          ? <int>[...bytes, ...kCashDrawerKickBytes]
+          : bytes;
+      await timePrintStage('transportWrite', () => transport.write(payload));
     } finally {
       await timePrintStage('transportDisconnect', () => transport.disconnect());
+    }
+  }
+
+  /// Sends the standard ESC/POS cash drawer kick pulse (`ESC p 0 25 250`) to
+  /// the configured thermal printer transport (or Web Serial when running on
+  /// Web).
+  Future<void> openCashDrawer(PrinterConfig config) {
+    return _serialized(() => _openCashDrawer(config));
+  }
+
+  Future<void> _openCashDrawer(PrinterConfig config) async {
+    if (kIsWeb && config.transportType == PrinterTransportType.pdfDriver) {
+      final sent = await WebSerialDrawer.trySendBytes(kCashDrawerKickBytes);
+      if (!sent) {
+        throw StateError('No browser USB/Serial cash drawer port connected.');
+      }
+      return;
+    }
+    if (config.transportType == PrinterTransportType.pdfDriver) {
+      throw const PrinterUnsupportedException(
+        PrinterTransportType.pdfDriver,
+        'OS PDF driver does not support raw ESC/POS cash drawer pulses.',
+      );
+    }
+    ensurePrinterTransportSupported(config.transportType);
+    if (!await ensurePrinterPermission(config.transportType)) {
+      throw StateError(
+        'Printer permission denied for ${config.transportType.name}',
+      );
+    }
+    final transport = _transportFor(config);
+    await timePrintStage('drawerConnect', () => transport.connect());
+    try {
+      await timePrintStage(
+          'drawerWrite', () => transport.write(kCashDrawerKickBytes));
+    } finally {
+      await timePrintStage('drawerDisconnect', () => transport.disconnect());
     }
   }
 
@@ -212,13 +257,13 @@ class ThermalPrinterService {
   }
 
   Future<void> _printRaw(List<int> bytes, PrinterConfig config) async {
+    final transport = _transportFor(config);
     ensurePrinterTransportSupported(config.transportType);
     if (!await ensurePrinterPermission(config.transportType)) {
       throw StateError(
         'Printer permission denied for ${config.transportType.name}',
       );
     }
-    final transport = _transportFor(config);
     await timePrintStage('transportConnect', () => transport.connect());
     try {
       await timePrintStage('transportWrite', () => transport.write(bytes));

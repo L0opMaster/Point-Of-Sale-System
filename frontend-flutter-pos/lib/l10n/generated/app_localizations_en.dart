@@ -2640,6 +2640,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemManagementStatusFilterAll => 'All statuses';
 
   @override
+  String get itemManagementCategoryFilterAll => 'All categories';
+
+  @override
   String itemManagementShowingCount(Object shown, Object total) {
     return 'Showing $shown of $total';
   }
@@ -8865,4 +8868,48 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get shiftCashInDrawerOnlyHelper =>
       'Adds physical cash into the drawer only (not Bank).';
+
+  @override
+  String get cashDrawerSectionTitle => 'Cash Drawer';
+
+  @override
+  String get cashDrawerEnableTitle => 'Use cash drawer';
+
+  @override
+  String get cashDrawerEnableSubtitle =>
+      'Open the connected cash drawer automatically for cash payments (OFF by default).';
+
+  @override
+  String get cashDrawerOpenTimingLabel => 'When to open cash drawer';
+
+  @override
+  String get cashDrawerOpenOnPaymentTitle => 'Open on payment button';
+
+  @override
+  String get cashDrawerOpenOnPaymentSubtitle =>
+      'Opens immediately when clicking Charge Cash, Split Payment, or Pay Full Amount.';
+
+  @override
+  String get cashDrawerOpenOnPrintTitle => 'Open on Print receipt';
+
+  @override
+  String get cashDrawerOpenOnPrintSubtitle =>
+      'Opens when clicking Print on the receipt screen after payment.';
+
+  @override
+  String get cashDrawerCashOnlyNote =>
+      'Cash payments only — Card, ABA PayWay, KHQR, and Bank transfers never open the drawer.';
+
+  @override
+  String get cashDrawerTestOpen => 'Test open cash drawer';
+
+  @override
+  String get cashDrawerConnectWebSerial => 'Connect USB / Serial drawer';
+
+  @override
+  String get cashDrawerWebSerialConnected =>
+      'Browser USB/Serial drawer connected.';
+
+  @override
+  String get cashDrawerTestSuccess => 'Cash drawer kick pulse sent.';
 }

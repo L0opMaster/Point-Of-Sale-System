@@ -485,7 +485,7 @@ abstract class AppLocalizations {
   /// No description provided for @orderSentTitleUpdated.
   ///
   /// In en, this message translates to:
-  /// **'Order Updated!'**
+  /// **'Order Already Received'**
   String get orderSentTitleUpdated;
 
   /// No description provided for @orderSentSubtitleNew.
@@ -497,7 +497,7 @@ abstract class AppLocalizations {
   /// No description provided for @orderSentSubtitleUpdated.
   ///
   /// In en, this message translates to:
-  /// **'Your new items have been added to your order.'**
+  /// **'Your order has already been submitted.'**
   String get orderSentSubtitleUpdated;
 
   /// No description provided for @orderSentNumberLabel.

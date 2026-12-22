@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/providers/auth_provider.dart';
+import '../../../core/providers/store_context_provider.dart';
 import '../models/dining_session_models.dart';
 import '../services/dining_session_service.dart';
 
@@ -140,6 +142,8 @@ class DiningSessionsNotifier extends StateNotifier<DiningSessionsState> {
 
 final diningSessionsProvider =
     StateNotifierProvider<DiningSessionsNotifier, DiningSessionsState>((ref) {
+  ref.watch(currentUserProvider.select((u) => u?.id));
+  ref.watch(activeStoreIdProvider);
   final service = ref.read(diningSessionServiceProvider);
   return DiningSessionsNotifier(service);
 });

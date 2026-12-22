@@ -193,9 +193,9 @@ class ApiService {
         case 400:
           message = extracted ?? 'Bad request';
         case 401:
-          message = 'Unauthorized access';
+          message = extracted ?? 'Unauthorized access';
         case 403:
-          message = 'Access forbidden';
+          message = extracted ?? 'Access forbidden';
         case 404:
           message = 'Resource not found';
         case 409:

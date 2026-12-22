@@ -112,7 +112,26 @@ void main() {
     );
     final routes = <String, Object>{
       ...backendRoutes(permissions: const ['ROLES_VIEW', 'USERS_VIEW'], roles: const ['SUPER_ADMIN']),
-      'GET /api/platform/modules': const <Map<String, dynamic>>[],
+      'GET /api/platform/modules': [
+        {
+          'moduleKey': 'SELF_SERVICE_TERMINALS',
+          'displayName': 'Allow Client Terminal Management',
+          'category': 'SCALING',
+          'enabled': false,
+          'requires': null,
+          'requiredBy': const [],
+        },
+      ],
+      'PUT /api/platform/modules/SELF_SERVICE_TERMINALS': [
+        {
+          'moduleKey': 'SELF_SERVICE_TERMINALS',
+          'displayName': 'Allow Client Terminal Management',
+          'category': 'SCALING',
+          'enabled': true,
+          'requires': null,
+          'requiredBy': const [],
+        },
+      ],
       'GET /api/platform/security-policy': {
         'requireDevicePlacement': true,
         'requireDeviceRegisterBinding': true,
@@ -139,12 +158,31 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
+    // Since showPosDeviceControls is true while SELF_SERVICE_TERMINALS is false, warning banner shows
+    expect(find.byKey(const ValueKey('policy-terminals-disabled-warning')), findsOneWidget);
+
     final switchTileFinder = find.byKey(const ValueKey('policy-switch-require-device-placement'));
     expect(switchTileFinder, findsOneWidget);
     expect(tester.widget<SwitchListTile>(switchTileFinder).value, isTrue);
     expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('policy-switch-require-device-register-binding'))).value, isTrue);
     expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('policy-switch-show-pos-device-controls'))).value, isTrue);
     expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('policy-switch-require-device-secret'))).value, isFalse);
+
+    // Tap Standard Multi-Register preset -> enables SELF_SERVICE_TERMINALS too
+    routes['GET /api/platform/security-policy'] = {
+      'requireDevicePlacement': false,
+      'requireDeviceRegisterBinding': true,
+      'showPosDeviceControls': true,
+      'requireDeviceSecret': false,
+      'source': 'SUPER_ADMIN_OVERRIDE',
+    };
+    await tester.tap(find.byKey(const ValueKey('policy-preset-standard')));
+    await tester.pumpAndSettle();
+
+    expect(
+      backend.requests.where((r) => r.method == 'PUT' && r.path == '/api/platform/modules/SELF_SERVICE_TERMINALS'),
+      hasLength(1),
+    );
 
     // Tap Simple / Easy Mode preset -> updates all 4 switches to false
     routes['GET /api/platform/security-policy'] = {
@@ -158,8 +196,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final putReqs = backend.requests.where((r) => r.method == 'PUT' && r.path == '/api/platform/security-policy').toList();
-    expect(putReqs, hasLength(1));
-    final body = putReqs.single.data as Map<String, dynamic>;
+    expect(putReqs, hasLength(2));
+    final body = putReqs.last.data as Map<String, dynamic>;
     expect(body['requireDevicePlacement'], isFalse);
     expect(body['requireDeviceRegisterBinding'], isFalse);
     expect(body['showPosDeviceControls'], isFalse);

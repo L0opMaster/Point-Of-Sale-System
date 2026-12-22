@@ -1,0 +1,6 @@
+FROM eclipse-temurin:25-jre
+WORKDIR /app
+RUN mkdir -p /app/uploads
+COPY app.jar /app/app.jar
+EXPOSE 8081
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

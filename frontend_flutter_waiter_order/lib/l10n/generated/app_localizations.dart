@@ -744,6 +744,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That code is not valid (unknown, already used or expired).'**
   String get enrollCodeInvalid;
+
+  /// No description provided for @deviceGateCopyId.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Device ID'**
+  String get deviceGateCopyId;
+
+  /// No description provided for @deviceGateIdCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Device ID copied'**
+  String get deviceGateIdCopied;
 }
 
 class _AppLocalizationsDelegate

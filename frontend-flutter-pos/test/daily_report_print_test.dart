@@ -82,10 +82,8 @@ Future<BuildContext> _ctx(WidgetTester tester) async {
 }
 
 int _pageCount(List<int> bytes) => RegExp(r'/Type\s*/Page[^s]').allMatches(String.fromCharCodes(bytes)).length;
-bool _hasImage(List<int> bytes) {
-  final t = String.fromCharCodes(bytes);
-  return t.contains('/Subtype /Image') || t.contains('/Subtype/Image');
-}
+int _imageCount(List<int> bytes) =>
+    RegExp(r'/Subtype\s*/Image').allMatches(String.fromCharCodes(bytes)).length;
 
 DailyReportThermalRenderer _fakeRaster(List<Widget> seen, {int height = 400}) => DailyReportThermalRenderer(
       renderer: XReportThermalRenderer(
@@ -467,7 +465,7 @@ void main() {
       final text = String.fromCharCodes(bytes);
       expect(RegExp(r'/MediaBox\s*\[\s*0(\.0+)?\s+0(\.0+)?\s+595\.2[0-9]*\s+841\.8[0-9]*\s*\]').hasMatch(text), isTrue);
       expect(_pageCount(bytes), inInclusiveRange(1, 4));
-      expect(_hasImage(bytes), isFalse);
+      expect(_imageCount(bytes), lessThanOrEqualTo(2));
     });
 
     test('the tables: summary, sales, payments, refunds, repayments, cash, credit returns, shift blocks and reconciliation', () {
@@ -527,11 +525,11 @@ void main() {
     testWidgets('Khmer wording and the riel sign go through the existing rasterized path; USD stays vector', (tester) async {
       final khmer = await tester.runAsync(() => const DailyReportA4Renderer().build(_report(), _km, currency: 'KHR'));
       expect(String.fromCharCodes(khmer!.sublist(0, 5)), '%PDF-');
-      expect(_hasImage(khmer), isTrue);
+      expect(_imageCount(khmer), greaterThan(2));
       final khr = await tester.runAsync(() => const DailyReportA4Renderer().build(_report(), _en, currency: 'KHR'));
       final usd = await tester.runAsync(() => const DailyReportA4Renderer().build(_report(), _en, currency: 'USD'));
-      expect(_hasImage(khr!), isTrue);
-      expect(_hasImage(usd!), isFalse);
+      expect(_imageCount(khr!), greaterThan(2));
+      expect(_imageCount(usd!), lessThanOrEqualTo(2));
     });
 
     testWidgets('an empty day, big numbers and every filter at once still build', (tester) async {

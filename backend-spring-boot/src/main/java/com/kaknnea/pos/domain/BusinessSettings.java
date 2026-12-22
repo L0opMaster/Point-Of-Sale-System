@@ -178,6 +178,14 @@ public class BusinessSettings extends BaseEntity {
     @Column(name = "auto_print_receipt", nullable = false)
     private boolean autoPrintReceipt = false;
 
+    /** Whether connected cash drawer opening is enabled (default OFF) */
+    @Column(name = "cash_drawer_enabled", nullable = false)
+    private boolean cashDrawerEnabled = false;
+
+    /** When cash drawer opens: ON_PAYMENT (default) or ON_PRINT */
+    @Column(name = "cash_drawer_open_mode", nullable = false, length = 20)
+    private String cashDrawerOpenMode = "ON_PAYMENT";
+
     /** Whether to show customer info on receipts */
     @Column(name = "receipt_show_customer", nullable = false)
     private boolean receiptShowCustomer = true;

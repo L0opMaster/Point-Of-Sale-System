@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -201,26 +202,26 @@ class MorePage extends ConsumerWidget {
               title: Text(l10n.myAccountDeviceTitle),
               children: [
                 sub(l10n.mobilePrinterTitle, const PrinterSettingsPage()),
-                sub(l10n.offlineSyncTitle, const OfflineSyncScreen()),
+                if (!kIsWeb) sub(l10n.offlineSyncTitle, const OfflineSyncScreen()),
                 FutureBuilder<String>(
                   future: TerminalIdService.getOrCreate(),
                   builder: (context, snapshot) {
                     final tid = snapshot.data ?? '…';
                     return ListTile(
                       contentPadding: const EdgeInsets.only(left: 72, right: 16),
-                      title: const Text('Device ID'),
+                      title: Text(l10n.moreDeviceId),
                       subtitle: Text(
                         tid,
                         style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
                       ),
                       trailing: IconButton(
-                        tooltip: 'Copy Device ID',
+                        tooltip: l10n.moreCopyDeviceId,
                         icon: const Icon(Icons.copy, size: 18),
                         onPressed: snapshot.hasData
                             ? () {
                                 Clipboard.setData(ClipboardData(text: tid));
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Device ID copied')),
+                                  SnackBar(content: Text(l10n.moreDeviceIdCopied)),
                                 );
                               }
                             : null,
@@ -230,7 +231,7 @@ class MorePage extends ConsumerWidget {
                 ),
                 ListTile(
                   contentPadding: const EdgeInsets.only(left: 72, right: 16),
-                  title: const Text('Change Username'),
+                  title: Text(l10n.moreChangeUsername),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => showChangeUsernameDialog(context, ref),
                 ),
@@ -244,7 +245,7 @@ class MorePage extends ConsumerWidget {
                     PermissionNames.holds(ref.watch(currentUserProvider)?.permissions ?? const [], 'AUDIT_LOGS_VIEW'))
                   ListTile(
                     contentPadding: const EdgeInsets.only(left: 72, right: 16),
-                    title: const Text('Activity Audit Log'),
+                    title: Text(l10n.moreActivityAuditLog),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(builder: (_) => const AuditLogScreen()),

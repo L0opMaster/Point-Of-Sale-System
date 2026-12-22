@@ -277,7 +277,9 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
                         icon: const Icon(Icons.remove_circle_outline),
                         label: Text(context.l10n.shiftScreenCashOut),
                       ),
-                      if (forceClose || ShiftAccess.canCloseOwnShift(me))
+                      if (forceClose ||
+                          (!ShiftAccess.isOthersShift(me, currentShift.openedById) &&
+                              ShiftAccess.canCloseOwnShift(me)))
                       ElevatedButton.icon(
                         key: ValueKey(forceClose ? 'force-close-shift' : 'close-shift'),
                         style: ButtonStyle(

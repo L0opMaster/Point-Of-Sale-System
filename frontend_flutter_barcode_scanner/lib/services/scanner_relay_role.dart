@@ -83,6 +83,17 @@ class ScannerRelayClient {
           _setState(ScannerRelayConnectionState.disconnected);
         },
         onDone: () {
+          final int? closeCode = channel.closeCode;
+          if (closeCode == ws_status.policyViolation &&
+              !_messagesController.isClosed) {
+            final String? reason = channel.closeReason;
+            _messagesController.add(ScannerRelayMessage(
+              type: 'rejected',
+              message: (reason != null && reason.trim().isNotEmpty)
+                  ? reason.trim()
+                  : 'Scanner session rejected or expired',
+            ));
+          }
           _setState(ScannerRelayConnectionState.disconnected);
         },
         cancelOnError: false,
@@ -106,7 +117,6 @@ class ScannerRelayClient {
     _channel?.sink.add(jsonEncode(<String, dynamic>{
       'type': 'barcode',
       'value': normalized,
-      'sourceApp': 'BARCODE_SCANNER',
     }));
   }
 

@@ -415,6 +415,7 @@ public class EmployeeService {
         return toPayrollRunResponse(payrollRunRepository.save(run));
     }
 
+    @Transactional
     public void deletePayrollRun(Long id) {
         PayrollRun run = payrollRunRepository.findById(id).orElseThrow(() -> new ApiException("Payroll run not found"));
         if (!"DRAFT".equals(run.getStatus())) {
@@ -452,6 +453,10 @@ public class EmployeeService {
         // SYSTEM_GLOBAL_ACCESS, whose employee always belongs to one of their stores (see defaultStoreId). A general may only use a store of
         // their own: naming another one is refused with 403 before anything is saved.
         Long storeId = request.getStoreId();
+        if (Boolean.TRUE.equals(request.getClearStore()) && global && employee.getId() != null) {
+            employee.setStore(null);
+            storeId = null;
+        }
         if (storeId == null && employee.getId() == null && !global) {
             storeId = defaultStoreId();
         }

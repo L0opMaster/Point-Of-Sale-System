@@ -99,6 +99,7 @@ class KitchenStatusColumn extends StatelessWidget {
                         const SizedBox(height: 16),
                     itemBuilder: (final context, final index) =>
                         _KitchenTicketCard(
+                      key: ValueKey(tickets[index].id),
                       ticket: tickets[index],
                       accentColor: color,
                       language: language,
@@ -115,6 +116,7 @@ class KitchenStatusColumn extends StatelessWidget {
 
 class _KitchenTicketCard extends StatefulWidget {
   const _KitchenTicketCard({
+    super.key,
     required this.ticket,
     required this.accentColor,
     required this.language,

@@ -45,6 +45,7 @@ class KhmerTextRasterizer {
   /// across a full report's worth of cells.
   static const double _rasterScale = 4.0;
 
+  static const int _maxCacheEntries = 256;
   static final Map<String, Future<_RasterizedText>> _cache = {};
 
   /// [text] as a `pw.Text` (English/numeric — the fast, vector path) if it
@@ -81,12 +82,29 @@ class KhmerTextRasterizer {
 
     final key =
         '$text $fontSize $bold ${color.red}-${color.green}-${color.blue}-${color.alpha} $rielOnly';
-    final alreadyCached = _cache.containsKey(key);
-    final rasterized = await _cache.putIfAbsent(
-        key, () => _rasterize(text, fontSize, bold, color, boost: !rielOnly));
-    if (alreadyCached) timePrintStageSync('khmerTextCacheHit', () {});
-    return pw.Image(rasterized.image,
-        width: rasterized.widthPt, height: rasterized.heightPt);
+    final existing = _cache.remove(key);
+    final Future<_RasterizedText> future;
+    if (existing != null) {
+      timePrintStageSync('khmerTextCacheHit', () {});
+      future = existing;
+      _cache[key] = future;
+    } else {
+      if (_cache.length >= _maxCacheEntries) {
+        _cache.remove(_cache.keys.first);
+      }
+      future = _rasterize(text, fontSize, bold, color, boost: !rielOnly);
+      _cache[key] = future;
+    }
+    try {
+      final rasterized = await future;
+      return pw.Image(rasterized.image,
+          width: rasterized.widthPt, height: rasterized.heightPt);
+    } catch (_) {
+      if (identical(_cache[key], future)) {
+        _cache.remove(key);
+      }
+      rethrow;
+    }
   }
 
   static Future<_RasterizedText> _rasterize(

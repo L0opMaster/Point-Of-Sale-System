@@ -83,6 +83,19 @@ class CustomerDisplayRelayClient {
           _setState(CustomerDisplayConnectionState.disconnected);
         },
         onDone: () {
+          final int? closeCode = channel.closeCode;
+          if (closeCode == ws_status.policyViolation &&
+              !_messagesController.isClosed) {
+            final String? reason = channel.closeReason;
+            _messagesController.add(CustomerDisplayMessage(
+              type: 'session_rejected',
+              data: <String, dynamic>{
+                'reason': (reason != null && reason.trim().isNotEmpty)
+                    ? reason.trim()
+                    : 'Pairing session expired or rejected',
+              },
+            ));
+          }
           _setState(CustomerDisplayConnectionState.disconnected);
         },
         cancelOnError: false,
@@ -193,7 +206,6 @@ Uri buildCustomerDisplayWebSocketUri({
     queryParameters: <String, String>{
       'session': sessionCode.trim().toUpperCase(),
       'role': 'display',
-      'sourceApp': 'CUSTOMER_SCREEN',
     },
   );
 }

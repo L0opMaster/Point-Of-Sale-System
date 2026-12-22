@@ -59,10 +59,19 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
   Widget build(final BuildContext context) {
     final AdminUser? me = ref.watch(currentUserProvider);
     final bool terminalsEnabled = me?.hasModule(ModuleKeys.selfServiceTerminals) ?? true;
+    final bool allStores = me?.allStoresAccess ?? false;
     final bool canBind = terminalsEnabled && (me?.can(PermissionNames.shiftsRegistersBindDevice) ?? false);
+    final bool canAssignStore = canBind && allStores;
     final bool canRename = canBind || (terminalsEnabled && (me?.can(PermissionNames.shiftsRegistersManage) ?? false));
+    final bool canDelete = terminalsEnabled &&
+        (me?.canAny(const [
+              PermissionNames.shiftsRegistersManage,
+              PermissionNames.deviceTerminate,
+              PermissionNames.deviceTerminateAll,
+            ]) ??
+            false);
     final bool canTerminate = terminalsEnabled && (me?.canAny(const [PermissionNames.deviceTerminate, PermissionNames.deviceTerminateAll]) ?? false);
-    final bool canReinstate = terminalsEnabled && (me?.can(PermissionNames.deviceTerminateAll) ?? false);
+    final bool canReinstate = terminalsEnabled && allStores && (me?.can(PermissionNames.deviceTerminateAll) ?? false);
     final bool showSecretControls = me?.requireDeviceSecret ?? true;
 
     final AsyncValue<List<AdminDevice>> devices = ref.watch(adminDevicesProvider);
@@ -304,6 +313,47 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
       }
     }
 
+    Future<void> openCreateDevice() async {
+      final messenger = ScaffoldMessenger.of(context);
+      final bool? ok = await showDialog<bool>(
+        context: context,
+        builder: (_) => _CreateDeviceDialog(stores: stores, registers: registers),
+      );
+      if (ok == true && context.mounted) {
+        refreshAll();
+        messenger.showSnackBar(const SnackBar(content: Text('Device created')));
+      }
+    }
+
+    Future<void> doDelete(final AdminDevice d) async {
+      final messenger = ScaffoldMessenger.of(context);
+      final bool? ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => HeaderedAlertDialog(
+          key: const ValueKey('device-delete-confirm'),
+          title: Text('Delete ${d.name.isEmpty ? d.terminalId : d.name}?'),
+          content: Text('Permanently remove device ${d.terminalId}? Refused while a shift is active.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('Cancel')),
+            FilledButton(
+              key: const ValueKey('device-delete-go'),
+              style: FilledButton.styleFrom(backgroundColor: Theme.of(c).colorScheme.error),
+              onPressed: () => Navigator.of(c).pop(true),
+              child: const Text('Delete'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !context.mounted) return;
+      try {
+        await deleteDevice(ref.read(authServiceProvider), d.deviceId);
+        if (context.mounted) refreshAll();
+        messenger.showSnackBar(const SnackBar(content: Text('Device deleted')));
+      } catch (e) {
+        messenger.showSnackBar(SnackBar(content: Text(apiErrorText(e))));
+      }
+    }
+
     final filters = <Widget>[
       Chip(key: const ValueKey('devices-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(reportScopeLabel(ref))),
       SizedBox(
@@ -343,8 +393,15 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
         ),
     ];
     final actions = <Widget>[
-      if (canBind && showSecretControls)
+      if (canRename)
         FilledButton.icon(
+          key: const ValueKey('device-add'),
+          onPressed: openCreateDevice,
+          icon: const Icon(Icons.add_to_queue_outlined, size: 18),
+          label: const Text('Add device'),
+        ),
+      if (canBind && showSecretControls)
+        OutlinedButton.icon(
           key: const ValueKey('device-enrollment-code'),
           onPressed: createEnrollmentCode,
           icon: const Icon(Icons.key_outlined, size: 18),
@@ -380,7 +437,7 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
                     const DataColumn(label: Text('Status')),
                     if (showSecretControls) const DataColumn(label: Text('Enrolled')),
                     const DataColumn(label: Text('Last seen')),
-                    if (canRename || canBind || canTerminate || canReinstate) const DataColumn(label: Text('Actions')),
+                    if (canRename || canBind || canTerminate || canReinstate || canDelete) const DataColumn(label: Text('Actions')),
                   ],
                   rows: [
                     for (final d in list)
@@ -435,11 +492,11 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
                           d.lastUserName != null ? '${d.lastUserName} · ${_when(d.lastSeenAt)}' : _when(d.lastSeenAt),
                           style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
                         )),
-                        if (canRename || canBind || canTerminate || canReinstate)
+                        if (canRename || canBind || canTerminate || canReinstate || canDelete)
                           DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
                             if (canRename && !d.isTerminated)
                               IconButton(key: ValueKey('device-rename-${d.deviceId}'), tooltip: 'Rename', icon: const Icon(Icons.edit_outlined, size: 18), onPressed: () => openRename(d)),
-                            if (canBind && !d.isTerminated && stores.length > 1)
+                            if (canAssignStore && !d.isTerminated && stores.length > 1)
                               IconButton(
                                 key: ValueKey('device-assign-store-${d.deviceId}'),
                                 tooltip: d.register != null ? 'Unbind from register first' : 'Assign store',
@@ -466,6 +523,13 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
                                 tooltip: 'Reinstate device',
                                 icon: const Icon(Icons.restore, size: 18),
                                 onPressed: () => doReinstate(d),
+                              ),
+                            if (canDelete)
+                              IconButton(
+                                key: ValueKey('device-delete-${d.deviceId}'),
+                                tooltip: d.inUse ? 'Close active shift before deleting' : 'Delete device',
+                                icon: Icon(Icons.delete_outline, size: 18, color: Theme.of(context).colorScheme.error),
+                                onPressed: d.inUse ? null : () => doDelete(d),
                               ),
                           ])),
                       ]),
@@ -520,4 +584,163 @@ class _RenameDeviceDialogState extends State<_RenameDeviceDialog> {
           ),
         ],
       );
+}
+
+class _CreateDeviceDialog extends ConsumerStatefulWidget {
+  const _CreateDeviceDialog({required this.stores, required this.registers});
+
+  final List<AdminStore> stores;
+  final List<AdminRegister> registers;
+
+  @override
+  ConsumerState<_CreateDeviceDialog> createState() => _CreateDeviceDialogState();
+}
+
+class _CreateDeviceDialogState extends ConsumerState<_CreateDeviceDialog> {
+  final TextEditingController _nameCtl = TextEditingController();
+  final TextEditingController _tidCtl = TextEditingController();
+  int? _storeId;
+  int? _registerId;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.stores.length == 1) {
+      _storeId = widget.stores.first.id;
+    }
+  }
+
+  @override
+  void dispose() {
+    _nameCtl.dispose();
+    _tidCtl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_nameCtl.text.trim().isEmpty) {
+      setState(() => _error = 'Device name is required.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await createDevice(
+        ref.read(authServiceProvider),
+        name: _nameCtl.text,
+        terminalId: _tidCtl.text,
+        storeId: _storeId,
+        registerId: _registerId,
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = apiErrorText(e);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(final BuildContext context) {
+    final availableRegisters = widget.registers
+        .where((r) => r.active && r.boundDeviceId == null && (_storeId == null || r.storeId == _storeId))
+        .toList();
+    return HeaderedAlertDialog(
+      key: const ValueKey('device-create-dialog'),
+      closeEnabled: !_busy,
+      title: const Text('Add device'),
+      content: SizedBox(
+        width: (MediaQuery.sizeOf(context).width - 64).clamp(320, 460),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                key: const ValueKey('device-create-name'),
+                controller: _nameCtl,
+                enabled: !_busy,
+                autofocus: true,
+                decoration: const InputDecoration(labelText: 'Device name *', hintText: 'Front Counter POS'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const ValueKey('device-create-terminal-id'),
+                controller: _tidCtl,
+                enabled: !_busy,
+                decoration: const InputDecoration(
+                  labelText: 'Terminal ID (optional)',
+                  hintText: 'Leave blank to auto-generate POS-XXXXXXXX',
+                ),
+              ),
+              if (widget.stores.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                DropdownButtonFormField<int?>(
+                  key: const ValueKey('device-create-store'),
+                  initialValue: _storeId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Store (optional)'),
+                  items: [
+                    const DropdownMenuItem<int?>(value: null, child: Text('Unassigned')),
+                    for (final s in widget.stores)
+                      DropdownMenuItem<int?>(value: s.id, child: Text(s.name, overflow: TextOverflow.ellipsis)),
+                  ],
+                  onChanged: _busy
+                      ? null
+                      : (v) => setState(() {
+                            _storeId = v;
+                            if (_registerId != null &&
+                                !widget.registers.any((r) => r.id == _registerId && (v == null || r.storeId == v))) {
+                              _registerId = null;
+                            }
+                          }),
+                ),
+              ],
+              if (availableRegisters.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                DropdownButtonFormField<int?>(
+                  key: ValueKey('device-create-register-$_storeId'),
+                  initialValue: availableRegisters.any((r) => r.id == _registerId) ? _registerId : null,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Bind to register (optional)'),
+                  items: [
+                    const DropdownMenuItem<int?>(value: null, child: Text('None (bind later)')),
+                    for (final r in availableRegisters)
+                      DropdownMenuItem<int?>(
+                        value: r.id,
+                        child: Text('${r.code} — ${r.name}', overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: _busy
+                      ? null
+                      : (v) => setState(() {
+                            _registerId = v;
+                            if (v != null) {
+                              final reg = widget.registers.firstWhere((r) => r.id == v);
+                              _storeId = reg.storeId;
+                            }
+                          }),
+                ),
+              ],
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(_error!, key: const ValueKey('device-create-error'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(false), child: const Text('Cancel')),
+        FilledButton(key: const ValueKey('device-create-save'), onPressed: _busy ? null : _save, child: const Text('Create')),
+      ],
+    );
+  }
 }

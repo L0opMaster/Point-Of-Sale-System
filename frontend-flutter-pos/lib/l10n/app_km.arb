@@ -889,6 +889,7 @@
   "itemManagementSortStock": "ស្តុក",
   "itemManagementSortName": "ឈ្មោះ",
   "itemManagementStatusFilterAll": "គ្រប់ស្ថានភាព",
+  "itemManagementCategoryFilterAll": "គ្រប់ប្រភេទ",
   "itemManagementShowingCount": "បង្ហាញ {shown} នៃ {total}",
   "itemManagementNoItemsFound": "រកមិនឃើញទំនិញទេ",
   "itemManagementNoCategorySet": "មិនទាន់កំណត់ប្រភេទទេ",
@@ -2954,5 +2955,18 @@
   "shiftCashDrawerSourceNote": "សម្រាប់តែប្រអប់សាច់ប្រាក់ប៉ុណ្ណោះ — ការលក់តាមធនាគារ / KHQR / កាត មិនប៉ះពាល់សាច់ប្រាក់ក្នុងប្រអប់ទេ ហើយបង្ហាញក្រោម មិនមែនសាច់ប្រាក់ ក្នុងរបាយការណ៍ X/Z។",
   "shiftCloseDrawerCashOnlyHelper": "រាប់តែសាច់ប្រាក់ក្នុងប្រអប់ប៉ុណ្ណោះ (មិនរាប់ធនាគារ / KHQR / កាត)។",
   "shiftCashOutDrawerOnlyHelper": "ដកតែសាច់ប្រាក់ពីប្រអប់ប៉ុណ្ណោះ (មិនមែនធនាគារ)។",
-  "shiftCashInDrawerOnlyHelper": "បន្ថែមតែសាច់ប្រាក់ចូលប្រអប់ប៉ុណ្ណោះ (មិនមែនធនាគារ)។"
+  "shiftCashInDrawerOnlyHelper": "បន្ថែមតែសាច់ប្រាក់ចូលប្រអប់ប៉ុណ្ណោះ (មិនមែនធនាគារ)។",
+  "cashDrawerSectionTitle": "ប្រអប់សាច់ប្រាក់",
+  "cashDrawerEnableTitle": "ប្រើប្រអប់សាច់ប្រាក់",
+  "cashDrawerEnableSubtitle": "បើកប្រអប់សាច់ប្រាក់ដោយស្វ័យប្រវត្តិសម្រាប់ការបង់ប្រាក់ជាសាច់ប្រាក់ (បិទតាមលំនាំដើម)។",
+  "cashDrawerOpenTimingLabel": "ពេលត្រូវបើកប្រអប់សាច់ប្រាក់",
+  "cashDrawerOpenOnPaymentTitle": "បើកពេលចុចប៊ូតុងបង់ប្រាក់",
+  "cashDrawerOpenOnPaymentSubtitle": "បើកភ្លាមៗនៅពេលចុច Charge Cash, Split Payment ឬ Pay Full Amount។",
+  "cashDrawerOpenOnPrintTitle": "បើកពេលចុចបោះពុម្ពវិក្កយបត្រ",
+  "cashDrawerOpenOnPrintSubtitle": "បើកនៅពេលចុច Print លើអេក្រង់វិក្កយបត្របន្ទាប់ពីបង់ប្រាក់រួច។",
+  "cashDrawerCashOnlyNote": "សម្រាប់តែសាច់ប្រាក់ប៉ុណ្ណោះ — កាត ABA KHQR និងការផ្ទេរប្រាក់មិនបើកប្រអប់សាច់ប្រាក់ទេ។",
+  "cashDrawerTestOpen": "សាកល្បងបើកប្រអប់សាច់ប្រាក់",
+  "cashDrawerConnectWebSerial": "ភ្ជាប់ប្រអប់ USB / Serial",
+  "cashDrawerWebSerialConnected": "បានភ្ជាប់ប្រអប់ USB/Serial ក្នុងកម្មវិធីរុករកហើយ។",
+  "cashDrawerTestSuccess": "បានបញ្ជូនពាក្យបញ្ជាបើកប្រអប់សាច់ប្រាក់ហើយ។"
 }

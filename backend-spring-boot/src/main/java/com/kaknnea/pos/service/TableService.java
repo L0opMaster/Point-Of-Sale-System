@@ -240,6 +240,13 @@ public class TableService {
         List<TableDtos.TableResponse> responses = new ArrayList<>();
 
         for (RestaurantTable table : tables) {
+            if (!"OCCUPIED".equals(normalizedStatus) && diningSessionRepository != null
+                    && diningSessionRepository.findFirstByTableIdAndStatusOrderByIdDesc(table.getId(), "OPEN").isPresent()) {
+                throw new ApiException("Cannot change status of table " + table.getTableNumber()
+                        + " while an open dining session exists");
+            }
+        }
+        for (RestaurantTable table : tables) {
             String before = table.getStatus();
             table.setStatus(normalizedStatus);
             table.setUpdatedAt(java.time.Instant.now());

@@ -203,6 +203,7 @@ class ApiHeldTicketService extends HeldTicketService {
         data: payload,
       );
     } on NetworkUnavailableException {
+      if (kIsWeb) rethrow;
       return OfflineDatabase.instance.upsertHeldTicket(payload);
     }
   }

@@ -402,7 +402,7 @@ class ReceiptNotifier extends StateNotifier<ReceiptState> {
       dateFrom: dateFrom,
       dateTo: dateTo,
     );
-    if (requestId != _requestId) return;
+    if (!mounted || requestId != _requestId) return;
     state = state.copyWith(
       loading: false,
       sales: offlineSales,
@@ -474,11 +474,11 @@ class ReceiptNotifier extends StateNotifier<ReceiptState> {
         page: paged ? 0 : null,
         size: paged ? _pageSize : null,
       );
-      if (requestId != _requestId) return;
+      if (!mounted || requestId != _requestId) return;
       final pendingOffline = kIsWeb
           ? const <SaleResponse>[]
           : await _loadOfflineSalesFallback(includeSynced: false);
-      if (requestId != _requestId) return;
+      if (!mounted || requestId != _requestId) return;
       final merged = <SaleResponse>[...pendingOffline, ...sales];
       state = state.copyWith(
         loading: false,
@@ -488,10 +488,10 @@ class ReceiptNotifier extends StateNotifier<ReceiptState> {
         clearSelectedReceipt: merged.isEmpty,
       );
     } on NetworkUnavailableException catch (e) {
-      if (requestId != _requestId) return;
+      if (!mounted || requestId != _requestId) return;
       await _applyOfflineSalesFallback(requestId, e, resetPaging: true);
     } catch (e) {
-      if (requestId != _requestId) return;
+      if (!mounted || requestId != _requestId) return;
       state = state.copyWith(
         loading: false,
         error: e.toString(),
@@ -516,10 +516,10 @@ class ReceiptNotifier extends StateNotifier<ReceiptState> {
         sales.addAll(await _service.listShiftSales(shift.id, status: status));
       }
       sales.sort((a, b) => b.id.compareTo(a.id));
-      if (requestId != _requestId) return;
+      if (!mounted || requestId != _requestId) return;
       state = state.copyWith(loading: false, sales: sales, clearSelectedReceipt: sales.isEmpty);
     } catch (e) {
-      if (requestId != _requestId) return;
+      if (!mounted || requestId != _requestId) return;
       state = state.copyWith(loading: false, error: e.toString(), clearSelectedReceipt: true);
     }
   }
@@ -545,7 +545,7 @@ class ReceiptNotifier extends StateNotifier<ReceiptState> {
         page: nextPage,
         size: _pageSize,
       );
-      if (requestId != _requestId) return;
+      if (!mounted || requestId != _requestId) return;
       final existingIds = state.sales.map((s) => s.id).toSet();
       final updated = [
         ...state.sales,
@@ -558,7 +558,7 @@ class ReceiptNotifier extends StateNotifier<ReceiptState> {
         currentPage: nextPage,
       );
     } catch (e) {
-      if (requestId != _requestId) return;
+      if (!mounted || requestId != _requestId) return;
       state = state.copyWith(isLoadingMore: false);
     }
   }
@@ -582,14 +582,14 @@ class ReceiptNotifier extends StateNotifier<ReceiptState> {
     final requestId = ++_requestId;
     try {
       final sales = await _service.listSales(status: status);
-      if (requestId != _requestId) return;
+      if (!mounted || requestId != _requestId) return;
       final pendingOffline = kIsWeb
           ? const <SaleResponse>[]
           : await _loadOfflineSalesFallback(
               includeSynced: false,
               status: status,
             );
-      if (requestId != _requestId) return;
+      if (!mounted || requestId != _requestId) return;
       final merged = <SaleResponse>[...pendingOffline, ...sales];
       state = state.copyWith(
         loading: false,
@@ -597,10 +597,10 @@ class ReceiptNotifier extends StateNotifier<ReceiptState> {
         clearSelectedReceipt: merged.isEmpty,
       );
     } on NetworkUnavailableException catch (e) {
-      if (requestId != _requestId) return;
+      if (!mounted || requestId != _requestId) return;
       await _applyOfflineSalesFallback(requestId, e);
     } catch (e) {
-      if (requestId != _requestId) return;
+      if (!mounted || requestId != _requestId) return;
       state = state.copyWith(
         loading: false,
         error: e.toString(),
@@ -629,7 +629,7 @@ class ReceiptNotifier extends StateNotifier<ReceiptState> {
     final to = from.add(const Duration(days: 1));
     try {
       final sales = await _service.listSales(dateFrom: from, dateTo: to);
-      if (requestId != _requestId) return;
+      if (!mounted || requestId != _requestId) return;
       final pendingOffline = kIsWeb
           ? const <SaleResponse>[]
           : await _loadOfflineSalesFallback(
@@ -637,7 +637,7 @@ class ReceiptNotifier extends StateNotifier<ReceiptState> {
               dateFrom: from,
               dateTo: to,
             );
-      if (requestId != _requestId) return;
+      if (!mounted || requestId != _requestId) return;
       final merged = <SaleResponse>[...pendingOffline, ...sales];
       state = state.copyWith(
         loading: false,
@@ -645,7 +645,7 @@ class ReceiptNotifier extends StateNotifier<ReceiptState> {
         clearSelectedReceipt: merged.isEmpty,
       );
     } on NetworkUnavailableException catch (e) {
-      if (requestId != _requestId) return;
+      if (!mounted || requestId != _requestId) return;
       await _applyOfflineSalesFallback(
         requestId,
         e,
@@ -653,7 +653,7 @@ class ReceiptNotifier extends StateNotifier<ReceiptState> {
         dateTo: to,
       );
     } catch (e) {
-      if (requestId != _requestId) return;
+      if (!mounted || requestId != _requestId) return;
       state = state.copyWith(
         loading: false,
         error: e.toString(),
@@ -716,11 +716,11 @@ class ReceiptNotifier extends StateNotifier<ReceiptState> {
     final requestId = ++_requestId;
     try {
       final sales = await _service.getActiveShiftSales();
-      if (requestId != _requestId) return;
+      if (!mounted || requestId != _requestId) return;
       final pendingOffline = kIsWeb
           ? const <SaleResponse>[]
           : await _loadOfflineSalesFallback(includeSynced: false);
-      if (requestId != _requestId) return;
+      if (!mounted || requestId != _requestId) return;
       _pagedMode = false;
       final merged = <SaleResponse>[...pendingOffline, ...sales];
       state = state.copyWith(
@@ -731,7 +731,7 @@ class ReceiptNotifier extends StateNotifier<ReceiptState> {
         clearSelectedReceipt: merged.isEmpty,
       );
     } catch (_) {
-      if (requestId != _requestId) return;
+      if (!mounted || requestId != _requestId) return;
       // Keep showing what's loaded so far; the filter still applies to it,
       // and the next search/filter change or an explicit refresh retries.
     } finally {
@@ -764,6 +764,7 @@ class ReceiptNotifier extends StateNotifier<ReceiptState> {
         loading: true, clearError: true, clearSelectedBill: true);
     if (saleId < 0) {
       final offlineReceipt = await buildOfflineReceiptResponse(saleId);
+      if (!mounted) return;
       if (offlineReceipt != null) {
         state = state.copyWith(loading: false, selectedReceipt: offlineReceipt);
         return;
@@ -771,10 +772,12 @@ class ReceiptNotifier extends StateNotifier<ReceiptState> {
     }
     try {
       final raw = await _service.getReceipt(saleId);
+      if (!mounted) return;
       final receipt = ReceiptResponse.fromJson(raw);
       state = state.copyWith(loading: false, selectedReceipt: receipt);
     } on NetworkUnavailableException catch (e) {
       final offlineReceipt = await buildOfflineReceiptResponse(saleId);
+      if (!mounted) return;
       if (offlineReceipt != null) {
         state = state.copyWith(loading: false, selectedReceipt: offlineReceipt);
         return;
@@ -785,6 +788,7 @@ class ReceiptNotifier extends StateNotifier<ReceiptState> {
         clearSelectedReceipt: true,
       );
     } catch (e) {
+      if (!mounted) return;
       state = state.copyWith(
         loading: false,
         error: e.toString(),
@@ -806,8 +810,10 @@ class ReceiptNotifier extends StateNotifier<ReceiptState> {
         loading: true, clearError: true, clearSelectedReceipt: true);
     try {
       final bill = await _service.getBillByNumber(billNumber);
+      if (!mounted) return;
       state = state.copyWith(loading: false, selectedBill: bill);
     } catch (e) {
+      if (!mounted) return;
       state = state.copyWith(
         loading: false,
         error: e.toString(),
@@ -827,8 +833,10 @@ class ReceiptNotifier extends StateNotifier<ReceiptState> {
         loading: true, clearError: true, clearSelectedReceipt: true);
     try {
       final bill = await _service.getCombinedBillByNumber(combinedBillNumber);
+      if (!mounted) return;
       state = state.copyWith(loading: false, selectedBill: bill);
     } catch (e) {
+      if (!mounted) return;
       state = state.copyWith(
         loading: false,
         error: e.toString(),
@@ -840,6 +848,7 @@ class ReceiptNotifier extends StateNotifier<ReceiptState> {
 
 final receiptProvider =
     StateNotifierProvider<ReceiptNotifier, ReceiptState>((ref) {
+  ref.watch(currentUserProvider.select((u) => u?.id));
   return ReceiptNotifier(
     ref.watch(saleServiceProvider),
     ref.watch(shiftServiceProvider),

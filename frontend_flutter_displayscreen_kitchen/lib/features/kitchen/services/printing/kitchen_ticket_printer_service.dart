@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/kitchen_ticket.dart';
@@ -100,11 +101,21 @@ class KitchenTicketPrinterService {
   /// `KITCHEN_TICKET_CREATED` event, which this method has no visibility
   /// into) — this method itself has no idea whether it's being asked to
   /// print the same ticket twice, and always just prints what it's given.
-  Future<void> printTicket(KitchenTicket ticket, PrinterConfig config) {
-    return _serialized(() => _printTicket(ticket, config));
+  Future<void> printTicket(
+    KitchenTicket ticket,
+    PrinterConfig config, {
+    img.Image? bitmapImage,
+  }) {
+    return _serialized(
+      () => _printTicket(ticket, config, bitmapImage: bitmapImage),
+    );
   }
 
-  Future<void> _printTicket(KitchenTicket ticket, PrinterConfig config) async {
+  Future<void> _printTicket(
+    KitchenTicket ticket,
+    PrinterConfig config, {
+    img.Image? bitmapImage,
+  }) async {
     if (!await ensurePrinterPermission(config.transportType)) {
       throw StateError(
         'Printer permission denied for ${config.transportType.name}',
@@ -113,7 +124,9 @@ class KitchenTicketPrinterService {
     final transport = _transportFor(config);
     await transport.connect();
     try {
-      final bytes = await builder.build(ticket, config.paperSize);
+      final bytes = bitmapImage != null
+          ? await builder.buildFromBitmap(bitmapImage, config.paperSize)
+          : await builder.build(ticket, config.paperSize);
       await transport.write(bytes);
     } finally {
       await transport.disconnect();
@@ -124,8 +137,4 @@ class KitchenTicketPrinterService {
 final kitchenTicketPrinterServiceProvider =
     Provider<KitchenTicketPrinterService>((ref) {
   return KitchenTicketPrinterService();
-});
-
-final kitchenPrinterConfigProvider = FutureProvider<PrinterConfig>((ref) async {
-  return ref.read(kitchenTicketPrinterServiceProvider).loadConfig();
 });

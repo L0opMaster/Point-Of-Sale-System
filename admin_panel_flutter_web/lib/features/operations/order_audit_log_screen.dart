@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/stores/store_scope.dart';
 import '../../core/widgets/data_view.dart';
 import '../../core/widgets/period_picker.dart';
 import '../employees/employee_form_screen.dart' show apiErrorText;
@@ -23,18 +26,39 @@ class OrderAuditLogScreen extends ConsumerStatefulWidget {
 class _OrderAuditLogScreenState extends ConsumerState<OrderAuditLogScreen> {
   DateSpan _span = PeriodPicker.presets()['week']!;
   final TextEditingController _search = TextEditingController();
+  String _searchQuery = '';
+  Timer? _searchDebounce;
   int _page = 0;
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _search.dispose();
     super.dispose();
   }
 
-  OrderAuditQuery get _query => (span: _span, query: _search.text.trim(), page: _page);
+  void _onSearchChanged(final String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
+      if (!mounted) return;
+      final trimmed = value.trim();
+      if (trimmed == _searchQuery && _page == 0) return;
+      setState(() {
+        _searchQuery = trimmed;
+        _page = 0;
+      });
+    });
+  }
+
+  OrderAuditQuery get _query => (span: _span, query: _searchQuery, page: _page);
 
   @override
   Widget build(final BuildContext context) {
+    ref.listen<StoreSelection>(storeSelectionProvider, (prev, next) {
+      if (prev != next && _page != 0) {
+        setState(() => _page = 0);
+      }
+    });
     final OrderAuditQuery q = _query;
     final AsyncValue<OrderAuditPage> logAsync = ref.watch(orderAuditLogProvider(q));
 
@@ -51,7 +75,7 @@ class _OrderAuditLogScreenState extends ConsumerState<OrderAuditLogScreen> {
         child: TextField(
           key: const ValueKey('audit-search'),
           controller: _search,
-          onChanged: (_) => setState(() => _page = 0),
+          onChanged: _onSearchChanged,
           decoration: InputDecoration(
             isDense: true,
             border: const OutlineInputBorder(),
@@ -63,8 +87,12 @@ class _OrderAuditLogScreenState extends ConsumerState<OrderAuditLogScreen> {
                     tooltip: 'Clear search',
                     icon: const Icon(Icons.clear, size: 18),
                     onPressed: () {
+                      _searchDebounce?.cancel();
                       _search.clear();
-                      setState(() => _page = 0);
+                      setState(() {
+                        _searchQuery = '';
+                        _page = 0;
+                      });
                     },
                   ),
           ),
@@ -132,7 +160,7 @@ class _OrderAuditLogScreenState extends ConsumerState<OrderAuditLogScreen> {
                         ],
                       ),
               ),
-              if (page.totalPages > 1) ...[
+              if (page.totalPages > 1 || _page > 0) ...[
                 const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,

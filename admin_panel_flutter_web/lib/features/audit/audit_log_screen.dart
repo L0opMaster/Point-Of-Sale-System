@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pos_core_commons/pos_core_commons.dart';
 
 import '../../core/auth/session_provider.dart';
+import '../../core/stores/store_scope.dart';
 import '../../core/widgets/data_view.dart';
 import '../../core/widgets/pagination_bar.dart';
 import '../employees/employee_form_screen.dart' show apiErrorText;
@@ -80,6 +81,7 @@ class _AuditQuery {
     required this.q,
     required this.page,
     required this.size,
+    this.storeId,
   });
 
   final bool platformMode;
@@ -89,6 +91,7 @@ class _AuditQuery {
   final String q;
   final int page;
   final int size;
+  final int? storeId;
 
   @override
   bool operator ==(Object other) =>
@@ -99,10 +102,11 @@ class _AuditQuery {
       other.sourceApp == sourceApp &&
       other.q == q &&
       other.page == page &&
-      other.size == size;
+      other.size == size &&
+      other.storeId == storeId;
 
   @override
-  int get hashCode => Object.hash(platformMode, scope, httpMethod, sourceApp, q, page, size);
+  int get hashCode => Object.hash(platformMode, scope, httpMethod, sourceApp, q, page, size, storeId);
 }
 
 /// Auto-disposed provider: only fetches when the Audit Log screen is open; cancels in-flight HTTP call on close.
@@ -115,6 +119,7 @@ final _auditLogsProvider = FutureProvider.autoDispose.family<PagedResult<AuditLo
     path,
     cancelToken: cancelToken,
     queryParameters: {
+      if (query.storeId != null) 'storeId': query.storeId,
       if (query.platformMode && query.scope != 'ALL') 'scope': query.scope,
       if (query.httpMethod != 'ALL') 'httpMethod': query.httpMethod,
       if (query.sourceApp != 'ALL') 'sourceApp': query.sourceApp,
@@ -155,15 +160,20 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
     super.dispose();
   }
 
-  _AuditQuery get _query => _AuditQuery(
-        platformMode: widget.platformMode,
-        scope: _scope,
-        httpMethod: _method,
-        sourceApp: _app,
-        q: _search.text,
-        page: _page,
-        size: _size,
-      );
+  _AuditQuery get _query {
+    final storeParam = ref.read(storeQueryProvider)['storeId'];
+    final int? storeId = !widget.platformMode && storeParam is int ? storeParam : null;
+    return _AuditQuery(
+      platformMode: widget.platformMode,
+      scope: _scope,
+      httpMethod: _method,
+      sourceApp: _app,
+      q: _search.text,
+      page: _page,
+      size: _size,
+      storeId: storeId,
+    );
+  }
 
   Color _methodColor(String? m, ColorScheme scheme) => switch ((m ?? '').toUpperCase()) {
         'GET' => Colors.blue.shade700,
@@ -214,6 +224,14 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    if (!widget.platformMode) {
+      ref.listen<StoreSelection>(storeSelectionProvider, (prev, next) {
+        if (prev != next && _page != 0) {
+          setState(() => _page = 0);
+        }
+      });
+      ref.watch(storeQueryProvider);
+    }
     final asyncPage = ref.watch(_auditLogsProvider(_query));
 
     final filters = <Widget>[

@@ -64,6 +64,10 @@ class BootstrapSyncService {
       );
       final resolvedStoreId =
           (resp['storeId'] as num?)?.toInt() ?? effectiveStore ?? 0;
+      if (resolvedStoreId <= 0) {
+        debugPrint('BootstrapSyncService.syncNow skipped: no resolved storeId');
+        return false;
+      }
       final settings = resp['settings'] is Map
           ? Map<String, dynamic>.from(resp['settings'] as Map)
           : null;

@@ -196,7 +196,8 @@ class _PosAppState extends ConsumerState<PosApp> {
       ],
       routes: <String, WidgetBuilder>{
         '/login': (context) => const LoginScreen(),
-        '/offline-sync': (context) => const OfflineSyncScreen(),
+        '/offline-sync': (context) =>
+            const RouteGuard(route: '/offline-sync', child: OfflineSyncScreen()),
         // The cart and the shift controls stay closed to a device that is not bound to a register (see DeviceBindingGate). A manager opens
         // it over the Dashboard; who may not use the Register at all gets "No access".
         '/pos': (final BuildContext context) =>

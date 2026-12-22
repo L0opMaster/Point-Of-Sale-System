@@ -44,6 +44,7 @@ class KhmerTextRasterizer {
   /// KB, so this stays far short of "huge image" territory even summed
   /// across a full report's worth of cells.
   static const double _rasterScale = 4.0;
+  static const int _maxCacheEntries = 256;
 
   static final Map<String, Future<_RasterizedText>> _cache = {};
 
@@ -76,11 +77,30 @@ class KhmerTextRasterizer {
 
     final key =
         '$text $fontSize $bold ${color.red}-${color.green}-${color.blue}-${color.alpha}';
-    final alreadyCached = _cache.containsKey(key);
-    final rasterized = await _cache.putIfAbsent(
-      key,
-      () => _rasterize(text, fontSize, bold, color),
-    );
+    final existing = _cache.remove(key);
+    final bool alreadyCached = existing != null;
+    final Future<_RasterizedText> future;
+    if (existing != null) {
+      _cache[key] = existing;
+      future = existing;
+    } else {
+      if (_cache.length >= _maxCacheEntries) {
+        _cache.remove(_cache.keys.first);
+      }
+      late final Future<_RasterizedText> created;
+      created = _rasterize(text, fontSize, bold, color).catchError((
+        Object e,
+        StackTrace st,
+      ) {
+        if (identical(_cache[key], created)) {
+          _cache.remove(key);
+        }
+        Error.throwWithStackTrace(e, st);
+      });
+      _cache[key] = created;
+      future = created;
+    }
+    final rasterized = await future;
     if (alreadyCached) timePrintStageSync('khmerTextCacheHit', () {});
     return pw.Image(
       rasterized.image,

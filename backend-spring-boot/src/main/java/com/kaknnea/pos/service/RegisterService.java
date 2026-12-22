@@ -25,6 +25,15 @@ public class RegisterService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.kaknnea.pos.security.StoreAccessService storeAccess;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private AuditService auditService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.kaknnea.pos.repository.UserRepository userRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.context.ApplicationEventPublisher events;
+
     public RegisterService(RegisterRepository registerRepository, StoreRepository storeRepository,
             ShiftRepository shiftRepository) {
         this.registerRepository = registerRepository;
@@ -58,6 +67,10 @@ public class RegisterService {
 
     @Transactional
     public RegisterDtos.RegisterResponse create(RegisterDtos.CreateRegisterRequest request) {
+        boolean allStores = storeAccess == null || storeAccess.hasAllStoresAccess();
+        if (!allStores) {
+            storeAccess.requireStoreAccess(request.getStoreId());
+        }
         Store store = storeRepository.findById(request.getStoreId())
                 .orElseThrow(() -> new ApiException("Store not found"));
         String code = request.getCode().trim();
@@ -73,7 +86,17 @@ public class RegisterService {
 
     @Transactional
     public RegisterDtos.RegisterResponse update(Long id, RegisterDtos.UpdateRegisterRequest request) {
-        Register register = registerRepository.findById(id).orElseThrow(() -> new ApiException("Register not found"));
+        boolean allStores = storeAccess == null || storeAccess.hasAllStoresAccess();
+        Register register = registerRepository.findById(id).orElse(null);
+        if (register == null) {
+            if (!allStores) {
+                throw new org.springframework.security.access.AccessDeniedException("Not authorized for this store");
+            }
+            throw new ApiException("Register not found");
+        }
+        if (!allStores && register.getStore() != null) {
+            storeAccess.requireStoreAccess(register.getStore().getId());
+        }
         if (request.getName() != null && !request.getName().isBlank()) {
             register.setName(request.getName().trim());
         }
@@ -84,6 +107,53 @@ public class RegisterService {
             register.setActive(request.getActive());
         }
         return toResponse(registerRepository.save(register));
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        Register register = registerRepository.findById(id).orElse(null);
+        boolean allStores = storeAccess == null || storeAccess.hasAllStoresAccess();
+        if (register == null) {
+            if (!allStores) {
+                throw new org.springframework.security.access.AccessDeniedException("Not authorized for this store");
+            }
+            throw new ApiException("Register not found");
+        }
+        Long storeId = register.getStore().getId();
+        if (!allStores) {
+            storeAccess.requireStoreAccess(storeId);
+        }
+        if (isInUse(register.getId())) {
+            throw new ApiException("Cannot delete register " + register.getCode() + " while a shift is open on it");
+        }
+        if (shiftRepository.existsByRegisterId(register.getId())) {
+            throw new ApiException("Register " + register.getCode()
+                    + " has shift history and cannot be deleted; deactivate it instead");
+        }
+        if (deviceRepository != null) {
+            deviceRepository.findByRegisterId(register.getId()).ifPresent(device -> {
+                device.setStore(register.getStore());
+                device.setRegister(null);
+                deviceRepository.saveAndFlush(device);
+                if (events != null) {
+                    com.kaknnea.pos.websocket.LiveSessionRevocationEvent.publish(events,
+                            com.kaknnea.pos.websocket.LiveSessionRevocationEvent.forTerminal(
+                                    device.getTerminalId(), "Register deleted"));
+                }
+            });
+        }
+        String code = register.getCode();
+        String name = register.getName();
+        registerRepository.delete(register);
+        registerRepository.flush();
+        if (auditService != null) {
+            com.kaknnea.pos.domain.User actor = userRepository == null
+                    ? null
+                    : userRepository.findByEmail(com.kaknnea.pos.util.SecurityUtil.currentUsername()).orElse(null);
+            auditService.log(actor, "REGISTER_DELETE", "Register", String.valueOf(id),
+                    java.util.Map.of("storeId", storeId, "code", code, "name", name),
+                    java.util.Map.of());
+        }
     }
 
     /**

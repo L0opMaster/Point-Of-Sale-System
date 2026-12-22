@@ -91,6 +91,8 @@ void main() {
           },
         ],
         'POST /api/devices/enrollment-codes': {'code': '849201', 'expiresInSeconds': 600},
+        'POST /api/devices': {'deviceId': 103, 'terminalId': 'POS-CCC', 'name': 'Patio POS', 'status': 'ACTIVE'},
+        'DELETE /api/devices/101': const <String, dynamic>{},
         'POST /api/devices/101/terminate': {'deviceId': 101, 'status': 'TERMINATED'},
         'POST /api/devices/102/reinstate': {'deviceId': 102, 'status': 'ACTIVE'},
       },
@@ -98,6 +100,14 @@ void main() {
 
     expect(find.text('Front iPad'), findsOneWidget);
     expect(find.text('Old Phone'), findsOneWidget);
+
+    // Add device
+    await tester.tap(find.byKey(const ValueKey('device-add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('device-create-name')), 'Patio POS');
+    await tester.tap(find.byKey(const ValueKey('device-create-save')));
+    await tester.pumpAndSettle();
+    expect(backend.requests.where((r) => r.method == 'POST' && r.path == '/api/devices'), hasLength(1));
 
     // Generate enrollment code
     await tester.tap(find.byKey(const ValueKey('device-enrollment-code')));
@@ -117,6 +127,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('device-reinstate-102')));
     await tester.pumpAndSettle();
     expect(backend.requests.where((r) => r.method == 'POST' && r.path == '/api/devices/102/reinstate'), hasLength(1));
+
+    // Delete idle device
+    await tester.tap(find.byKey(const ValueKey('device-delete-101')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('device-delete-go')));
+    await tester.pumpAndSettle();
+    expect(backend.requests.where((r) => r.method == 'DELETE' && r.path == '/api/devices/101'), hasLength(1));
   });
 
   testWidgets('OrderAuditLogScreen renders paginated entries', (tester) async {

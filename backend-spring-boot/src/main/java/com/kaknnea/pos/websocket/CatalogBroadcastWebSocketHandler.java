@@ -36,7 +36,9 @@ public class CatalogBroadcastWebSocketHandler extends TextWebSocketHandler {
             }
             return;
         }
-        broadcastService.register(session);
+        if (!broadcastService.register(session) && session.isOpen()) {
+            session.close(new CloseStatus(1013, "Public catalog stream capacity reached"));
+        }
     }
 
     @Override

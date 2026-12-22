@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/auth_models.dart';
@@ -27,7 +29,12 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
         return;
       }
       final user = await _authService.getCurrentUser();
-      if (mounted) state = AsyncValue.data(user);
+      if (mounted) {
+        state = AsyncValue.data(user);
+        if (user != null) {
+          unawaited(refreshMe());
+        }
+      }
     } catch (error, stackTrace) {
       if (mounted) state = AsyncValue.error(error, stackTrace);
     }

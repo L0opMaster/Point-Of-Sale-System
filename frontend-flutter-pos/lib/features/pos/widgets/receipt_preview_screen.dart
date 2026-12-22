@@ -13,7 +13,10 @@ import '../../../core/widgets/print_font_scale_control.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../models/cart_models.dart';
 import '../models/dining_session_models.dart';
+import 'dart:async';
+
 import '../services/print_service.dart';
+import '../services/printing/cash_drawer_service.dart';
 import '../services/printing/printer_platform_support.dart';
 import '../services/printing/printer_profile.dart';
 import '../services/printing/receipt_bitmap_renderer.dart';
@@ -104,6 +107,7 @@ class ReceiptPreviewScreen extends ConsumerWidget {
   /// [saleItems] path (`ReceiptViewModel.fromCart` resolves that receipt's
   /// own customer separately). Null means no "Customer" line is printed.
   final String? customerName;
+  final bool usedCash;
 
   const ReceiptPreviewScreen({
     super.key,
@@ -139,6 +143,7 @@ class ReceiptPreviewScreen extends ConsumerWidget {
     this.pointsEarned = 0,
     this.customerLoyaltyPoints,
     this.customerName,
+    this.usedCash = false,
   });
 
   ReceiptViewModel _buildViewModel(
@@ -343,6 +348,10 @@ class ReceiptPreviewScreen extends ConsumerWidget {
   ) async {
     try {
       final config = await ref.read(thermalPrinterServiceProvider).loadConfig();
+      final drawerSettings =
+          await ref.read(cashDrawerServiceProvider).loadSettings();
+      final openDrawerOnPrint =
+          drawerSettings.shouldTriggerOnPrint(usedCash: usedCash);
       if (!context.mounted) return;
 
       if (config.transportType == PrinterTransportType.pdfDriver) {
@@ -366,6 +375,12 @@ class ReceiptPreviewScreen extends ConsumerWidget {
                   forWindowsDriver: true),
         );
         if (windowsResult != null) {
+          if (windowsResult && openDrawerOnPrint) {
+            unawaited(ref.read(cashDrawerServiceProvider).triggerIfConfigured(
+                  stage: CashDrawerTriggerStage.print,
+                  usedCash: usedCash,
+                ));
+          }
           if (!windowsResult && context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text(context.l10n.printerPrintFailed)),
@@ -383,15 +398,25 @@ class ReceiptPreviewScreen extends ConsumerWidget {
           pdfBytes,
           name: 'receipt_${invoiceNumber ?? "preview"}',
         );
+        if (ok && openDrawerOnPrint) {
+          unawaited(ref.read(cashDrawerServiceProvider).triggerIfConfigured(
+                stage: CashDrawerTriggerStage.print,
+                usedCash: usedCash,
+              ));
+        }
         if (!ok && context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(context.l10n.printerPrintFailed)),
           );
         }
       } else {
-        await ref
-            .read(thermalPrinterServiceProvider)
-            .printReceipt(context, receipt, config, scaleOffset: scaleOffset);
+        await ref.read(thermalPrinterServiceProvider).printReceipt(
+              context,
+              receipt,
+              config,
+              scaleOffset: scaleOffset,
+              openCashDrawer: openDrawerOnPrint,
+            );
       }
     } catch (e) {
       debugPrint('Print failed: $e');

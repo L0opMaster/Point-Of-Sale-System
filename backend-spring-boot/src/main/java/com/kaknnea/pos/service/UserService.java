@@ -441,7 +441,10 @@ public class UserService {
             boolean targetHandlesCash = user.getRoles().stream()
                     .flatMap(r -> r.getPermissions().stream())
                     .map(com.kaknnea.pos.domain.Permission::getName)
-                    .anyMatch(p -> "POS_SELL".equals(p) || "SHIFTS_CURRENT_OPEN".equals(p)
+                    .anyMatch(p -> "POS_REGISTER_SELL".equals(p) || "POS_REGISTER_PAY".equals(p)
+                            || "POS_SALE".equals(p) || "POS_SELL".equals(p)
+                            || "SHIFTS_CURRENT_OPEN".equals(p)
+                            || "POS_RECEIPTS_REFUND".equals(p) || "POS_RECEIPTS_REFUND_APPROVE".equals(p)
                             || "POS_REFUND".equals(p) || "POS_RECEIPTS_VOID".equals(p));
             if (targetHandlesCash) {
                 throw new org.springframework.security.access.AccessDeniedException(

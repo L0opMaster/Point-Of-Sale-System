@@ -49,6 +49,7 @@ class _Sales extends SaleService {
     String? managerEmail,
     String? managerPassword,
     String? approvalToken,
+    String? idempotencyKey,
   }) async {
     refunds.add((amount: amount, email: managerEmail, password: managerPassword, token: approvalToken));
     return SaleResponse(id: saleId, status: 'REFUNDED', grandTotal: total, paidAmount: 0);

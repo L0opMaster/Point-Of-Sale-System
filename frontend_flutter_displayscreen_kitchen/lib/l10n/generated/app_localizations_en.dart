@@ -171,4 +171,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get enrollCodeInvalid =>
       'That code is not valid (unknown, already used or expired).';
+
+  @override
+  String get deviceGateCopyId => 'Copy Device ID';
+
+  @override
+  String get deviceGateIdCopied => 'Device ID copied';
 }

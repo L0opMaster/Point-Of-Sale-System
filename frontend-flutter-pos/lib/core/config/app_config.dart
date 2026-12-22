@@ -48,7 +48,7 @@ class AppConfig {
   /// the "Use API cart" toggle in the developer menu
   /// (debug_settings_screen.dart) at runtime.
   /// Read by: features/pos/services/cart_service.dart (cartServiceProvider).
-  static bool useApiCartService = true;
+  static bool useApiCartService = false;
 
   /// SWITCH POINT for table search/stats.
   /// true  -> ApiTableService  (ONLINE, backend `/api/tables`)
@@ -86,10 +86,12 @@ class AppConfig {
   static const String _apiBaseUrlOverride = String.fromEnvironment(
     'API_BASE_URL',
   );
+  static const bool _useSameOrigin = bool.fromEnvironment('USE_SAME_ORIGIN');
 
   // ignore: public_member_api_docs
   static String get baseUrl {
     if (_apiBaseUrlOverride.isNotEmpty) return _apiBaseUrlOverride;
+    if (kIsWeb && _useSameOrigin) return Uri.base.origin;
     // ignore: always_put_control_body_on_new_line
     if (kIsWeb) return 'http://localhost:8081';
     if (defaultTargetPlatform == TargetPlatform.android) {

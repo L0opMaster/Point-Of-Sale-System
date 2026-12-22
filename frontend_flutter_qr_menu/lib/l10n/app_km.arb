@@ -81,9 +81,9 @@
   "confirmProductUnavailable": "មុខម្ហូបមួយ ឬច្រើនលែងមានទៀតហើយ។ សូមពិនិត្យកន្ត្រករបស់អ្នក។",
 
   "orderSentTitleNew": "ការកម្មង់ត្រូវបានផ្ញើ!",
-  "orderSentTitleUpdated": "ការកម្មង់ត្រូវបានធ្វើបច្ចុប្បន្នភាព!",
+  "orderSentTitleUpdated": "ការកម្មង់ត្រូវបានទទួលរួចហើយ",
   "orderSentSubtitleNew": "ភោជនីយដ្ឋានបានទទួលការកម្មង់របស់អ្នកហើយ។",
-  "orderSentSubtitleUpdated": "មុខម្ហូបថ្មីរបស់អ្នកត្រូវបានបន្ថែមទៅការកម្មង់របស់អ្នក។",
+  "orderSentSubtitleUpdated": "ការកម្មង់របស់អ្នកត្រូវបានបញ្ជូនរួចរាល់ហើយ។",
   "orderSentNumberLabel": "លេខការកម្មង់",
   "orderSentTableLabel": "តុ",
   "orderSentTotalLabel": "សរុប",

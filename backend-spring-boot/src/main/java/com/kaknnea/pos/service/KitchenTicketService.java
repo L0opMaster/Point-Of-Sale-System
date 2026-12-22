@@ -107,6 +107,9 @@ public class KitchenTicketService {
             featureModuleService.requireEnabled(FeatureModuleService.KITCHEN_DISPLAY);
         }
         Sale sale = saleRepository.findById(saleId).orElseThrow(() -> new ApiException("Sale not found"));
+        if (storeScope != null) {
+            storeScope.authorizeTicket(SaleStores.idOf(sale), "create kitchen ticket for sale " + saleId);
+        }
 
         if ("VOID".equalsIgnoreCase(sale.getStatus()) || "REFUNDED".equalsIgnoreCase(sale.getStatus())) {
             throw new ApiException("Cannot create a kitchen ticket for a " + sale.getStatus() + " order");
@@ -145,6 +148,7 @@ public class KitchenTicketService {
         kitchenTicketRepository.findBySaleId(saleId).ifPresent(ticket -> {
             if ("WAITING".equals(ticket.getStatus()) || "COOKING".equals(ticket.getStatus())) {
                 ticket.setStatus("CANCELLED");
+                ticket.setCancelledAt(Instant.now());
                 KitchenTicket saved = kitchenTicketRepository.save(ticket);
                 broadcastService.broadcastKitchenEvent("KITCHEN_STATUS_CHANGED", saved);
             }
@@ -320,6 +324,7 @@ public class KitchenTicketService {
         resp.setSaleNumber(sale.getSaleNumber());
         resp.setTableId(sale.getTable() != null ? sale.getTable().getId() : null);
         resp.setTableNumber(sale.getTable() != null ? sale.getTable().getTableNumber() : null);
+        resp.setWaitingNumber(sale.getDisplayName());
         com.kaknnea.pos.domain.Store ticketStore = SaleStores.of(sale);
         resp.setStoreId(ticketStore == null ? null : ticketStore.getId());
         resp.setStoreName(ticketStore == null ? null : ticketStore.getName());
