@@ -13,6 +13,7 @@ import '../../../core/providers/language_provider.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/utils/bilingual.dart';
 import '../../../core/utils/l10n_extensions.dart';
+import '../../../core/utils/permissions.dart';
 import '../../../core/widgets/pos_filter_chip.dart';
 import '../../../core/providers/store_context_provider.dart';
 import '../../../core/widgets/pos_filter_dropdown.dart';
@@ -833,7 +834,7 @@ class ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       text: p != null ? p.price.toStringAsFixed(2) : '',
     );
     _costCtl = TextEditingController(
-      text: p != null ? p.cost.toStringAsFixed(2) : '',
+      text: p != null && !p.costUnset ? p.cost.toStringAsFixed(2) : '',
     );
     _currentCost = p?.cost ?? 0;
     // Shown/entered as a percentage (e.g. "8"), stored as a fraction (0.08)
@@ -1203,7 +1204,9 @@ class ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     try {
       final service = ref.read(productServiceProvider);
       final price = double.tryParse(_priceCtl.text) ?? 0;
-      final cost = double.tryParse(_costCtl.text) ?? 0;
+      final rawCostText = _costCtl.text.trim();
+      final double? parsedCost =
+          rawCostText.isEmpty ? null : double.tryParse(rawCostText);
       // Blank is fine while Taxable is off (a rate can stay on file unused).
       final taxRatePercent = double.tryParse(_taxRateCtl.text.trim()) ?? 0;
       final stock = int.tryParse(_initialStockCtl.text) ?? 0;
@@ -1232,7 +1235,10 @@ class ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             ? null
             : _descriptionCtl.text.trim(),
         // Editing never changes the cost (the server ignores it anyway): send the one on record.
-        cost: widget.isEdit ? _currentCost : cost,
+        cost: widget.isEdit ? _currentCost : (parsedCost ?? 0),
+        costUnset: widget.isEdit
+            ? (widget.product?.costUnset ?? false)
+            : parsedCost == null,
         price: price,
         taxRate: taxRatePercent / 100,
         taxEnabled: _taxEnabled,
@@ -1563,27 +1569,37 @@ class ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                     },
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: _costCtl,
-                    // While editing the cost is set by purchases; the Adjust cost action below is the deliberate way to correct it.
-                    readOnly: widget.isEdit,
-                    decoration: InputDecoration(
-                      labelText: context.l10n.formCost,
-                      helperText: widget.isEdit ? context.l10n.itemManagementCostReadOnlyHint : null,
-                      helperMaxLines: 3,
-                      prefixText: '${currencySymbol(watchCurrency(ref))} ',
-                      border: const OutlineInputBorder(),
-                    ),
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
+                if (ref.can('COST_VIEW')) const SizedBox(width: 12),
+                if (ref.can('COST_VIEW'))
+                  Expanded(
+                    child: TextFormField(
+                      controller: _costCtl,
+                      // While editing the cost is set by purchases; the Adjust cost action below is the deliberate way to correct it.
+                      readOnly: widget.isEdit,
+                      decoration: InputDecoration(
+                        labelText: context.l10n.formCost,
+                        hintText:
+                            (widget.isEdit &&
+                                (widget.product?.costUnset ?? false))
+                            ? context.l10n.itemManagementCostNotSet
+                            : null,
+                        helperText: widget.isEdit
+                            ? context.l10n.itemManagementCostReadOnlyHint
+                            : context.l10n.itemManagementCostOptionalHint,
+                        helperMaxLines: 3,
+                        prefixText: '${currencySymbol(watchCurrency(ref))} ',
+                        border: const OutlineInputBorder(),
+                      ),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
-            if (widget.isEdit)
+            if (widget.isEdit &&
+                ref.can('COST_VIEW') &&
+                ref.can('CATALOG_ITEMS_COST_ADJUST'))
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(

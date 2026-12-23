@@ -138,6 +138,13 @@ public class WaiterOrderService {
         if (!Boolean.TRUE.equals(table.getIsActive())) {
             throw new ApiException("This table is currently inactive.");
         }
+        com.kaknnea.pos.domain.StoreType storeType = table.getStore() == null || table.getStore().getStoreType() == null
+                ? com.kaknnea.pos.domain.StoreType.RESTAURANT
+                : table.getStore().getStoreType();
+        if (!StoreFeaturePolicy.forType(storeType).waiterApp()) {
+            throw new com.kaknnea.pos.exception.FeatureDisabledException(
+                    "Waiter ordering is not enabled for " + storeType + " stores.");
+        }
         String status = table.getStatus() == null ? "" : table.getStatus().toUpperCase(Locale.ROOT);
         if (TABLE_CANNOT_ORDER_STATUSES.contains(status)) {
             throw new ApiException("This table is not accepting orders right now.");

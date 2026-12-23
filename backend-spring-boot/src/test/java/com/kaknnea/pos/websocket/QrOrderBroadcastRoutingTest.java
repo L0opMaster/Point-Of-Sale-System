@@ -92,6 +92,18 @@ class QrOrderBroadcastRoutingTest {
     }
 
     @Test
+    void heldTicketsUpdated_routesToMatchingStoreAndAllStoresOnly() throws Exception {
+        when(gate.enforcing()).thenReturn(true);
+
+        registry.broadcastHeldTicketsUpdated(saleOf(10L), "UPSERT");
+
+        verify(inA).sendMessage(any(TextMessage.class));
+        verify(everyStore).sendMessage(any(TextMessage.class));
+        verify(inB, never()).sendMessage(any(TextMessage.class));
+        verify(noStore, never()).sendMessage(any(TextMessage.class));
+    }
+
+    @Test
     void aClosedConnectionIsNoLongerSentAnything() throws Exception {
         when(gate.enforcing()).thenReturn(true);
         registry.close(inA, "Device terminated");

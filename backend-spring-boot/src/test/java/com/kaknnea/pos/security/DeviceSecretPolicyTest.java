@@ -84,4 +84,13 @@ class DeviceSecretPolicyTest {
         assertFalse(DeviceEnrollmentService.secretMatches(null, "abc"));
         assertFalse(DeviceEnrollmentService.secretMatches(sha256(""), ""), "an empty secret never matches");
     }
+
+    @Test
+    void aTerminatedDevicePassesToAuthServiceEvenWhenEnrollmentRequired() throws Exception {
+        Device terminated = device("KITCHEN-dead", null);
+        terminated.setActive(false);
+
+        DeviceSecretPolicy enforced = new DeviceSecretPolicy(devices, true);
+        assertDoesNotThrow(() -> enforced.checkLogin("KITCHEN-dead", null));
+    }
 }

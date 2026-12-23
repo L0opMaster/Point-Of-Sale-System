@@ -224,6 +224,12 @@ abstract class AppLocalizations {
   /// **'Save PDF'**
   String get commonSavePdf;
 
+  /// No description provided for @commonExportExcel.
+  ///
+  /// In en, this message translates to:
+  /// **'Export Excel'**
+  String get commonExportExcel;
+
   /// No description provided for @commonGeneratingPdf.
   ///
   /// In en, this message translates to:
@@ -16038,6 +16044,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cash drawer kick pulse sent.'**
   String get cashDrawerTestSuccess;
+
+  /// No description provided for @profitModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit mode'**
+  String get profitModeLabel;
+
+  /// No description provided for @profitModeCogs.
+  ///
+  /// In en, this message translates to:
+  /// **'COGS (Item cost)'**
+  String get profitModeCogs;
+
+  /// No description provided for @profitModePurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases (Spend)'**
+  String get profitModePurchases;
+
+  /// No description provided for @profitModePurchasesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'PURCHASES mode: COGS is 0 and supplier goods received (net of returns) subtract in Operating expenses instead.'**
+  String get profitModePurchasesHint;
+
+  /// No description provided for @profitSupplierPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier purchases'**
+  String get profitSupplierPurchases;
+
+  /// No description provided for @profitInventoryContextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Inventory & supplier activity'**
+  String get profitInventoryContextTitle;
+
+  /// No description provided for @profitInventoryOrdered.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordered'**
+  String get profitInventoryOrdered;
+
+  /// No description provided for @profitInventoryReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get profitInventoryReceived;
+
+  /// No description provided for @profitInventoryBilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Billed'**
+  String get profitInventoryBilled;
+
+  /// No description provided for @profitInventoryPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get profitInventoryPaid;
+
+  /// No description provided for @profitInventoryOutstanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Outstanding'**
+  String get profitInventoryOutstanding;
+
+  /// No description provided for @profitInventoryStockValuation.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock valuation'**
+  String get profitInventoryStockValuation;
+
+  /// No description provided for @posSettingsProfitModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit calculation mode'**
+  String get posSettingsProfitModeTitle;
+
+  /// No description provided for @posSettingsProfitModeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Default mode for Profit & Loss (COGS by item cost vs Purchases spent)'**
+  String get posSettingsProfitModeSubtitle;
+
+  /// No description provided for @itemManagementCostOptionalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional — leave blank if unknown (appears as uncosted until received or adjusted)'**
+  String get itemManagementCostOptionalHint;
+
+  /// No description provided for @itemManagementCostNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get itemManagementCostNotSet;
 }
 
 class _AppLocalizationsDelegate

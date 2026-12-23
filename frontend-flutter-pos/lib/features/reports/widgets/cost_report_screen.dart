@@ -2,10 +2,12 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pos_core_commons/pos_core_commons.dart';
 import 'package:printing/printing.dart';
 
 import '../../../core/config/currency_utils.dart';
 import '../../../core/config/pos_theme.dart';
+import '../../../core/providers/language_provider.dart';
 import '../../../core/services/printing/print_typography.dart';
 import '../../../core/utils/l10n_extensions.dart';
 import '../../../core/widgets/pos_filter_chip.dart';
@@ -13,6 +15,7 @@ import '../../../core/widgets/print_font_scale_control.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../pos/services/settings_service.dart';
 import '../models/report_models.dart';
+import '../services/report_excel_export_service.dart';
 import '../services/report_service.dart';
 import 'report_filter_bar.dart';
 import 'report_skeleton.dart';
@@ -28,12 +31,15 @@ class CostReportScreen<T> extends ConsumerStatefulWidget {
     super.key,
     required this.title,
     required this.pdfName,
-    required this.loader,
+    this.loader,
+    this.modeLoader,
     required this.contentBuilder,
     this.pdfBuilder,
+    this.excelBuilder,
     this.showCostBasis = true,
     this.showDailyPurchasesToggle = false,
-  });
+    this.showProfitModeToggle = false,
+  }) : assert(loader != null || modeLoader != null);
 
   final String title;
   final String pdfName;
@@ -45,7 +51,17 @@ class CostReportScreen<T> extends ConsumerStatefulWidget {
     String to,
     CostBasis basis,
     bool includeDailyPurchases,
-  ) loader;
+  )? loader;
+
+  /// Fetches the report with an optional explicit [profitMode].
+  final Future<T> Function(
+    ReportService reports,
+    String from,
+    String to,
+    CostBasis basis,
+    bool includeDailyPurchases,
+    String? profitMode,
+  )? modeLoader;
 
   /// Draws the report body.
   final Widget Function(BuildContext context, T data, String currency)
@@ -60,6 +76,9 @@ class CostReportScreen<T> extends ConsumerStatefulWidget {
   /// the owner chooses; the choice is sent to the server, never guessed.
   final bool showDailyPurchasesToggle;
 
+  /// Whether the COGS vs PURCHASES mode switch is shown (Profit & Loss only).
+  final bool showProfitModeToggle;
+
   /// Builds the A4 PDF of what is on screen; null = this report has no PDF.
   final Future<Uint8List> Function(
     AppLocalizations l10n,
@@ -71,6 +90,16 @@ class CostReportScreen<T> extends ConsumerStatefulWidget {
     double fontScaleOffset,
   )? pdfBuilder;
 
+  /// Builds the Excel workbook of what is on screen; null = no Excel export.
+  final ExcelWorkbook Function(
+    AppLocalizations l10n,
+    AppLanguage language,
+    String currency,
+    T data,
+    String periodLabel,
+    String basisLabel,
+  )? excelBuilder;
+
   @override
   ConsumerState<CostReportScreen<T>> createState() =>
       _CostReportScreenState<T>();
@@ -81,8 +110,9 @@ class _CostReportScreenState<T> extends ConsumerState<CostReportScreen<T>> {
     ReportFilterState.initial(),
     ReportPeriod.thisMonth,
   );
-  CostBasis _basis = CostBasis.billed;
+  CostBasis _basis = CostBasis.received;
   bool _includeDailyPurchases = true;
+  String? _profitMode;
   T? _data;
   bool _loading = true;
   bool _generatingPdf = false;
@@ -105,16 +135,29 @@ class _CostReportScreenState<T> extends ConsumerState<CostReportScreen<T>> {
       _error = null;
     });
     try {
-      final data = await widget.loader(
-        ref.read(reportServiceProvider),
-        _filter.fromStr,
-        _filter.toStr,
-        _basis,
-        _includeDailyPurchases,
-      );
+      final reports = ref.read(reportServiceProvider);
+      final data = widget.modeLoader != null
+          ? await widget.modeLoader!(
+              reports,
+              _filter.fromStr,
+              _filter.toStr,
+              _basis,
+              _includeDailyPurchases,
+              _profitMode,
+            )
+          : await widget.loader!(
+              reports,
+              _filter.fromStr,
+              _filter.toStr,
+              _basis,
+              _includeDailyPurchases,
+            );
       if (!mounted || requestId != _requestId) return;
       setState(() {
         _data = data;
+        if (data is ProfitLossReport) {
+          _profitMode = data.profitMode;
+        }
         _loading = false;
       });
     } catch (e) {
@@ -162,12 +205,24 @@ class _CostReportScreenState<T> extends ConsumerState<CostReportScreen<T>> {
     _load();
   }
 
+  void _setProfitMode(String mode) {
+    if (mode == _profitMode) return;
+    setState(() => _profitMode = mode);
+    _load();
+  }
+
   String _basisLabel(AppLocalizations l10n) => _basis == CostBasis.billed
       ? l10n.costBasisBilled
       : l10n.costBasisReceived;
 
   bool get _canExport =>
       widget.pdfBuilder != null && !_loading && _error == null && _data != null;
+
+  bool get _canExportExcel =>
+      widget.excelBuilder != null &&
+      !_loading &&
+      _error == null &&
+      _data != null;
 
   Future<Uint8List> _buildPdf() async {
     final l10n = context.l10n;
@@ -216,6 +271,30 @@ class _CostReportScreenState<T> extends ConsumerState<CostReportScreen<T>> {
             Printing.sharePdf(bytes: bytes, filename: '${widget.pdfName}.pdf'),
       );
 
+  Future<void> _exportExcel() async {
+    if (_generatingPdf || !_canExportExcel) return;
+    final l10n = context.l10n;
+    final currency = readCurrency(ref);
+    final language = ref.read(appLanguageProvider);
+    final periodLabel = _showingAll
+        ? l10n.dailyPurchasesShowAll
+        : '${_filter.fromStr} - ${_filter.toStr}';
+    final wb = widget.excelBuilder!(
+      l10n,
+      language,
+      currency,
+      _data as T,
+      periodLabel,
+      _basisLabel(l10n),
+    );
+    await saveExcelWorkbook(
+      context: context,
+      ref: ref,
+      filename: '${widget.pdfName}_${_filter.fromStr}_${_filter.toStr}.xlsx',
+      workbook: wb,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -233,20 +312,30 @@ class _CostReportScreenState<T> extends ConsumerState<CostReportScreen<T>> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
             )
-          // Print and PDF are exports: REPORTS_PROFIT_EXPORT
-          else if (widget.pdfBuilder != null && ReportsAccess.canExportProfit(ref.watch(currentUserProvider))) ...[
-            IconButton(
-              key: const ValueKey('export-print'),
-              icon: const Icon(Icons.print_outlined),
-              tooltip: l10n.commonPrint,
-              onPressed: _canExport ? _printReport : null,
-            ),
-            IconButton(
-              key: const ValueKey('export-pdf'),
-              icon: const Icon(Icons.picture_as_pdf_outlined),
-              tooltip: l10n.commonSavePdf,
-              onPressed: _canExport ? _savePdf : null,
-            ),
+          // Print, PDF, and Excel are exports: REPORTS_PROFIT_EXPORT
+          else if ((widget.pdfBuilder != null || widget.excelBuilder != null) &&
+              ReportsAccess.canExportProfit(ref.watch(currentUserProvider))) ...[
+            if (widget.excelBuilder != null)
+              IconButton(
+                key: const ValueKey('export-excel'),
+                icon: const Icon(Icons.table_view_outlined),
+                tooltip: l10n.commonExportExcel,
+                onPressed: _canExportExcel ? _exportExcel : null,
+              ),
+            if (widget.pdfBuilder != null) ...[
+              IconButton(
+                key: const ValueKey('export-print'),
+                icon: const Icon(Icons.print_outlined),
+                tooltip: l10n.commonPrint,
+                onPressed: _canExport ? _printReport : null,
+              ),
+              IconButton(
+                key: const ValueKey('export-pdf'),
+                icon: const Icon(Icons.picture_as_pdf_outlined),
+                tooltip: l10n.commonSavePdf,
+                onPressed: _canExport ? _savePdf : null,
+              ),
+            ],
           ],
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -295,6 +384,24 @@ class _CostReportScreenState<T> extends ConsumerState<CostReportScreen<T>> {
                       label: l10n.profitDailyPurchasesOff,
                       selected: !_includeDailyPurchases,
                       onTap: () => _setIncludeDailyPurchases(false),
+                    ),
+                  ],
+                  if (widget.showProfitModeToggle) ...[
+                    Text(
+                      '${l10n.profitModeLabel}:',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    PosFilterChip(
+                      key: const ValueKey('profit-mode-cogs'),
+                      label: l10n.profitModeCogs,
+                      selected: (_profitMode ?? 'COGS') != 'PURCHASES',
+                      onTap: () => _setProfitMode('COGS'),
+                    ),
+                    PosFilterChip(
+                      key: const ValueKey('profit-mode-purchases'),
+                      label: l10n.profitModePurchases,
+                      selected: _profitMode == 'PURCHASES',
+                      onTap: () => _setProfitMode('PURCHASES'),
                     ),
                   ],
                   if (widget.showCostBasis) ...[

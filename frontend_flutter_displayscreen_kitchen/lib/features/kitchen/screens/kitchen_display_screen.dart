@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pos_core_commons/pos_core_commons.dart';
 
 import '../../../core/providers/auth_provider.dart';
+import '../../../core/providers/device_status_provider.dart';
 import '../../../core/providers/language_provider.dart';
 import '../../../core/widgets/language_switch.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -59,14 +62,20 @@ class KitchenDisplayScreen extends ConsumerWidget {
               children: [
                 const Icon(Icons.extension_off_outlined, size: 56),
                 const SizedBox(height: 16),
-                const Text('Kitchen Display Module Disabled', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                Text(
+                  l10n.kitchenModuleDisabledTitle,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                ),
                 const SizedBox(height: 8),
-                const Text('Contact your system vendor to enable the Kitchen Display (KDS) module.', textAlign: TextAlign.center),
+                Text(
+                  l10n.kitchenModuleDisabledBody,
+                  textAlign: TextAlign.center,
+                ),
                 const SizedBox(height: 20),
                 ElevatedButton.icon(
                   onPressed: () => ref.read(authProvider.notifier).refreshMe(),
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Refresh Status'),
+                  label: Text(l10n.kitchenRefreshStatus),
                 ),
               ],
             ),
@@ -78,14 +87,19 @@ class KitchenDisplayScreen extends ConsumerWidget {
     final cookingTickets = ref.watch(cookingTicketsProvider);
     final finishedTickets = ref.watch(finishedTicketsProvider);
     final connectionState = ref.watch(kitchenTicketEventsProvider);
+    final syncError = ref.watch(kitchenSyncErrorProvider);
+    final cancelledTicket = ref.watch(lastCancelledTicketProvider);
+    final muted = ref.watch(kitchenSoundMutedProvider);
+    final storeName = ref.watch(
+      deviceAssignmentProvider.select((v) => v.valueOrNull?.storeName),
+    );
     final language = ref.watch(appLanguageProvider);
     final bool isConnected =
         connectionState == KitchenTicketEventsConnectionState.connected;
-    final List<String> perms = user?.permissions ?? const <String>[];
-    final bool canOperate = perms.any((p) {
-      final normalized = p.startsWith('PERM_') ? p.substring(5) : p;
-      return normalized == 'DINING_KITCHEN_OPERATE' || normalized == 'KITCHEN_OPERATE';
-    });
+    final bool canOperate = PermissionNames.holdsAny(
+      user?.permissions,
+      const [PermissionNames.diningKitchenOperate, 'KITCHEN_OPERATE'],
+    );
 
     ref.listen<KitchenTicket?>(lastCancelledTicketProvider, (prev, next) {
       if (next != null && next != prev && context.mounted) {
@@ -93,7 +107,7 @@ class KitchenDisplayScreen extends ConsumerWidget {
           SnackBar(
             backgroundColor: Theme.of(context).colorScheme.error,
             content: Text(
-              'Order #${next.saleNumber} was cancelled',
+              l10n.kitchenOrderCancelled(next.saleNumber),
               style: TextStyle(color: Theme.of(context).colorScheme.onError),
             ),
           ),
@@ -140,7 +154,7 @@ class KitchenDisplayScreen extends ConsumerWidget {
           SnackBar(
             backgroundColor: Theme.of(context).colorScheme.error,
             content: Text(
-              'Print failed: $e',
+              l10n.kitchenPrintFailed('$e'),
               style: TextStyle(color: Theme.of(context).colorScheme.onError),
             ),
           ),
@@ -191,12 +205,20 @@ class KitchenDisplayScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.appTitle),
+        title: Text(
+          (storeName != null && storeName.isNotEmpty)
+              ? '${l10n.appTitle} — $storeName'
+              : l10n.appTitle,
+        ),
         actions: [
           Tooltip(
-            message: isConnected ? 'Live updates connected' : 'Offline — reconnecting',
+            message: isConnected
+                ? l10n.kitchenLiveConnected
+                : l10n.kitchenOfflineReconnecting,
             child: Semantics(
-              label: isConnected ? 'Connected' : 'Disconnected',
+              label: isConnected
+                  ? l10n.kitchenConnectedSemantic
+                  : l10n.kitchenDisconnectedSemantic,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Center(
@@ -210,10 +232,24 @@ class KitchenDisplayScreen extends ConsumerWidget {
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh',
+            icon: Icon(
+              muted ? Icons.volume_off_outlined : Icons.volume_up_outlined,
+            ),
+            tooltip: muted ? l10n.kitchenUnmuteSound : l10n.kitchenMuteSound,
             onPressed: () =>
-                ref.read(kitchenTicketsProvider.notifier).refresh(),
+                ref.read(kitchenSoundMutedProvider.notifier).state = !muted,
+          ),
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: l10n.kitchenRefreshTooltip,
+            onPressed: () {
+              if (!isConnected) {
+                unawaited(
+                  ref.read(kitchenTicketEventsProvider.notifier).connect(),
+                );
+              }
+              unawaited(ref.read(kitchenTicketsProvider.notifier).refresh());
+            },
           ),
           const LanguageSwitch(),
           if (user != null)
@@ -258,10 +294,51 @@ class KitchenDisplayScreen extends ConsumerWidget {
               width: double.infinity,
               color: Colors.orange.shade800,
               padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
-              child: const Text(
-                'Live updates disconnected — reconnecting automatically…',
+              child: Text(
+                l10n.kitchenOfflineBanner,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+              ),
+            ),
+          if (syncError != null)
+            Container(
+              width: double.infinity,
+              color: Colors.amber.shade800,
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
+              child: Text(
+                l10n.kitchenSyncErrorBanner,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+              ),
+            ),
+          if (cancelledTicket != null)
+            Container(
+              width: double.infinity,
+              color: Theme.of(context).colorScheme.error,
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.kitchenOrderCancelled(cancelledTicket.saleNumber),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onError,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () =>
+                        ref.read(lastCancelledTicketProvider.notifier).state =
+                            null,
+                    child: Text(
+                      l10n.kitchenDismiss,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onError,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           Expanded(

@@ -293,6 +293,27 @@ public class QrOrderBroadcastService {
     }
 
     /**
+     * Published by {@link HeldTicketService} after any open-ticket mutation
+     * (hold, edit, release, split, merge, move, assign, void, auto-release)
+     * so sibling POS / Waiter terminals invalidate their local open-ticket
+     * view and refetch from the server without serving stale cache locks.
+     */
+    public void broadcastHeldTicketsUpdated(Sale sale, String action) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("type", "HELD_TICKETS_UPDATED");
+        payload.put("action", action);
+        if (sale != null) {
+            payload.put("saleId", sale.getId());
+            payload.put("saleNumber", sale.getSaleNumber());
+            payload.put("tableId", sale.getTable() == null ? null : sale.getTable().getId());
+            payload.put("tableNumber", sale.getTable() == null ? null : sale.getTable().getTableNumber());
+            payload.put("storeId", SaleStores.idOf(sale));
+        }
+        payload.put("timestamp", Instant.now().toString());
+        send(payload, sale == null ? null : sale.getId(), sale == null ? null : SaleStores.idOf(sale), true);
+    }
+
+    /**
      * Every {@code broadcastXxx} method above funnels through here — and
      * every one of them is called from inside a still-open
      * {@code @Transactional} method (e.g. {@code SaleService#accept},

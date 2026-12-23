@@ -111,6 +111,36 @@ public class PairingCodeService {
         return revoked;
     }
 
+    /** Revokes all pairing codes issued for {@code userId} and returns the revoked session codes so live relay sockets can be closed. */
+    public java.util.List<String> revokeUserAndReturnCodes(Long userId) {
+        if (userId == null) {
+            return java.util.List.of();
+        }
+        java.util.List<String> revoked = new java.util.ArrayList<>();
+        codes.entrySet().removeIf(entry -> {
+            if (userId.equals(entry.getValue().userId())) {
+                revoked.add(entry.getKey());
+                return true;
+            }
+            return false;
+        });
+        return revoked;
+    }
+
+    /** Returns every active/revoked code whose TTL has elapsed so any orphaned relay rooms can also be swept. */
+    public java.util.List<String> purgeExpiredAndReturnCodes() {
+        Instant now = clock.instant();
+        java.util.List<String> expired = new java.util.ArrayList<>();
+        codes.entrySet().removeIf(entry -> {
+            if (!entry.getValue().expiresAt().isAfter(now)) {
+                expired.add(entry.getKey());
+                return true;
+            }
+            return false;
+        });
+        return expired;
+    }
+
     private Pairing live(Kind kind, String code) {
         if (code == null) {
             return null;

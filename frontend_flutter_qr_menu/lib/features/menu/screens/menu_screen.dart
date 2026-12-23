@@ -9,6 +9,7 @@ import '../../../core/providers/catalog_events_provider.dart';
 import '../../../core/providers/catalog_provider.dart';
 import '../../../core/providers/language_provider.dart';
 import '../../../core/providers/table_session_provider.dart';
+import '../../../core/services/api_service.dart';
 import '../../../core/utils/money_formatter.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../product/widgets/product_detail_sheet.dart';
@@ -78,15 +79,13 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
         top: false,
         child: categoriesAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, stackTrace) => StatusMessageView(
-            icon: Icons.wifi_off,
-            title: l10n.tableNetworkErrorTitle,
-            subtitle: l10n.errorNetwork,
+          error: (error, stackTrace) => _buildErrorStatus(
+            error: error,
+            l10n: l10n,
             onRetry: () {
               ref.invalidate(categoriesProvider);
               unawaited(ref.read(menuProductsProvider.notifier).load());
             },
-            retryLabel: l10n.commonRetry,
           ),
           data: (categories) {
             return Column(
@@ -171,6 +170,32 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
     );
   }
 
+  Widget _buildErrorStatus({
+    required Object? error,
+    required AppLocalizations l10n,
+    required VoidCallback onRetry,
+  }) {
+    final bool isDisabled = error is ApiException &&
+        !error.isNetworkError &&
+        (error.statusCode == 403 ||
+            error.code == 'MODULE_DISABLED' ||
+            error.code == 'FEATURE_DISABLED' ||
+            error.statusCode == 400);
+    return StatusMessageView(
+      icon: isDisabled ? Icons.extension_off_outlined : Icons.wifi_off,
+      title: isDisabled
+          ? l10n.tableModuleDisabledTitle
+          : l10n.tableNetworkErrorTitle,
+      subtitle: isDisabled
+          ? (error.message.isNotEmpty
+              ? error.message
+              : l10n.tableModuleDisabledSubtitle)
+          : l10n.errorNetwork,
+      onRetry: onRetry,
+      retryLabel: l10n.commonRetry,
+    );
+  }
+
   /// The results area: a spinner while the first page loads, a retry view
   /// if it failed, an empty message, or the paged product grid.
   Widget _buildProducts(
@@ -185,13 +210,10 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
       return const Center(child: CircularProgressIndicator());
     }
     if (productsState.error != null && productsState.products.isEmpty) {
-      return StatusMessageView(
-        icon: Icons.wifi_off,
-        title: l10n.tableNetworkErrorTitle,
-        subtitle: l10n.errorNetwork,
-        onRetry: () =>
-            unawaited(ref.read(menuProductsProvider.notifier).load()),
-        retryLabel: l10n.commonRetry,
+      return _buildErrorStatus(
+        error: productsState.error,
+        l10n: l10n,
+        onRetry: () => unawaited(ref.read(menuProductsProvider.notifier).load()),
       );
     }
     if (productsState.products.isEmpty) {

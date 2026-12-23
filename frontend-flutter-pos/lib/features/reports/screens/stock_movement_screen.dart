@@ -6,6 +6,7 @@ import '../../../core/config/pos_theme.dart';
 import '../../../core/services/printing/a4_report_pdf.dart';
 import '../../../core/utils/l10n_extensions.dart';
 import '../../pos/services/settings_service.dart';
+import '../services/report_excel_export_service.dart';
 import '../services/report_service.dart';
 import '../models/report_models.dart';
 import '../widgets/report_skeleton.dart';
@@ -128,6 +129,21 @@ class _StockMovementScreenState extends ConsumerState<StockMovementScreen> {
     }
   }
 
+  Future<void> _exportExcel() async {
+    if (_data.isEmpty) return;
+    final wb = PosReportExcelBuilder.stockMovements(
+      l10n: context.l10n,
+      periodLabel: '$_from - $_to',
+      rows: _data,
+    );
+    await saveExcelWorkbook(
+      context: context,
+      ref: ref,
+      filename: 'stock_movements_${_from}_$_to.xlsx',
+      workbook: wb,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -142,12 +158,18 @@ class _StockMovementScreenState extends ConsumerState<StockMovementScreen> {
               onPressed: _pickRange,
               tooltip: context.l10n.reportsDateRange),
           // the Print button is an export: REPORTS_INVENTORY_EXPORT
-          if (ReportsAccess.canExportInventory(ref.watch(currentUserProvider)))
-          IconButton(
-              key: const ValueKey('report-print'),
-              icon: const Icon(Icons.print_outlined),
-              onPressed: _data.isEmpty ? null : _printReport,
-              tooltip: context.l10n.commonPrint),
+          if (ReportsAccess.canExportInventory(ref.watch(currentUserProvider))) ...[
+            IconButton(
+                key: const ValueKey('report-export-excel'),
+                icon: const Icon(Icons.table_view_outlined),
+                onPressed: _data.isEmpty ? null : _exportExcel,
+                tooltip: context.l10n.commonExportExcel),
+            IconButton(
+                key: const ValueKey('report-print'),
+                icon: const Icon(Icons.print_outlined),
+                onPressed: _data.isEmpty ? null : _printReport,
+                tooltip: context.l10n.commonPrint),
+          ],
           IconButton(
               icon: const Icon(Icons.refresh),
               onPressed: _load,

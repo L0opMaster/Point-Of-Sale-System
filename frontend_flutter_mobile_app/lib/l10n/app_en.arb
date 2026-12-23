@@ -21,6 +21,24 @@
   "commonRefresh": "Refresh",
   "commonPrint": "Print",
   "commonSavePdf": "Save PDF",
+  "commonExportExcel": "Export Excel",
+  "dailyReportExportSaved": "Saved to {path}",
+  "@dailyReportExportSaved": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "dailyReportExportFailed": "Export failed: {error}",
+  "@dailyReportExportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "dailyReportExportUnsupported": "Saving files is not supported on this device.",
   "commonGeneratingPdf": "Generating PDF...",
   "commonSubmit": "Submit",
   "commonApply": "Apply",
@@ -4023,5 +4041,21 @@
   "cashDrawerOpenOnPrintSubtitle": "Opens when clicking Print on the receipt screen after payment.",
   "cashDrawerCashOnlyNote": "Cash payments only — Card, ABA PayWay, KHQR, and Bank transfers never open the drawer.",
   "cashDrawerTestOpen": "Test open cash drawer",
-  "cashDrawerTestSuccess": "Cash drawer kick pulse sent."
+  "cashDrawerTestSuccess": "Cash drawer kick pulse sent.",
+  "profitModeLabel": "Profit mode",
+  "profitModeCogs": "COGS (Item cost)",
+  "profitModePurchases": "Purchases (Spend)",
+  "profitModePurchasesHint": "PURCHASES mode: COGS is 0 and supplier goods received (net of returns) subtract in Operating expenses instead.",
+  "profitSupplierPurchases": "Supplier purchases",
+  "profitInventoryContextTitle": "Inventory & supplier activity",
+  "profitInventoryOrdered": "Ordered",
+  "profitInventoryReceived": "Received",
+  "profitInventoryBilled": "Billed",
+  "profitInventoryPaid": "Paid",
+  "profitInventoryOutstanding": "Outstanding",
+  "profitInventoryStockValuation": "Stock valuation",
+  "posSettingsProfitModeTitle": "Profit calculation mode",
+  "posSettingsProfitModeSubtitle": "Default mode for Profit & Loss (COGS by item cost vs Purchases spent)",
+  "itemManagementCostOptionalHint": "Optional — leave blank if unknown (appears as uncosted until received or adjusted)",
+  "itemManagementCostNotSet": "Not set"
 }

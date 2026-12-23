@@ -45,6 +45,10 @@ public class DeviceSecretPolicy {
             return;
         }
         Device device = devices.findByTerminalId(terminalId.trim()).orElse(null);
+        if (device != null && !device.isActive()) {
+            // Terminated devices clear secretHash; let AuthService reject credentials / return DEVICE_TERMINATED cleanly.
+            return;
+        }
         if (device != null && device.isEnrolled()) {
             if (!DeviceEnrollmentService.secretMatches(device.getSecretHash(), presentedSecret)) {
                 throw new CodedApiException(SECRET_INVALID, "This device could not prove its identity. Enroll it again with a system administrator's code.");

@@ -135,4 +135,17 @@ class SaleLineCostSnapshotTest {
 
         assertNull(line.getCostPriceAtSale());
     }
+
+    @Test
+    void nullProductCostStaysNullInsteadOfSilentlyZero() {
+        Product uncosted = new Product();
+        uncosted.setCost(null);
+        uncosted.setTrackInventory(false);
+        uncosted.setProductType("SALE_ITEM");
+        SaleLine line = line(uncosted, "2");
+
+        snapshot(line, "2");
+
+        assertNull(line.getCostPriceAtSale());
+    }
 }

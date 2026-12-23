@@ -1145,7 +1145,9 @@ class OfflineDatabase {
   // ── Local Held Tickets ────────────────────────────────────────────────────
 
   Future<List<Map<String, dynamic>>> listHeldTickets({final int? storeId}) async {
-    if (_isWebUnsupported) return const <Map<String, dynamic>>[];
+    if (_isWebUnsupported) {
+      return _webCache.listHeldTickets(storeId: storeId);
+    }
     final db = await open();
     final rows = await db.query(
       'offline_held_tickets',
@@ -1160,7 +1162,7 @@ class OfflineDatabase {
 
   Future<Map<String, dynamic>> upsertHeldTicket(final Map<String, dynamic> ticketData) async {
     if (_isWebUnsupported) {
-      throw UnsupportedError('Offline SQLite held tickets are not supported on Flutter Web');
+      return _webCache.upsertHeldTicket(ticketData);
     }
     final db = await open();
     final nowIso = DateTime.now().toUtc().toIso8601String();
@@ -1212,7 +1214,9 @@ class OfflineDatabase {
   }
 
   Future<Map<String, dynamic>?> releaseLocalInProgressTicket(final String ticketId) async {
-    if (_isWebUnsupported) return null;
+    if (_isWebUnsupported) {
+      return _webCache.releaseLocalInProgressTicket(ticketId);
+    }
     final db = await open();
     final rows = await db.query(
       'offline_held_tickets',
@@ -1238,13 +1242,58 @@ class OfflineDatabase {
   }
 
   Future<void> deleteHeldTicket(final String localId) async {
-    if (_isWebUnsupported) return;
+    if (_isWebUnsupported) {
+      await _webCache.deleteHeldTicket(localId);
+      return;
+    }
     final db = await open();
     await db.delete(
       'offline_held_tickets',
       where: 'local_id = ?',
       whereArgs: <Object?>[localId],
     );
+  }
+
+  static String _serverHeldSnapshotKey(final int? storeId) =>
+      'cached_server_held_tickets_${storeId ?? 'all'}';
+
+  Future<List<Map<String, dynamic>>> getCachedServerHeldTickets({
+    final int? storeId,
+  }) async {
+    if (_isWebUnsupported) {
+      return _webCache.getCachedServerHeldTickets(storeId: storeId);
+    }
+    final raw = await getMetadata(_serverHeldSnapshotKey(storeId));
+    if (raw == null || raw.isEmpty) return const <Map<String, dynamic>>[];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const <Map<String, dynamic>>[];
+      return decoded
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .where((r) =>
+              (r['status']?.toString() ?? '').toLowerCase() != 'in_progress')
+          .map((e) => e..['cachedSnapshot'] = true)
+          .toList();
+    } catch (_) {
+      return const <Map<String, dynamic>>[];
+    }
+  }
+
+  Future<void> replaceCachedServerHeldTickets(
+    final List<Map<String, dynamic>> tickets, {
+    final int? storeId,
+  }) async {
+    if (_isWebUnsupported) {
+      await _webCache.replaceCachedServerHeldTickets(tickets, storeId: storeId);
+      return;
+    }
+    final sanitized = tickets
+        .where((r) =>
+            (r['status']?.toString() ?? '').toLowerCase() != 'in_progress')
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+    await setMetadata(_serverHeldSnapshotKey(storeId), jsonEncode(sanitized));
   }
 
   /// Removes `SYNCED` history older than [retention] so SQLite stays compact

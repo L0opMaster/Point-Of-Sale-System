@@ -77,6 +77,9 @@ class _PosSettingsScreenState extends ConsumerState<PosSettingsScreen> {
   late final TextEditingController _loyaltyMinRedeemPointsCtl;
   bool _loyaltyCombinedRedeemEnabled = true;
 
+  // Profit & Loss Mode
+  String _profitCalculationMode = 'COGS';
+
 
   @override
   void initState() {
@@ -130,6 +133,11 @@ class _PosSettingsScreenState extends ConsumerState<PosSettingsScreen> {
           ((pos['loyaltyMinRedeemPoints'] as num?)?.toInt() ?? 0).toString();
       _loyaltyCombinedRedeemEnabled =
           pos['loyaltyCombinedRedeemEnabled'] as bool? ?? true;
+      _profitCalculationMode =
+          (pos['profitCalculationMode'] as String? ?? 'COGS').toUpperCase() ==
+                  'PURCHASES'
+              ? 'PURCHASES'
+              : 'COGS';
 
       if (discount['presets'] is List) {
         _discountPresets =
@@ -177,6 +185,7 @@ class _PosSettingsScreenState extends ConsumerState<PosSettingsScreen> {
           'loyaltyMinRedeemPoints':
               int.tryParse(_loyaltyMinRedeemPointsCtl.text.trim()) ?? 0,
         if (canLoyalty) 'loyaltyCombinedRedeemEnabled': _loyaltyCombinedRedeemEnabled,
+        'profitCalculationMode': _profitCalculationMode,
       });
       // the kitchen send switch is a GENERAL setting (PUT /api/settings/general): only for who may change those
       if (canGeneral) await service.updateGeneral({'kitchenSendEnabled': _kitchenSendEnabled});
@@ -691,6 +700,40 @@ class _PosSettingsScreenState extends ConsumerState<PosSettingsScreen> {
                         ],
                       ],
                     )),
+                    // ── Profit & Loss ──
+                    _SectionCard(
+                      key: const ValueKey('pos-settings-profit-mode-card'),
+                      title: context.l10n.posSettingsProfitModeTitle,
+                      icon: Icons.trending_up_outlined,
+                      children: [
+                        DropdownButtonFormField<String>(
+                          key: const ValueKey('pos-settings-profit-mode'),
+                          initialValue: _profitCalculationMode,
+                          decoration: InputDecoration(
+                            labelText: context.l10n.profitModeLabel,
+                            helperText:
+                                context.l10n.posSettingsProfitModeSubtitle,
+                            helperMaxLines: 2,
+                            border: const OutlineInputBorder(),
+                          ),
+                          items: [
+                            DropdownMenuItem(
+                              value: 'COGS',
+                              child: Text(context.l10n.profitModeCogs),
+                            ),
+                            DropdownMenuItem(
+                              value: 'PURCHASES',
+                              child: Text(context.l10n.profitModePurchases),
+                            ),
+                          ],
+                          onChanged: (v) {
+                            if (v != null) {
+                              setState(() => _profitCalculationMode = v);
+                            }
+                          },
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 16),
                     SizedBox(
                       width: double.infinity,

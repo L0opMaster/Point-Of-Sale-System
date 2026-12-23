@@ -75,5 +75,49 @@
   "enrollSubmit": "Enroll and sign in",
   "enrollCodeInvalid": "That code is not valid (unknown, already used or expired).",
   "deviceGateCopyId": "Copy Device ID",
-  "deviceGateIdCopied": "Device ID copied"
+  "deviceGateIdCopied": "Device ID copied",
+  "loginEmailOrUsernameLabel": "Username or Email",
+  "kitchenModuleDisabledTitle": "Kitchen Display Module Disabled",
+  "kitchenModuleDisabledBody": "Contact your system vendor to enable the Kitchen Display (KDS) module.",
+  "kitchenRefreshStatus": "Refresh Status",
+  "kitchenOrderCancelled": "Order #{saleNumber} was cancelled",
+  "@kitchenOrderCancelled": {
+    "placeholders": { "saleNumber": { "type": "String" } }
+  },
+  "kitchenPrintFailed": "Print failed: {error}",
+  "@kitchenPrintFailed": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "kitchenLiveConnected": "Live updates connected",
+  "kitchenOfflineReconnecting": "Offline — reconnecting",
+  "kitchenConnectedSemantic": "Connected",
+  "kitchenDisconnectedSemantic": "Disconnected",
+  "kitchenRefreshTooltip": "Refresh",
+  "kitchenOfflineBanner": "Live updates disconnected — reconnecting automatically…",
+  "kitchenSyncErrorBanner": "Could not refresh kitchen tickets — tap Refresh to retry.",
+  "kitchenQueueNumber": "Queue #{number}",
+  "@kitchenQueueNumber": {
+    "placeholders": { "number": { "type": "String" } }
+  },
+  "kitchenActionFailed": "Failed to {action}: {error}",
+  "@kitchenActionFailed": {
+    "placeholders": {
+      "action": { "type": "String" },
+      "error": { "type": "String" }
+    }
+  },
+  "kitchenMuteSound": "Mute chime",
+  "kitchenUnmuteSound": "Unmute chime",
+  "kitchenDismiss": "Dismiss",
+  "accountUsernameLabel": "Username",
+  "accountChangeUsernameTitle": "Change Username",
+  "accountNewUsernameLabel": "New Username",
+  "accountUsernameHelper": "3-50 chars: lowercase letters, numbers, . _ -",
+  "accountUpdateUsernameButton": "Update Username",
+  "accountUsernameRequired": "Enter your new username and current password.",
+  "accountUsernameUpdated": "Username updated to @{username}",
+  "@accountUsernameUpdated": {
+    "placeholders": { "username": { "type": "String" } }
+  },
+  "accountReloginPrompt": "Please sign in again."
 }

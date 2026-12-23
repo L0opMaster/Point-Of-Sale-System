@@ -97,7 +97,7 @@ public class Product extends BaseEntity {
     @Column(name = "image_url", length = 255)
     private String imageUrl;
 
-    @Column(nullable = false, precision = 18, scale = 2)
+    @Column(precision = 18, scale = 2)
     private BigDecimal cost;
 
     @Column(nullable = false, precision = 18, scale = 2)

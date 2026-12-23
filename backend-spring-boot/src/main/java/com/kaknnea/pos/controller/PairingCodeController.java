@@ -51,6 +51,9 @@ public class PairingCodeController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only a signed-in device can pair a scanner or a display");
         }
         String header = request.getHeader("Authorization");
+        if (header == null || !header.startsWith("Bearer ")) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid token");
+        }
         JwtUtil.JwtUser jwt;
         try {
             jwt = jwtUtil.parse(header.substring(7).trim());

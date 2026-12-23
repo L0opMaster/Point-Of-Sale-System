@@ -1,15 +1,24 @@
 import 'dart:async';
 import 'dart:collection';
 
-import 'package:flutter/foundation.dart';
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pos_core_commons/pos_core_commons.dart';
 
 import '../../../core/providers/auth_provider.dart';
+import '../../../core/providers/device_status_provider.dart';
 import '../models/kitchen_ticket.dart';
 import '../models/kitchen_ticket_event.dart';
 import '../services/kitchen_ticket_service.dart';
 import '../services/kitchen_ticket_events_client.dart';
 import 'kitchen_ticket_events_provider.dart';
+
+final StateProvider<bool> kitchenSoundMutedProvider =
+    StateProvider<bool>((final Ref ref) => false);
+
+final StateProvider<String?> kitchenSyncErrorProvider =
+    StateProvider<String?>((final Ref ref) => null);
 
 /// Holds kitchen tickets for this display's board, and lets it move one
 /// from WAITING to COOKING, or COOKING to FINISHED.
@@ -46,14 +55,58 @@ class KitchenTicketsNotifier extends StateNotifier<List<KitchenTicket>> {
     }, fireImmediately: true);
     _ref.listen<bool>(isAuthenticatedProvider, (final previous, final isAuth) {
       if (!isAuth) {
-        _seenKeys.clear();
-        state = const [];
+        _resetLocalBoard();
       }
     });
+    _ref.listen<bool>(
+      currentUserProvider.select((u) => u?.hasModule(ModuleKeys.kitchenDisplay) ?? true),
+      (final previous, final enabled) {
+        if (!enabled) {
+          _resetLocalBoard();
+        }
+      },
+    );
+    _ref.listen<int?>(
+      deviceAssignmentProvider.select((v) => v.valueOrNull?.storeId),
+      (final previous, final next) {
+        if (previous != null && next != previous) {
+          _resetLocalBoard();
+          unawaited(_fetchMissedTickets());
+        }
+      },
+    );
   }
 
   final Ref _ref;
   StreamSubscription<KitchenTicketEvent>? _eventsSubscription;
+  AudioPlayer? _audioPlayer;
+  int _fetchGeneration = 0;
+
+  void _resetLocalBoard() {
+    _fetchGeneration++;
+    _seenKeys.clear();
+    _ref.read(kitchenSyncErrorProvider.notifier).state = null;
+    _ref.read(lastCancelledTicketProvider.notifier).state = null;
+    state = const [];
+  }
+
+  static bool get _canPlayAudio {
+    try {
+      return !WidgetsBinding.instance.runtimeType.toString().contains('Test');
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _playChime() async {
+    if (_ref.read(kitchenSoundMutedProvider) || !_canPlayAudio) return;
+    try {
+      final player = _audioPlayer ??= AudioPlayer();
+      await player.play(AssetSource('sounds/qr_order_chime.wav'));
+    } catch (e) {
+      debugPrint('Kitchen chime failed to play: $e');
+    }
+  }
 
   /// Defensive replay guard: the server never intentionally sends the same
   /// logical event twice, but a dropped/reconnected socket could in theory
@@ -77,8 +130,9 @@ class KitchenTicketsNotifier extends StateNotifier<List<KitchenTicket>> {
   }
 
   Future<void> _handleCreated(final KitchenTicketEvent event) async {
-    if (!_markSeen(event)) return;
+    if (_seenKeys.contains(event.dedupeKey)) return;
     if (state.any((final ticket) => ticket.id == event.kitchenTicketId)) {
+      _markSeen(event);
       return;
     }
 
@@ -87,13 +141,24 @@ class KitchenTicketsNotifier extends StateNotifier<List<KitchenTicket>> {
           .read(kitchenTicketServiceProvider)
           .getById(event.kitchenTicketId);
       if (!mounted) return;
+      _markSeen(event);
+      _ref.read(kitchenSyncErrorProvider.notifier).state = null;
       if (state.any((final existing) => existing.id == ticket.id)) {
         return;
       }
-      state = [...state, ticket];
+      if (ticket.status == 'CANCELLED' || ticket.status == 'CUSTOMER_RECEIVED') {
+        return;
+      }
+      state = _sortedChronological([...state, ticket]);
+      if (ticket.status == 'WAITING') {
+        unawaited(_playChime());
+      }
     } catch (error) {
       debugPrint('Failed to fetch kitchen ticket ${event.kitchenTicketId}: '
           '$error');
+      if (mounted) {
+        _ref.read(kitchenSyncErrorProvider.notifier).state = '$error';
+      }
     }
   }
 
@@ -102,28 +167,99 @@ class KitchenTicketsNotifier extends StateNotifier<List<KitchenTicket>> {
   Future<void> refresh() => _fetchMissedTickets();
 
   Future<void> _fetchMissedTickets() async {
+    final user = _ref.read(currentUserProvider);
+    if (!(user?.hasModule(ModuleKeys.kitchenDisplay) ?? true)) {
+      return;
+    }
+    final int gen = ++_fetchGeneration;
+    final List<KitchenTicket> snapshotBeforeFetch = state;
     try {
-      final tickets = await _ref
-          .read(kitchenTicketServiceProvider)
-          .list(status: const ['WAITING', 'COOKING']);
-      if (!mounted) return;
+      final service = _ref.read(kitchenTicketServiceProvider);
+      final activeTickets =
+          await service.list(status: const ['WAITING', 'COOKING']);
+      if (!mounted || gen != _fetchGeneration) return;
+
       final byId = <int, KitchenTicket>{
-        for (final t in tickets) t.id: t,
+        for (final t in activeTickets) t.id: t,
       };
-      final List<KitchenTicket> updated = [];
-      for (final existing in state) {
-        final serverVersion = byId.remove(existing.id);
-        if (serverVersion != null) {
-          updated.add(serverVersion);
-        } else if (existing.status == 'FINISHED') {
-          updated.add(existing);
+      // If we were already tracking tickets that vanished from WAITING/COOKING
+      // (either finished, cancelled, or delivered while offline), reconcile them
+      // so offline cancellations still alert and delivered tickets clear FINISHED.
+      final bool hasMissingTracked = snapshotBeforeFetch.any(
+        (existing) => !byId.containsKey(existing.id),
+      );
+      final Map<int, KitchenTicket> terminalById = {};
+      if (hasMissingTracked) {
+        final recentClosed = await service.list(
+          status: const ['FINISHED', 'CANCELLED', 'CUSTOMER_RECEIVED'],
+        );
+        if (!mounted || gen != _fetchGeneration) return;
+        for (final t in recentClosed) {
+          terminalById[t.id] = t;
         }
       }
-      updated.addAll(byId.values);
-      state = updated;
+
+      // Re-read current state AFTER awaits so any live event / local transition
+      // that completed while list() was in flight is preserved and not lost.
+      final currentState = state;
+      final Map<int, KitchenTicket> merged = {};
+      final bool hadPriorState = currentState.isNotEmpty;
+
+      for (final existing in currentState) {
+        final active = byId.remove(existing.id);
+        if (active != null) {
+          merged[existing.id] = active;
+          continue;
+        }
+        final closed = terminalById[existing.id];
+        if (closed != null) {
+          if (closed.status == 'CANCELLED') {
+            if (existing.status != 'CANCELLED') {
+              _ref.read(lastCancelledTicketProvider.notifier).state = existing;
+              unawaited(_playChime());
+            }
+          } else if (closed.status == 'FINISHED') {
+            merged[existing.id] = closed;
+          }
+          // CUSTOMER_RECEIVED drops off the kitchen board cleanly.
+        } else if (!hasMissingTracked && existing.status == 'FINISHED') {
+          merged[existing.id] = existing;
+        }
+      }
+
+      bool discoveredNewWaiting = false;
+      for (final ticket in byId.values) {
+        if (hadPriorState && ticket.status == 'WAITING') {
+          discoveredNewWaiting = true;
+        }
+        merged[ticket.id] = ticket;
+      }
+
+      _ref.read(kitchenSyncErrorProvider.notifier).state = null;
+      state = _sortedChronological(merged.values.toList());
+      if (discoveredNewWaiting) {
+        unawaited(_playChime());
+      }
     } catch (error) {
       debugPrint('Failed to fetch missed kitchen tickets: $error');
+      if (mounted && gen == _fetchGeneration) {
+        _ref.read(kitchenSyncErrorProvider.notifier).state = '$error';
+      }
     }
+  }
+
+  List<KitchenTicket> _sortedChronological(final List<KitchenTicket> tickets) {
+    final copy = List<KitchenTicket>.from(tickets);
+    copy.sort((a, b) {
+      final da = a.createdAt == null ? null : DateTime.tryParse(a.createdAt!);
+      final db = b.createdAt == null ? null : DateTime.tryParse(b.createdAt!);
+      if (da != null && db != null) {
+        final cmp = da.compareTo(db);
+        if (cmp != 0) return cmp;
+      }
+      return a.id.compareTo(b.id);
+    });
+    return copy;
   }
 
   void _handleStatusChanged(final KitchenTicketEvent event) {
@@ -142,15 +278,18 @@ class KitchenTicketsNotifier extends StateNotifier<List<KitchenTicket>> {
 
   void _applyStatus(final int kitchenTicketId, final String status) {
     if (!state.any((final ticket) => ticket.id == kitchenTicketId)) {
-      // Not tracked this session (e.g. created before this display
-      // connected) — nothing local to update.
       return;
     }
     if (status == 'CANCELLED') {
       final cancelled = state.where((t) => t.id == kitchenTicketId).firstOrNull;
       if (cancelled != null) {
         _ref.read(lastCancelledTicketProvider.notifier).state = cancelled;
+        unawaited(_playChime());
       }
+    }
+    if (status == 'CANCELLED' || status == 'CUSTOMER_RECEIVED') {
+      state = state.where((t) => t.id != kitchenTicketId).toList();
+      return;
     }
     state = [
       for (final ticket in state)
@@ -161,36 +300,42 @@ class KitchenTicketsNotifier extends StateNotifier<List<KitchenTicket>> {
     ];
   }
 
-  /// Moves [kitchenTicketId] from WAITING to COOKING: calls
-  /// `POST /api/pos/kitchen-tickets/{id}/start-cooking` (which persists the
-  /// new status on the backend and broadcasts `KITCHEN_STATUS_CHANGED`),
-  /// then applies the returned status locally immediately rather than
-  /// waiting for that broadcast to round-trip back to this same
-  /// connection. Rethrows on failure so the calling widget can show an
-  /// error instead of silently leaving the ticket in WAITING.
+  /// Moves [kitchenTicketId] from WAITING to COOKING; auto-refreshes if the
+  /// server rejects a stale state transition so the card self-heals.
   Future<void> startCooking(final int kitchenTicketId) async {
-    final updated = await _ref
-        .read(kitchenTicketServiceProvider)
-        .startCooking(kitchenTicketId);
-    if (!mounted) return;
-    _applyStatus(updated.id, updated.status);
+    try {
+      final updated = await _ref
+          .read(kitchenTicketServiceProvider)
+          .startCooking(kitchenTicketId);
+      if (!mounted) return;
+      _applyStatus(updated.id, updated.status);
+    } catch (_) {
+      unawaited(refresh());
+      rethrow;
+    }
   }
 
-  /// Moves [kitchenTicketId] from COOKING to FINISHED — same shape as
-  /// [startCooking]. The backend rejects (and this rethrows) an attempt to
-  /// finish a ticket that isn't currently COOKING; this app also never
-  /// offers the action outside the COOKING column in the first place, see
-  /// `kitchen_status_column.dart`.
+  /// Moves [kitchenTicketId] from COOKING to FINISHED; auto-refreshes if the
+  /// server rejects a stale state transition.
   Future<void> finish(final int kitchenTicketId) async {
-    final updated =
-        await _ref.read(kitchenTicketServiceProvider).finish(kitchenTicketId);
-    if (!mounted) return;
-    _applyStatus(updated.id, updated.status);
+    try {
+      final updated =
+          await _ref.read(kitchenTicketServiceProvider).finish(kitchenTicketId);
+      if (!mounted) return;
+      _applyStatus(updated.id, updated.status);
+    } catch (_) {
+      unawaited(refresh());
+      rethrow;
+    }
   }
 
   @override
   void dispose() {
     unawaited(_eventsSubscription?.cancel());
+    final player = _audioPlayer;
+    if (player != null) {
+      unawaited(player.dispose());
+    }
     super.dispose();
   }
 }

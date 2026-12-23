@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/currency_utils.dart';
 import '../../../core/config/pos_theme.dart';
 import '../../../core/utils/l10n_extensions.dart';
+import '../services/report_excel_export_service.dart';
 import '../services/report_service.dart';
 import '../models/report_models.dart';
 import '../widgets/report_filter_bar.dart';
@@ -78,6 +79,41 @@ class _TaxesScreenState extends ConsumerState<TaxesScreen> {
     _load();
   }
 
+  Future<void> _exportExcel() async {
+    if (_data == null) return;
+    final l10n = context.l10n;
+    final cur = readCurrency(ref);
+    final svc = ref.read(reportServiceProvider);
+    final allRows = await fetchAllPages<TaxReportRow>(
+      fetchPage: (page) async {
+        final pageData = await svc.taxRangeReport(
+          from: _filter.fromStr,
+          to: _filter.toStr,
+          fromHour: _filter.fromHour == 0 ? null : _filter.fromHour,
+          toHour: _filter.toHour == 23 ? null : _filter.toHour,
+          employeeId: _filter.employeeId,
+          page: page,
+          size: reportPrintPageSize,
+        );
+        return (pageData.rows, pageData.meta);
+      },
+    );
+    if (!mounted) return;
+    final wb = PosReportExcelBuilder.taxes(
+      l10n: l10n,
+      currency: cur,
+      periodLabel: '${_filter.fromStr} - ${_filter.toStr}',
+      rows: allRows,
+      totalTaxCollected: _data?.totalTaxCollected,
+    );
+    await saveExcelWorkbook(
+      context: context,
+      ref: ref,
+      filename: 'taxes_${_filter.fromStr}_${_filter.toStr}.xlsx',
+      workbook: wb,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -87,6 +123,11 @@ class _TaxesScreenState extends ConsumerState<TaxesScreen> {
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
+          IconButton(
+              key: const ValueKey('report-export-excel'),
+              icon: const Icon(Icons.table_view_outlined),
+              onPressed: _data == null ? null : _exportExcel,
+              tooltip: context.l10n.commonExportExcel),
           IconButton(
               icon: const Icon(Icons.refresh),
               onPressed: _load,

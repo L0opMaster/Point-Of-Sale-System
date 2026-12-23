@@ -2373,50 +2373,146 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
         );
   }
 
-  /// Prints the not-yet-paid bill of the live cart from the checkout screen.
-  /// Same document as every other pre-payment bill (`isBill`), whose Paid row
-  /// shows 0 since nothing has been charged yet.
+  /// Prints the not-yet-paid bill from the checkout screen — works for the
+  /// live walk-in cart, a single table's dining session, and a combined
+  /// multi-table payment. Same document as every other pre-payment bill
+  /// (`isBill`), whose Paid row shows 0 since nothing has been charged yet.
   Future<void> _printBillBeforePayment() async {
-    final cart = ref.read(cartProvider);
-    if (cart.items.isEmpty) return;
     final language = ref.read(appLanguageProvider);
     final l10n = AppLocalizations.of(context);
-    final company = await _companyProfile();
-    if (!mounted) return;
     final now = DateTime.now();
-    final receipt = ReceiptViewModel.fromCart(
-      language: language,
-      l10n: l10n,
-      items: cart.items,
-      subtotal: cart.total,
-      discountAmount: cart.discountAmount + cart.loyalty,
-      taxAmount: cart.taxAmount,
-      total: _displayTotal,
-      paidAmount: 0,
-      invoiceNumber: '',
-      cashierName: ref.read(currentUserProvider)?.fullName ?? '',
-      businessName: company?['businessName'] as String?,
-      businessAddress: company?['address'] as String?,
-      businessTaxIdLine: company?['taxIdLine'] as String?,
-      businessPhone: company?['phone'] as String?,
-      website: company?['website'] as String?,
-      currency: _currency,
-      saleDate: formatReceiptDate(now),
-      saleTime: formatReceiptTime(now),
-      tableNumber: ref.read(tableSelectionProvider)?.tableNumber,
-      orderMode: cart.orderMode,
-      isBill: true,
-      showUnpaidNotice: false,
-      // Settings' display rate, else the checkout's own KHR tender rate, so
-      // the Total $ row still shows when no display rate was saved.
-      localKhrUsdRate: ref.read(khrUsdExchangeRateProvider) ??
-          _rates['KHR']?.ratePerUsd,
-      isDineIn: cart.orderMode == OrderMode.dineIn,
-    );
+    final cashierName = ref.read(currentUserProvider)?.fullName ?? '';
+    final localRate = ref.read(khrUsdExchangeRateProvider);
+    final liveKhrRate = _rates['KHR']?.ratePerUsd;
+
+    final ReceiptViewModel receipt;
+    final String jobName;
+    if (_isSessionMode) {
+      final items = widget.sessionItems ?? const <DiningSessionBillItem>[];
+      if (items.isEmpty) return;
+      final company = await _companyProfile();
+      if (!mounted) return;
+
+      final openSessions = ref.read(diningSessionsProvider).sessions;
+      final byId = {for (final s in openSessions) s.id: s};
+      final sessionIds = widget.sessionIds;
+      List<TableBillSection>? tableSections;
+      List<BillTicketSummary>? tickets;
+      String? tableNumber;
+      String? customerName;
+
+      if (sessionIds != null && sessionIds.isNotEmpty) {
+        final matched = [
+          for (final id in sessionIds)
+            if (byId[id] != null) byId[id]!,
+        ];
+        if (matched.isNotEmpty) {
+          tableSections = [
+            for (final s in matched)
+              TableBillSection(
+                sessionId: s.id,
+                tableId: s.tableId,
+                tableNumber: s.tableNumber,
+                saleIds: s.orders.map((o) => o.saleId).toList(),
+                items: s.openBill?.items ?? const <DiningSessionBillItem>[],
+                tickets: s.openBill?.tickets ?? const <BillTicketSummary>[],
+                subtotal: s.openBill?.subtotal ?? 0,
+                taxAmount: s.openBill?.taxAmount ?? 0,
+                grandTotal: s.openBill?.grandTotal ?? 0,
+              ),
+          ];
+          customerName = matched
+              .map((s) => s.openBill?.customerName)
+              .firstWhere((n) => n != null && n.isNotEmpty, orElse: () => null);
+        }
+        jobName = 'combined_bill_${sessionIds.join('_')}';
+      } else {
+        final session = widget.sessionId != null ? byId[widget.sessionId!] : null;
+        tableNumber = session?.tableNumber;
+        tickets = session?.openBill?.tickets;
+        customerName = session?.openBill?.customerName;
+        jobName = 'session_bill_${widget.sessionId ?? ''}';
+      }
+
+      final subtotal = widget.sessionSubtotal ??
+          items.fold<double>(0, (sum, item) => sum + item.lineTotal);
+      receipt = ReceiptViewModel.fromSessionBill(
+        language: language,
+        l10n: l10n,
+        items: items,
+        tickets: tickets,
+        tableSections: tableSections,
+        subtotal: subtotal,
+        taxAmount: _sessionTaxAmount,
+        discountAmount: _sessionDiscountAmount + _sessionLoyaltyAmount,
+        total: _displayTotal,
+        paidAmount: 0,
+        invoiceNumber: sessionIds != null
+            ? 'Combined #${sessionIds.join('+')}'
+            : 'Session #${widget.sessionId ?? ''}',
+        cashierName: cashierName,
+        businessName: company?['businessName'] as String?,
+        businessAddress: company?['address'] as String?,
+        businessTaxIdLine: company?['taxIdLine'] as String?,
+        businessPhone: company?['phone'] as String?,
+        website: company?['website'] as String?,
+        currency: _currency,
+        saleDate: formatReceiptDate(now),
+        saleTime: formatReceiptTime(now),
+        tableNumber: tableNumber,
+        orderMode: OrderMode.dineIn,
+        exchangeRateKhr: liveKhrRate,
+        localKhrUsdRate: localRate,
+        isBill: true,
+        isDineIn: true,
+        redeemedRewardName: _sessionRedeemedReward == null
+            ? null
+            : (language == AppLanguage.km &&
+                    (_sessionRedeemedReward!.nameKm?.isNotEmpty ?? false)
+                ? _sessionRedeemedReward!.nameKm
+                : _sessionRedeemedReward!.nameEn),
+        customerName: customerName,
+      );
+    } else {
+      final cart = ref.read(cartProvider);
+      if (cart.items.isEmpty) return;
+      final company = await _companyProfile();
+      if (!mounted) return;
+      receipt = ReceiptViewModel.fromCart(
+        language: language,
+        l10n: l10n,
+        items: cart.items,
+        subtotal: cart.total,
+        discountAmount: cart.discountAmount + cart.loyalty,
+        taxAmount: cart.taxAmount,
+        total: _displayTotal,
+        paidAmount: 0,
+        invoiceNumber: '',
+        cashierName: cashierName,
+        businessName: company?['businessName'] as String?,
+        businessAddress: company?['address'] as String?,
+        businessTaxIdLine: company?['taxIdLine'] as String?,
+        businessPhone: company?['phone'] as String?,
+        website: company?['website'] as String?,
+        currency: _currency,
+        saleDate: formatReceiptDate(now),
+        saleTime: formatReceiptTime(now),
+        tableNumber: ref.read(tableSelectionProvider)?.tableNumber,
+        orderMode: cart.orderMode,
+        isBill: true,
+        showUnpaidNotice: false,
+        // Settings' display rate, else the checkout's own KHR tender rate, so
+        // the Total $ row still shows when no display rate was saved.
+        localKhrUsdRate: localRate ?? liveKhrRate,
+        isDineIn: cart.orderMode == OrderMode.dineIn,
+      );
+      jobName = 'checkout_bill';
+    }
+
     final result = await ref.read(printServiceProvider).printReceiptViewModel(
           context,
           receipt,
-          jobName: 'checkout_bill',
+          jobName: jobName,
           scaleOffset: ref.read(printFontScaleOffsetProvider),
         );
     if (!mounted) return;
@@ -2482,6 +2578,19 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     // disabled separately below.
     return PopScope(
       canPop: !_autoPrintBusy,
+      onPopInvokedWithResult: (bool didPop, Object? result) {
+        if (!didPop || _paymentState == PaymentState.completed) return;
+        final display = ref.read(customerDisplayProvider.notifier);
+        if (_isSessionMode) {
+          display.broadcastIdle();
+        } else {
+          final cart = ref.read(cartProvider);
+          display.broadcastCartState(
+            cart,
+            currencySymbol: currencySymbol(_currency),
+          );
+        }
+      },
       child: Scaffold(
         backgroundColor: PosTheme.backgroundPageOf(context),
         appBar: _buildAppBar(),
@@ -3474,24 +3583,23 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                 ),
               ),
             ],
-            if (!_isSessionMode) ...[
-              const SizedBox(height: 14),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 28),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 56,
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.print, size: 22),
-                    label: Text(context.l10n.heldTicketsPrintBill,
-                        style: const TextStyle(
-                            fontSize: 17, fontWeight: FontWeight.w700)),
-                    onPressed: _printBillBeforePayment,
-                    style: _outlinedActionStyle(context),
-                  ),
+            const SizedBox(height: 14),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 28),
+              child: SizedBox(
+                width: double.infinity,
+                height: 56,
+                child: OutlinedButton.icon(
+                  key: const ValueKey('payment-print-bill'),
+                  icon: const Icon(Icons.print, size: 22),
+                  label: Text(context.l10n.heldTicketsPrintBill,
+                      style: const TextStyle(
+                          fontSize: 17, fontWeight: FontWeight.w700)),
+                  onPressed: _printBillBeforePayment,
+                  style: _outlinedActionStyle(context),
                 ),
               ),
-            ],
+            ),
             const SizedBox(height: 24),
           ]),
         ),

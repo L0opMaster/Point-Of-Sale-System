@@ -8,6 +8,7 @@ import '../../../core/providers/store_context_provider.dart';
 import '../../../core/services/store_scoped_reads.dart';
 import '../../../core/utils/api_error_text.dart';
 import '../../../core/utils/l10n_extensions.dart';
+import '../../reports/services/report_excel_export_service.dart';
 import '../services/owner_eod_service.dart';
 import '../../../core/widgets/dialog_header.dart';
 
@@ -111,6 +112,22 @@ class _OwnerEodScreenState extends ConsumerState<OwnerEodScreen> {
     }
   }
 
+  Future<void> _exportExcel() async {
+    final report = _report;
+    if (report == null) return;
+    final wb = PosReportExcelBuilder.ownerEod(
+      l10n: context.l10n,
+      currency: readCurrency(ref),
+      report: report,
+    );
+    await saveExcelWorkbook(
+      context: context,
+      ref: ref,
+      filename: 'owner_eod_${report.summary.eodDate}.xlsx',
+      workbook: wb,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -120,6 +137,12 @@ class _OwnerEodScreenState extends ConsumerState<OwnerEodScreen> {
       appBar: AppBar(
         title: Text(l10n.ownerEodTitle),
         actions: [
+          IconButton(
+            key: const ValueKey('owner-eod-export-excel'),
+            onPressed: _loading || _report == null ? null : _exportExcel,
+            icon: const Icon(Icons.table_view_outlined),
+            tooltip: l10n.commonExportExcel,
+          ),
           IconButton(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh), tooltip: l10n.commonRefresh),
         ],
       ),

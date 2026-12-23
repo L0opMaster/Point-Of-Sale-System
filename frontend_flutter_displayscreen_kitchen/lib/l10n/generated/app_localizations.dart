@@ -415,6 +415,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Device ID copied'**
   String get deviceGateIdCopied;
+
+  /// No description provided for @loginEmailOrUsernameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Username or Email'**
+  String get loginEmailOrUsernameLabel;
+
+  /// No description provided for @kitchenModuleDisabledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Kitchen Display Module Disabled'**
+  String get kitchenModuleDisabledTitle;
+
+  /// No description provided for @kitchenModuleDisabledBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact your system vendor to enable the Kitchen Display (KDS) module.'**
+  String get kitchenModuleDisabledBody;
+
+  /// No description provided for @kitchenRefreshStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh Status'**
+  String get kitchenRefreshStatus;
+
+  /// No description provided for @kitchenOrderCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Order #{saleNumber} was cancelled'**
+  String kitchenOrderCancelled(String saleNumber);
+
+  /// No description provided for @kitchenPrintFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Print failed: {error}'**
+  String kitchenPrintFailed(String error);
+
+  /// No description provided for @kitchenLiveConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Live updates connected'**
+  String get kitchenLiveConnected;
+
+  /// No description provided for @kitchenOfflineReconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline — reconnecting'**
+  String get kitchenOfflineReconnecting;
+
+  /// No description provided for @kitchenConnectedSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get kitchenConnectedSemantic;
+
+  /// No description provided for @kitchenDisconnectedSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected'**
+  String get kitchenDisconnectedSemantic;
+
+  /// No description provided for @kitchenRefreshTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get kitchenRefreshTooltip;
+
+  /// No description provided for @kitchenOfflineBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Live updates disconnected — reconnecting automatically…'**
+  String get kitchenOfflineBanner;
+
+  /// No description provided for @kitchenSyncErrorBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not refresh kitchen tickets — tap Refresh to retry.'**
+  String get kitchenSyncErrorBanner;
+
+  /// No description provided for @kitchenQueueNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue #{number}'**
+  String kitchenQueueNumber(String number);
+
+  /// No description provided for @kitchenActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to {action}: {error}'**
+  String kitchenActionFailed(String action, String error);
+
+  /// No description provided for @kitchenMuteSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute chime'**
+  String get kitchenMuteSound;
+
+  /// No description provided for @kitchenUnmuteSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute chime'**
+  String get kitchenUnmuteSound;
+
+  /// No description provided for @kitchenDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get kitchenDismiss;
+
+  /// No description provided for @accountUsernameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get accountUsernameLabel;
+
+  /// No description provided for @accountChangeUsernameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Username'**
+  String get accountChangeUsernameTitle;
+
+  /// No description provided for @accountNewUsernameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New Username'**
+  String get accountNewUsernameLabel;
+
+  /// No description provided for @accountUsernameHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'3-50 chars: lowercase letters, numbers, . _ -'**
+  String get accountUsernameHelper;
+
+  /// No description provided for @accountUpdateUsernameButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Username'**
+  String get accountUpdateUsernameButton;
+
+  /// No description provided for @accountUsernameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your new username and current password.'**
+  String get accountUsernameRequired;
+
+  /// No description provided for @accountUsernameUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Username updated to @{username}'**
+  String accountUsernameUpdated(String username);
+
+  /// No description provided for @accountReloginPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Please sign in again.'**
+  String get accountReloginPrompt;
 }
 
 class _AppLocalizationsDelegate

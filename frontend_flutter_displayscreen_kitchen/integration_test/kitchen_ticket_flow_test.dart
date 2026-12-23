@@ -159,8 +159,13 @@ void main() {
       // standing in for a connected POS terminal — to prove every status
       // change below is actually broadcast, not just applied locally by
       // this app.
+      final ticketResp = await api.post<Map<String, dynamic>>(
+        '/api/ws/ticket',
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      final wsTicket = ticketResp.data!['ticket'] as String;
       final posSocket = await WebSocket.connect(
-        'ws://localhost:8081/ws/qr-orders?token=$token',
+        'ws://localhost:8081/ws/qr-orders?ticket=$wsTicket',
       );
       final posMessages = <Map<String, dynamic>>[];
       final posSubscription = posSocket.listen((final raw) {

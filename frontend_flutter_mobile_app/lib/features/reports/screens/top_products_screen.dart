@@ -9,6 +9,7 @@ import '../../../core/config/pos_theme.dart';
 import '../../../core/providers/language_provider.dart';
 import '../../../core/utils/bilingual.dart';
 import '../../../core/utils/l10n_extensions.dart';
+import '../services/report_excel_export_service.dart';
 import '../services/report_service.dart';
 import '../models/report_models.dart';
 import '../widgets/report_skeleton.dart';
@@ -137,6 +138,25 @@ class _TopProductsScreenState extends ConsumerState<TopProductsScreen> {
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
+          IconButton(
+            key: const ValueKey('report-export-excel'),
+            icon: const Icon(Icons.table_view_outlined),
+            onPressed: _data.isEmpty
+                ? null
+                : () => saveExcelWorkbook(
+                      context: context,
+                      ref: ref,
+                      filename: 'top_products_${_from}_$_to.xlsx',
+                      workbook: MobileReportExcelBuilder.topProducts(
+                        l10n: context.l10n,
+                        language: ref.read(appLanguageProvider),
+                        currency: readCurrency(ref),
+                        periodLabel: '$_from — $_to',
+                        rows: _data,
+                      ),
+                    ),
+            tooltip: context.l10n.commonExportExcel,
+          ),
           IconButton(
             icon: const Icon(Icons.picture_as_pdf_outlined),
             onPressed: _data.isEmpty ? null : _exportPdf,

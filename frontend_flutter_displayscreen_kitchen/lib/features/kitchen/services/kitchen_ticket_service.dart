@@ -86,4 +86,4 @@ class KitchenTicketService {
 
 final Provider<KitchenTicketService> kitchenTicketServiceProvider =
     Provider<KitchenTicketService>(
-        (final Ref ref) => KitchenTicketService(apiService));
+        (final Ref ref) => KitchenTicketService(ref.watch(apiServiceProvider)));

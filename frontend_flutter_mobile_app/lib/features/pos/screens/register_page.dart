@@ -14,10 +14,13 @@ import '../../../core/utils/l10n_extensions.dart';
 import '../../../core/widgets/connectivity_status_chip.dart';
 import '../models/cart_models.dart';
 import '../models/product_models.dart';
+import '../models/qr_order_event.dart';
 import '../providers/cart_provider.dart';
 import '../providers/category_provider.dart';
+import '../providers/held_ticket_provider.dart';
 import '../providers/order_notifications_provider.dart';
 import '../providers/product_provider.dart';
+import '../services/sale_service.dart';
 import '../widgets/category_tabs.dart';
 import '../widgets/product_grid.dart';
 import '../widgets/product_modifier_sheet.dart';
@@ -306,31 +309,181 @@ class _NotificationBell extends ConsumerWidget {
   }
 }
 
-class _NotificationList extends ConsumerWidget {
+class _NotificationList extends ConsumerStatefulWidget {
   const _NotificationList();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_NotificationList> createState() => _NotificationListState();
+}
+
+class _NotificationListState extends ConsumerState<_NotificationList> {
+  final Set<int> _busySaleIds = <int>{};
+  bool _refreshing = false;
+
+  Future<void> _refresh() async {
+    if (_refreshing) return;
+    setState(() => _refreshing = true);
+    try {
+      await ref.read(orderNotificationsProvider.notifier).refresh();
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
+    }
+  }
+
+  Future<void> _handleAction(QrOrderEvent n, {required bool accept}) async {
+    if (_busySaleIds.contains(n.saleId)) return;
+    final l10n = context.l10n;
+    if (!accept) {
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(l10n.orderNotificationsRejectConfirmTitle),
+          content: Text(l10n.orderNotificationsRejectConfirmBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(c).pop(false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(c).pop(true),
+              style: FilledButton.styleFrom(backgroundColor: PosTheme.errorRed),
+              child: Text(l10n.orderNotificationsReject),
+            ),
+          ],
+        ),
+      );
+      if (confirm != true || !mounted) return;
+    }
+
+    setState(() => _busySaleIds.add(n.saleId));
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final sales = ref.read(saleServiceProvider);
+      if (accept) {
+        await sales.acceptOrder(n.saleId);
+      } else {
+        await sales.rejectOrder(n.saleId);
+      }
+      ref.read(orderNotificationsProvider.notifier).removeBySaleId(n.saleId);
+      unawaited(ref.read(heldTicketProvider.notifier).loadHeldTickets());
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              accept
+                  ? l10n.orderNotificationsAccepted
+                  : l10n.orderNotificationsRejected,
+            ),
+          ),
+        );
+      }
+    } catch (_) {
+      // Refresh/reconcile cleanly in case another device already handled it.
+      unawaited(_refresh());
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.orderNotificationsActionFailed)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busySaleIds.remove(n.saleId));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final items = ref.watch(orderNotificationsProvider).notifications;
-    if (items.isEmpty) {
-      return SizedBox(
-        height: 160,
-        child: Center(child: Text(l10n.orderNotificationsEmpty)),
-      );
-    }
-    return ListView(
-      shrinkWrap: true,
-      children: [
-        for (final n in items)
-          ListTile(
-            leading: const Icon(Icons.receipt_long_outlined),
-            title: Text(
-              '${l10n.orderNotificationsTableLabel} ${n.tableNumber} · ${n.saleNumber}',
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.65,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.posNotifications,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  IconButton(
+                    key: const ValueKey('order-notifications-refresh'),
+                    tooltip: l10n.commonRetry,
+                    onPressed: _refreshing ? null : _refresh,
+                    icon: _refreshing
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.refresh),
+                  ),
+                ],
+              ),
             ),
-            subtitle: n.orderSource == null ? null : Text(n.orderSource!),
-          ),
-      ],
+            const Divider(height: 1),
+            if (items.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(32),
+                child: Text(l10n.orderNotificationsEmpty),
+              )
+            else
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final n in items)
+                      ListTile(
+                        leading: const Icon(Icons.receipt_long_outlined),
+                        title: Text(
+                          '${l10n.orderNotificationsTableLabel} ${n.tableNumber} · ${n.saleNumber}',
+                        ),
+                        subtitle: Text(
+                          [
+                            if (n.orderSource != null) n.orderSource!,
+                            l10n.orderNotificationsItemsCount(n.itemCount),
+                          ].join(' · '),
+                        ),
+                        trailing: _busySaleIds.contains(n.saleId)
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    key: ValueKey('order-notif-reject-${n.saleId}'),
+                                    tooltip: l10n.orderNotificationsReject,
+                                    color: PosTheme.errorRed,
+                                    icon: const Icon(Icons.close),
+                                    onPressed: () =>
+                                        _handleAction(n, accept: false),
+                                  ),
+                                  IconButton(
+                                    key: ValueKey('order-notif-accept-${n.saleId}'),
+                                    tooltip: l10n.orderNotificationsAccept,
+                                    color: PosTheme.primaryGreen,
+                                    icon: const Icon(Icons.check),
+                                    onPressed: () =>
+                                        _handleAction(n, accept: true),
+                                  ),
+                                ],
+                              ),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

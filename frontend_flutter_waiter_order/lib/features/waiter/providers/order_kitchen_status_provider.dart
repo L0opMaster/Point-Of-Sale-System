@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/auth_provider.dart';
 import '../models/kitchen_status_event.dart';
+import '../models/waiter_ticket.dart';
 import '../services/kitchen_status_events_client.dart';
 import '../services/waiter_order_service.dart';
+import '../services/waiter_ticket_service.dart';
 import 'kitchen_status_events_provider.dart';
 
 /// Live kitchen-ticket status per sale — `WAITING`/`COOKING`/`FINISHED`/
@@ -75,6 +77,10 @@ class OrderKitchenStatusNotifier extends StateNotifier<Map<int, String>> {
       }
       return;
     }
+    if (event.type == KitchenStatusEventType.heldTicketsUpdated) {
+      unawaited(_refreshTrackedActive());
+      return;
+    }
     if (event.type != KitchenStatusEventType.created &&
         event.type != KitchenStatusEventType.statusChanged) {
       return;
@@ -85,8 +91,33 @@ class OrderKitchenStatusNotifier extends StateNotifier<Map<int, String>> {
     state = {...state, event.saleId: status};
   }
 
+  Future<String?> _resolveStatusForSale(final int saleId) async {
+    final kitchenStatus =
+        await _ref.read(waiterOrderServiceProvider).getKitchenStatus(saleId);
+    if (kitchenStatus != null) return kitchenStatus;
+    try {
+      final awaiting =
+          await _ref.read(waiterTicketServiceProvider).listAwaitingKitchen();
+      for (final ticket in awaiting) {
+        if (ticket.saleId == saleId) {
+          switch (ticket.status) {
+            case WaiterTicketStatus.accepted:
+              return 'ACCEPTED';
+            case WaiterTicketStatus.submitted:
+              return 'SUBMITTED';
+            default:
+              return null;
+          }
+        }
+      }
+    } catch (_) {
+      // Best-effort fallback when no kitchen ticket exists yet.
+    }
+    return null;
+  }
+
   Future<void> _refreshTrackedActive() async {
-    const terminal = {'FINISHED', 'CANCELLED', 'REJECTED'};
+    const terminal = {'FINISHED', 'CANCELLED', 'REJECTED', 'CUSTOMER_RECEIVED'};
     final activeIds = [
       for (final saleId in _checkedSaleIds)
         if (!terminal.contains(state[saleId])) saleId,
@@ -94,9 +125,7 @@ class OrderKitchenStatusNotifier extends StateNotifier<Map<int, String>> {
     for (final saleId in activeIds) {
       if (!mounted) return;
       try {
-        final status = await _ref
-            .read(waiterOrderServiceProvider)
-            .getKitchenStatus(saleId);
+        final status = await _resolveStatusForSale(saleId);
         if (status != null && mounted) {
           state = {...state, saleId: status};
         }
@@ -113,8 +142,7 @@ class OrderKitchenStatusNotifier extends StateNotifier<Map<int, String>> {
     if (_checkedSaleIds.contains(saleId)) return;
     _checkedSaleIds.add(saleId);
     try {
-      final status =
-          await _ref.read(waiterOrderServiceProvider).getKitchenStatus(saleId);
+      final status = await _resolveStatusForSale(saleId);
       if (status == null || !mounted) return;
       state = {...state, saleId: status};
     } catch (e) {

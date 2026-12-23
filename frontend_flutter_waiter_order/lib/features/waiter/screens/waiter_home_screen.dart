@@ -49,14 +49,20 @@ class WaiterHomeScreen extends ConsumerWidget {
               children: [
                 const Icon(Icons.extension_off_outlined, size: 56),
                 const SizedBox(height: 16),
-                const Text('Dining & Waiter Module Disabled', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                Text(
+                  l10n.waiterModuleDisabledTitle,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                ),
                 const SizedBox(height: 8),
-                const Text('Contact your system vendor to enable the Dining & Waiter module.', textAlign: TextAlign.center),
+                Text(
+                  l10n.waiterModuleDisabledBody,
+                  textAlign: TextAlign.center,
+                ),
                 const SizedBox(height: 20),
                 ElevatedButton.icon(
                   onPressed: () => ref.read(authProvider.notifier).refreshMe(),
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Refresh Status'),
+                  label: Text(l10n.waiterRefreshStatus),
                 ),
               ],
             ),
@@ -64,10 +70,11 @@ class WaiterHomeScreen extends ConsumerWidget {
         ),
       );
     }
-    if (user?.hasModule(ModuleKeys.kitchenDisplay) ?? true) {
-      ref.watch(kitchenStatusEventsProvider);
-      ref.watch(catalogRefreshProvider);
-    }
+    // Waiter needs /ws/qr-orders whenever DINING_WAITER is enabled, even when
+    // KDS (KITCHEN_DISPLAY) is off — otherwise ORDER_ACCEPTED, ORDER_REJECTED,
+    // HELD_TICKETS_UPDATED, and CATALOG_UPDATED never reach this screen.
+    ref.watch(kitchenStatusEventsProvider);
+    ref.watch(catalogRefreshProvider);
 
     return Scaffold(
       appBar: AppBar(

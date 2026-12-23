@@ -119,6 +119,10 @@ class LocalHeldService implements HeldTicketService {
       store.values.toList();
 
   @override
+  Future<List<Map<String, dynamic>>> readCachedHeldTickets() async =>
+      const <Map<String, dynamic>>[];
+
+  @override
   Future<Map<String, dynamic>?> holdTicket(
       {required final Map<String, dynamic> ticketData}) async {
     final String id = (_next++).toString();

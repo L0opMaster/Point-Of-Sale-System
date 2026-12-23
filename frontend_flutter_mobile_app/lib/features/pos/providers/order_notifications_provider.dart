@@ -81,6 +81,9 @@ class OrderNotificationsNotifier
         currentUserProvider.select((u) => u?.id),
         (previous, next) {
           if (previous != next) {
+            _seenKeys.clear();
+            _resolvedSaleIds.clear();
+            _fetchSeq++;
             state = const OrderNotificationsState();
           }
         },
@@ -90,42 +93,89 @@ class OrderNotificationsNotifier
 
   final Ref _ref;
   StreamSubscription<QrOrderEvent>? _subscription;
+  int _fetchSeq = 0;
 
   Future<void> _fetchMissedNotifications() async {
     final user = _ref.read(currentUserProvider);
     final bool allowed = (user?.hasModule(ModuleKeys.diningWaiter) ?? true) ||
         (user?.hasModule(ModuleKeys.qrMenu) ?? true);
     if (!allowed) return;
+    final int seq = ++_fetchSeq;
     try {
       final pending = await _ref
           .read(saleServiceProvider)
           .getPendingReviewNotifications();
-      // Oldest first from the backend — feeding them through the same
-      // per-event handler in that order leaves the newest at the front,
-      // exactly as if they'd arrived live one at a time.
+      if (!mounted || seq != _fetchSeq) return;
+
+      final pendingEvents = <QrOrderEvent>[];
+      final pendingSaleIds = <int>{};
       for (final json in pending) {
-        _handleEvent(QrOrderEvent.fromJson(json));
+        final event = QrOrderEvent.fromJson(json);
+        if (event.type != QrOrderEventType.orderNotification) continue;
+        if (event.saleId > 0) {
+          if (_resolvedSaleIds.contains(event.saleId)) continue;
+          pendingSaleIds.add(event.saleId);
+        }
+        pendingEvents.add(event);
+      }
+
+      // Reconcile against authoritative server SUBMITTED list so stale
+      // notifications accepted/rejected on another device disappear on
+      // reconnect or manual Refresh.
+      final retained = <QrOrderEvent>[];
+      var removedCount = 0;
+      for (final existing in state.notifications) {
+        if (pendingSaleIds.contains(existing.saleId)) {
+          retained.add(existing);
+        } else {
+          removedCount++;
+        }
+      }
+      if (removedCount > 0) {
+        state = state.copyWith(
+          notifications: retained,
+          unreadCount:
+              (state.unreadCount - removedCount).clamp(0, state.unreadCount),
+        );
+      }
+
+      for (final event in pendingEvents) {
+        if (event.saleId > 0 &&
+            state.notifications.any((n) => n.saleId == event.saleId)) {
+          continue;
+        }
+        _handleEvent(event);
       }
     } catch (e) {
       debugPrint('Failed to fetch missed order notifications: $e');
     }
   }
 
-  /// A long-running POS session shouldn't accumulate an unbounded list —
-  /// oldest notifications simply drop off once the cashier has plenty of
-  /// more recent ones to review. Doesn't affect [unreadCount], which counts
-  /// every arrival regardless of whether it's still in the capped list.
   static const int _maxNotifications = 50;
-
-  /// Same defensive replay guard as [QrOrderEventsNotifier] — a
-  /// dropped/reconnected socket could in theory replay an event; this is a
-  /// second, independent listener on the same stream, so it needs its own
-  /// dedupe rather than assuming that notifier's guard already covered it.
   static const int _maxSeenKeys = 50;
   final Queue<String> _seenKeys = Queue<String>();
 
+  static const int _maxResolvedSaleIds = 100;
+  final Queue<int> _resolvedSaleIds = Queue<int>();
+
+  void _markResolved(int saleId) {
+    if (saleId <= 0 || _resolvedSaleIds.contains(saleId)) return;
+    _resolvedSaleIds.addLast(saleId);
+    if (_resolvedSaleIds.length > _maxResolvedSaleIds) {
+      _resolvedSaleIds.removeFirst();
+    }
+  }
+
   void _handleEvent(QrOrderEvent event) {
+    if (event.type == QrOrderEventType.orderAccepted ||
+        event.type == QrOrderEventType.orderRejected) {
+      if (event.saleId > 0) {
+        removeBySaleId(event.saleId);
+      }
+      return;
+    }
     if (event.type != QrOrderEventType.orderNotification) return;
+    if (event.saleId > 0 && _resolvedSaleIds.contains(event.saleId)) return;
     if (_seenKeys.contains(event.dedupeKey)) return;
     _seenKeys.addLast(event.dedupeKey);
     if (_seenKeys.length > _maxSeenKeys) _seenKeys.removeFirst();
@@ -139,36 +189,29 @@ class OrderNotificationsNotifier
     );
   }
 
-  /// Manual refresh for the notification dialog's refresh button — covers
-  /// the case where the live socket was silently dropped (backgrounded app,
-  /// flaky network) and hasn't reconnected yet on its own: nudges
-  /// [QrOrderEventsNotifier] to reconnect if needed, then re-runs the same
-  /// catch-up fetch used on a fresh connect, so any orders missed while
-  /// disconnected show up without the cashier having to log out/in.
   Future<void> refresh() async {
     await _ref.read(qrOrderEventsProvider.notifier).reconnectIfNeeded();
     await _fetchMissedNotifications();
   }
 
-  /// Called when the cashier opens the notification list — the list itself
-  /// stays (so they can still scroll back through recent orders), only the
-  /// badge count clears.
   void markAllRead() {
     if (state.unreadCount == 0) return;
     state = state.copyWith(unreadCount: 0);
   }
 
-  /// Drops every notification for [saleId] from the list — called once an
-  /// order has been accepted or rejected, so it stops showing up as
-  /// something still needing review. Removes *every* matching entry (not
-  /// just the tapped one) in case the same sale ever produced more than one
-  /// notification (e.g. a later round added before the first was reviewed).
+  /// Drops every notification for [saleId] from the list and decrements
+  /// [unreadCount] cleanly — called once accepted/rejected locally or via
+  /// live ORDER_ACCEPTED/ORDER_REJECTED event.
   void removeBySaleId(int saleId) {
-    if (!state.notifications.any((n) => n.saleId == saleId)) return;
+    _markResolved(saleId);
+    final remaining =
+        state.notifications.where((n) => n.saleId != saleId).toList();
+    final removedCount = state.notifications.length - remaining.length;
+    if (removedCount == 0) return;
     state = state.copyWith(
-      notifications: state.notifications
-          .where((n) => n.saleId != saleId)
-          .toList(),
+      notifications: remaining,
+      unreadCount:
+          (state.unreadCount - removedCount).clamp(0, state.unreadCount),
     );
   }
 

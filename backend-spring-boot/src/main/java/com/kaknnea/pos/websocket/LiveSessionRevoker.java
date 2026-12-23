@@ -55,8 +55,14 @@ public class LiveSessionRevoker {
     @TransactionalEventListener(fallbackExecution = true)
     public void onRevocation(LiveSessionRevocationEvent event) {
         int relayClosed = 0;
-        if (pairingCodes != null && event.terminalId() != null) {
-            for (String code : pairingCodes.revokeTerminalAndReturnCodes(event.terminalId())) {
+        if (pairingCodes != null) {
+            java.util.List<String> revokedCodes = java.util.List.of();
+            if (event.terminalId() != null) {
+                revokedCodes = pairingCodes.revokeTerminalAndReturnCodes(event.terminalId());
+            } else if (event.userId() != null) {
+                revokedCodes = pairingCodes.revokeUserAndReturnCodes(event.userId());
+            }
+            for (String code : revokedCodes) {
                 if (customerDisplayHandler != null) {
                     relayClosed += customerDisplayHandler.closeSession(code, event.reason());
                 }
@@ -97,6 +103,16 @@ public class LiveSessionRevoker {
             if (why != null) {
                 broadcastService.close(session, why);
                 closed++;
+            }
+        }
+        if (pairingCodes != null) {
+            for (String code : pairingCodes.purgeExpiredAndReturnCodes()) {
+                if (customerDisplayHandler != null) {
+                    closed += customerDisplayHandler.closeSession(code, "Pairing expired");
+                }
+                if (scannerRelayHandler != null) {
+                    closed += scannerRelayHandler.closeSession(code, "Pairing expired");
+                }
             }
         }
         if (closed > 0) {

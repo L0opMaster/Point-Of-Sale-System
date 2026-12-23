@@ -168,5 +168,25 @@
   "enrollSubmit": "Enroll and sign in",
   "enrollCodeInvalid": "That code is not valid (unknown, already used or expired).",
   "deviceGateCopyId": "Copy Device ID",
-  "deviceGateIdCopied": "Device ID copied"
+  "deviceGateIdCopied": "Device ID copied",
+  "loginEmailOrUsernameLabel": "Username or Email",
+  "waiterModuleDisabledTitle": "Dining & Waiter Module Disabled",
+  "waiterModuleDisabledBody": "Contact your system vendor to enable the Dining & Waiter module.",
+  "waiterRefreshStatus": "Refresh Status",
+  "productOutOfStockBadge": "86 / Out",
+  "productStockLimitReached": "Only {qty} available in stock",
+  "@productStockLimitReached": {
+    "placeholders": { "qty": { "type": "String" } }
+  },
+  "accountUsernameLabel": "Username",
+  "accountChangeUsernameTitle": "Change Username",
+  "accountNewUsernameLabel": "New Username",
+  "accountUsernameHelper": "3-50 chars: lowercase letters, numbers, . _ -",
+  "accountUpdateUsernameButton": "Update Username",
+  "accountUsernameRequired": "Enter your new username and current password.",
+  "accountUsernameUpdated": "Username updated to @{username}",
+  "@accountUsernameUpdated": {
+    "placeholders": { "username": { "type": "String" } }
+  },
+  "accountReloginPrompt": "Please sign in again."
 }

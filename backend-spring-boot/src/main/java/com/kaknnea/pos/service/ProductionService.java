@@ -325,6 +325,8 @@ public class ProductionService {
         // Add produced output to stock
         Product outputProduct = recipe.getOutputProduct();
         lockProduct(outputProduct);
+        BigDecimal netProducedQty = producedQty.subtract(wasteQty);
+        BigDecimal onHandBefore = stockItemRepository.totalOnHandLocked(outputProduct.getId());
         StockItem outputStock = stockItemRepository
                 .findByProductIdAndStoreIdForUpdate(outputProduct.getId(), store.getId())
                 .orElseGet(() -> {
@@ -338,9 +340,15 @@ public class ProductionService {
         // Waste is part of what came off the line but never reaches the shelf,
         // so stock rises by produced - waste — the same net the two movements
         // below add up to (PRODUCTION_IN +produced, WASTE -waste).
-        outputStock.setQuantity(outputStock.getQuantity().add(producedQty).subtract(wasteQty));
+        outputStock.setQuantity(outputStock.getQuantity().add(netProducedQty));
         outputStock.setLowStockThreshold(outputProduct.getLowStockThreshold());
         stockItemRepository.save(outputStock);
+        BigDecimal outputBatchUnitCost = computeProductionUnitCost(lines, netProducedQty);
+        if (outputBatchUnitCost != null) {
+            outputProduct.setCost(WeightedAverageCost.fold(
+                    outputProduct.getCost(), onHandBefore, netProducedQty, outputBatchUnitCost));
+            productRepository.save(outputProduct);
+        }
         postMovement(store, outputProduct, producedQty,
                 "PRODUCTION_IN", "Production output: " + recipe.getName());
 
@@ -575,5 +583,34 @@ public class ProductionService {
             return lr;
         }).toList());
         return response;
+    }
+
+    /**
+     * Calculates per-unit cost of net produced output from consumed ingredient costs.
+     * Returns null when there are no consumed ingredient lines or any consumed ingredient
+     * lacks a recorded cost, leaving the output product's existing cost untouched.
+     */
+    private BigDecimal computeProductionUnitCost(List<ProductionOrderLine> lines, BigDecimal netProducedQty) {
+        if (lines == null || lines.isEmpty() || netProducedQty == null || netProducedQty.signum() <= 0) {
+            return null;
+        }
+        BigDecimal totalCost = BigDecimal.ZERO;
+        boolean anyConsumed = false;
+        for (ProductionOrderLine line : lines) {
+            BigDecimal consumed = line.getConsumedQuantity();
+            if (consumed == null || consumed.signum() <= 0) {
+                continue;
+            }
+            anyConsumed = true;
+            BigDecimal compCost = line.getComponentProduct() == null ? null : line.getComponentProduct().getCost();
+            if (compCost == null) {
+                return null;
+            }
+            totalCost = totalCost.add(compCost.multiply(consumed));
+        }
+        if (!anyConsumed) {
+            return null;
+        }
+        return totalCost.divide(netProducedQty, 2, RoundingMode.HALF_UP);
     }
 }

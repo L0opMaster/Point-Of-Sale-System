@@ -149,7 +149,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                       width: 84,
                       height: 84,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Icon(
+                      errorBuilder: (_, _, _) => Icon(
                         Icons.tv,
                         size: 72,
                         color: ref.watch(mainColorProvider),
@@ -213,7 +213,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                   ],
                   decoration: InputDecoration(
                     labelText: strings.pairingCodeLabel,
-                    hintText: 'e.g. AB23CD45',
+                    hintText: strings.pairingCodeHint,
                     border: const OutlineInputBorder(),
                   ),
                 ),

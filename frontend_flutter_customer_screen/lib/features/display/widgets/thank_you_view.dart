@@ -49,7 +49,7 @@ class ThankYouView extends StatelessWidget {
                   '${strings.total}: ${_money(receipt.total)}',
                   style: const TextStyle(color: Colors.white, fontSize: 20),
                 ),
-                if (receipt.change > 0) ...[
+                if (isPositiveDisplayAmount(receipt.currencySymbol, receipt.change)) ...[
                   const SizedBox(height: 8),
                   Text(
                     '${strings.change}: ${_money(receipt.change)}',

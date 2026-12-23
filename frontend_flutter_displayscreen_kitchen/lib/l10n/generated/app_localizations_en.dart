@@ -177,4 +177,97 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deviceGateIdCopied => 'Device ID copied';
+
+  @override
+  String get loginEmailOrUsernameLabel => 'Username or Email';
+
+  @override
+  String get kitchenModuleDisabledTitle => 'Kitchen Display Module Disabled';
+
+  @override
+  String get kitchenModuleDisabledBody =>
+      'Contact your system vendor to enable the Kitchen Display (KDS) module.';
+
+  @override
+  String get kitchenRefreshStatus => 'Refresh Status';
+
+  @override
+  String kitchenOrderCancelled(String saleNumber) {
+    return 'Order #$saleNumber was cancelled';
+  }
+
+  @override
+  String kitchenPrintFailed(String error) {
+    return 'Print failed: $error';
+  }
+
+  @override
+  String get kitchenLiveConnected => 'Live updates connected';
+
+  @override
+  String get kitchenOfflineReconnecting => 'Offline — reconnecting';
+
+  @override
+  String get kitchenConnectedSemantic => 'Connected';
+
+  @override
+  String get kitchenDisconnectedSemantic => 'Disconnected';
+
+  @override
+  String get kitchenRefreshTooltip => 'Refresh';
+
+  @override
+  String get kitchenOfflineBanner =>
+      'Live updates disconnected — reconnecting automatically…';
+
+  @override
+  String get kitchenSyncErrorBanner =>
+      'Could not refresh kitchen tickets — tap Refresh to retry.';
+
+  @override
+  String kitchenQueueNumber(String number) {
+    return 'Queue #$number';
+  }
+
+  @override
+  String kitchenActionFailed(String action, String error) {
+    return 'Failed to $action: $error';
+  }
+
+  @override
+  String get kitchenMuteSound => 'Mute chime';
+
+  @override
+  String get kitchenUnmuteSound => 'Unmute chime';
+
+  @override
+  String get kitchenDismiss => 'Dismiss';
+
+  @override
+  String get accountUsernameLabel => 'Username';
+
+  @override
+  String get accountChangeUsernameTitle => 'Change Username';
+
+  @override
+  String get accountNewUsernameLabel => 'New Username';
+
+  @override
+  String get accountUsernameHelper =>
+      '3-50 chars: lowercase letters, numbers, . _ -';
+
+  @override
+  String get accountUpdateUsernameButton => 'Update Username';
+
+  @override
+  String get accountUsernameRequired =>
+      'Enter your new username and current password.';
+
+  @override
+  String accountUsernameUpdated(String username) {
+    return 'Username updated to @$username';
+  }
+
+  @override
+  String get accountReloginPrompt => 'Please sign in again.';
 }

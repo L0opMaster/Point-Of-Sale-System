@@ -30,6 +30,12 @@ abstract class HeldTicketService {
   /// Fetch held tickets (raw JSON maps)
   Future<List<Map<String, dynamic>>> fetchHeldTickets();
 
+  /// Reads locally cached held-ticket snapshots (offline-created + read
+  /// snapshots) without waiting for network, never granting `in_progress`
+  /// locks. Implementations without local caching return an empty list.
+  Future<List<Map<String, dynamic>>> readCachedHeldTickets() async =>
+      const <Map<String, dynamic>>[];
+
   /// Hold a ticket. Returns the created/updated ticket (including its
   /// backend `id`) on success, or null on failure.
   Future<Map<String, dynamic>?> holdTicket(
@@ -160,22 +166,60 @@ class LocalHeldTicketService extends HeldTicketService {
 class ApiHeldTicketService extends HeldTicketService {
   ApiHeldTicketService(super.api, super.cartService);
 
+  static List<Map<String, dynamic>> _mergeLocalAndSnapshots(
+    final List<Map<String, dynamic>> local,
+    final List<Map<String, dynamic>> snapshots,
+  ) {
+    if (local.isEmpty) return snapshots;
+    if (snapshots.isEmpty) return local;
+    final seenIds = local.map((e) => e['id']?.toString()).whereType<String>().toSet();
+    return <Map<String, dynamic>>[
+      ...local,
+      ...snapshots.where((s) => !seenIds.contains(s['id']?.toString())),
+    ];
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> readCachedHeldTickets() async {
+    final storeId = StoreScopedReads.currentStoreId;
+    List<Map<String, dynamic>> local = const <Map<String, dynamic>>[];
+    List<Map<String, dynamic>> cached = const <Map<String, dynamic>>[];
+    try {
+      local = await OfflineDatabase.instance.listHeldTickets(storeId: storeId);
+    } catch (_) {}
+    try {
+      cached = await OfflineDatabase.instance
+          .getCachedServerHeldTickets(storeId: storeId);
+    } catch (_) {}
+    return _mergeLocalAndSnapshots(local, cached);
+  }
+
   @override
   Future<List<Map<String, dynamic>>> fetchHeldTickets() async {
+    final storeId = StoreScopedReads.currentStoreId;
     List<Map<String, dynamic>> local = const <Map<String, dynamic>>[];
     try {
-      local = await OfflineDatabase.instance.listHeldTickets(
-        storeId: StoreScopedReads.currentStoreId,
-      );
+      local = await OfflineDatabase.instance.listHeldTickets(storeId: storeId);
     } catch (_) {}
     try {
       final resp = await api.get<List<dynamic>>(HeldTicketService.endpoint);
-      final remote = resp.cast<Map<String, dynamic>>();
+      final remote = resp
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+      try {
+        await OfflineDatabase.instance
+            .replaceCachedServerHeldTickets(remote, storeId: storeId);
+      } catch (_) {}
       if (local.isEmpty) return remote;
       return <Map<String, dynamic>>[...local, ...remote];
     } on NetworkUnavailableException {
-      if (!kIsWeb) return local;
-      rethrow;
+      List<Map<String, dynamic>> cached = const <Map<String, dynamic>>[];
+      try {
+        cached = await OfflineDatabase.instance
+            .getCachedServerHeldTickets(storeId: storeId);
+      } catch (_) {}
+      return _mergeLocalAndSnapshots(local, cached);
     }
   }
 
@@ -194,6 +238,8 @@ class ApiHeldTicketService extends HeldTicketService {
     if (!payload.containsKey('storeId') && StoreScopedReads.currentStoreId != null) {
       payload['storeId'] = StoreScopedReads.currentStoreId;
     }
+    final isServerTicket =
+        payload['id'] != null && !_isLocalTicketId(payload['id']);
     if (_isLocalTicketId(payload['id'])) {
       return OfflineDatabase.instance.upsertHeldTicket(payload);
     }
@@ -203,8 +249,10 @@ class ApiHeldTicketService extends HeldTicketService {
         data: payload,
       );
     } on NetworkUnavailableException {
-      if (kIsWeb) rethrow;
-      return OfflineDatabase.instance.upsertHeldTicket(payload);
+      if (!isServerTicket) {
+        return OfflineDatabase.instance.upsertHeldTicket(payload);
+      }
+      rethrow;
     }
   }
 

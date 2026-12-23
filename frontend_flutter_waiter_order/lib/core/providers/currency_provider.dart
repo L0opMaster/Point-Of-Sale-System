@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/api_service.dart';
+import 'auth_provider.dart';
 
 const _cachedCurrencyCodeKey = 'cached_currency_code';
 const _cachedTaxInclusiveKey = 'cached_tax_inclusive';
@@ -12,15 +13,19 @@ const _cachedTaxInclusiveKey = 'cached_tax_inclusive';
 final taxInclusiveProvider = StateProvider<bool>((ref) => false);
 
 /// Fetches the store's currency code from the backend settings
-/// (e.g., "KHR", "USD") once and caches it for the lifetime of the app.
-/// Falls back to the last-known-good SharedPreferences value on a failed
-/// request instead of silently hardcoding 'KHR'.
+/// (e.g., "KHR", "USD") when authenticated and refreshes on catalog/settings
+/// updates. Falls back to the last-known-good SharedPreferences value on a
+/// failed request instead of silently hardcoding 'KHR'.
 final currencyCodeProvider = FutureProvider<String>((ref) async {
+  final isAuth = ref.watch(isAuthenticatedProvider);
   final prefs = await SharedPreferences.getInstance();
   final cached = prefs.getString(_cachedCurrencyCodeKey);
   final cachedInclusive = prefs.getBool(_cachedTaxInclusiveKey);
   if (cachedInclusive != null) {
     ref.read(taxInclusiveProvider.notifier).state = cachedInclusive;
+  }
+  if (!isAuth) {
+    return cached ?? 'KHR';
   }
   final api = ref.read(apiServiceProvider);
   try {

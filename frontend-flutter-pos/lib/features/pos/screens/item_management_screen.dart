@@ -1203,8 +1203,8 @@ class ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     _barcodeCtl = TextEditingController(text: p?.barcode ?? '');
     _priceCtl = TextEditingController(
         text: p != null ? p.price.toStringAsFixed(2) : '');
-    _costCtl =
-        TextEditingController(text: p != null ? p.cost.toStringAsFixed(2) : '');
+    _costCtl = TextEditingController(
+        text: p != null && !p.costUnset ? p.cost.toStringAsFixed(2) : '');
     _currentCost = p?.cost ?? 0;
     // Shown/entered as a percentage (e.g. "8"), stored as a fraction (0.08)
     // — matches the convention the old store-wide Settings → Tax field used.
@@ -1567,7 +1567,9 @@ class ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     try {
       final service = ref.read(productServiceProvider);
       final price = double.tryParse(_priceCtl.text) ?? 0;
-      final cost = double.tryParse(_costCtl.text) ?? 0;
+      final rawCostText = _costCtl.text.trim();
+      final double? parsedCost =
+          rawCostText.isEmpty ? null : double.tryParse(rawCostText);
       // Blank is fine while Taxable is off (a rate can stay on file unused).
       final taxRatePercent = double.tryParse(_taxRateCtl.text.trim()) ?? 0;
       // a new item the user may not stock opens with no stock at all (the field is hidden, and the server would ignore it anyway)
@@ -1598,7 +1600,10 @@ class ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             ? null
             : _descriptionCtl.text.trim(),
         // Editing never changes the cost (the server ignores it anyway): send the one on record.
-        cost: widget.isEdit ? _currentCost : cost,
+        cost: widget.isEdit ? _currentCost : (parsedCost ?? 0),
+        costUnset: widget.isEdit
+            ? (widget.product?.costUnset ?? false)
+            : parsedCost == null,
         price: price,
         taxRate: taxRatePercent / 100,
         taxEnabled: _taxEnabled,
@@ -1926,7 +1931,12 @@ class ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                     readOnly: widget.isEdit,
                     decoration: InputDecoration(
                       labelText: context.l10n.formCost,
-                      helperText: widget.isEdit ? context.l10n.itemManagementCostReadOnlyHint : null,
+                      hintText: (widget.isEdit && (widget.product?.costUnset ?? false))
+                          ? context.l10n.itemManagementCostNotSet
+                          : null,
+                      helperText: widget.isEdit
+                          ? context.l10n.itemManagementCostReadOnlyHint
+                          : context.l10n.itemManagementCostOptionalHint,
                       helperMaxLines: 3,
                       prefixText: '${currencySymbol(watchCurrency(ref))} ',
                       border: const OutlineInputBorder(),

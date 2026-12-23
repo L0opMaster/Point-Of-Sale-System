@@ -298,10 +298,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ElevatedButton), findsNothing);
       expect(find.byType(FilledButton), findsNothing);
-      // the only buttons are the two print outputs (printing changes nothing)
-      expect(find.byType(OutlinedButton), findsNWidgets(2));
+      // the only buttons are the two print outputs and Excel export (output only)
+      expect(find.byType(OutlinedButton), findsNWidgets(3));
       expect(_k('x-report-print-80mm'), findsOneWidget);
       expect(_k('x-report-print-a4'), findsOneWidget);
+      expect(_k('x-report-export-excel'), findsOneWidget);
       expect(find.byType(TextButton), findsNothing);
       expect(find.byType(TextField), findsNothing);
       // the one action is Refresh, in the app bar

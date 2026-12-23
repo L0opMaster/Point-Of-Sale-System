@@ -8,6 +8,8 @@ import '../../core/format/currency.dart';
 import '../../core/widgets/data_view.dart';
 import '../../core/widgets/period_picker.dart';
 import '../employees/employee_form_screen.dart' show apiErrorText;
+import '../reports/report_excel_export.dart';
+import '../reports/report_widgets.dart';
 import '../shell/nav_state.dart';
 import 'finance_api.dart';
 
@@ -100,7 +102,32 @@ class _FinanceListScreenState extends ConsumerState<FinanceListScreen> {
         ),
       ),
     ];
+    final String needle = _search.text.trim().toLowerCase();
+    final List<FinanceEntry>? visibleForExport = rows.valueOrNull == null
+        ? null
+        : [
+            for (final e in rows.valueOrNull!)
+              if ((_category == null || e.categoryId == _category) &&
+                  (needle.isEmpty || [e.description, e.payerName, e.note, e.number].any((v) => (v ?? '').toLowerCase().contains(needle))))
+                e,
+          ];
+    final String scope = reportScopeLabel(ref);
     final actions = [
+      ExcelExportButton(
+        enabled: visibleForExport != null && visibleForExport.isNotEmpty,
+        onExport: () => saveAdminWorkbook(
+          context,
+          ref,
+          '${_kind.route}_${AdminReportExcelBuilder.spanFileToken(_span)}.xlsx',
+          AdminReportExcelBuilder.financeEntries(
+            kind: _kind,
+            rows: visibleForExport!,
+            span: _span,
+            scopeLabel: scope,
+            currency: currency,
+          ),
+        ),
+      ),
       if (_kind.can(me, 'CREATE'))
         FilledButton.icon(
           key: const ValueKey('finance-add'),

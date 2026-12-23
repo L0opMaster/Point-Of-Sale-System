@@ -131,7 +131,12 @@ class KitchenTicketEscPosBuilder {
     // board never disagree on how an order is described.
     bytes += generator.text(
       _sanitizeAscii(
-          ticket.tableNumber != null ? 'TABLE ${ticket.tableNumber}' : 'TAKEAWAY'),
+        ticket.tableNumber != null
+            ? 'TABLE ${ticket.tableNumber}'
+            : (ticket.waitingNumber != null && ticket.waitingNumber!.isNotEmpty
+                ? 'QUEUE #${ticket.waitingNumber}'
+                : 'TAKEAWAY'),
+      ),
       styles: const PosStyles(
         align: PosAlign.center,
         bold: true,

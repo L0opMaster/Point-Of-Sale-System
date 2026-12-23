@@ -8,6 +8,7 @@ import '../../core/widgets/data_view.dart';
 import '../../core/widgets/period_picker.dart';
 import '../employees/employee_form_screen.dart' show apiErrorText;
 import 'report_api.dart';
+import 'report_excel_export.dart';
 import 'report_widgets.dart';
 
 /// Owner End-of-Day (`OWNER_REPORT_VIEW`), ported from POS:
@@ -60,6 +61,7 @@ class _OwnerEodScreenState extends ConsumerState<OwnerEodScreen> {
     final AsyncValue<OwnerEodReport> async = ref.watch(ownerEodProvider(_iso));
     final String cur = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
 
+    final String scope = reportScopeLabel(ref);
     return DataView(
       filters: [
         ActionChip(
@@ -68,9 +70,23 @@ class _OwnerEodScreenState extends ConsumerState<OwnerEodScreen> {
           label: Text(_iso),
           onPressed: _pickDate,
         ),
-        Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(reportScopeLabel(ref))),
+        Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(scope)),
       ],
       actions: [
+        ExcelExportButton(
+          enabled: async.valueOrNull != null,
+          onExport: () => saveAdminWorkbook(
+            context,
+            ref,
+            'owner_eod_$_iso.xlsx',
+            AdminReportExcelBuilder.ownerEod(
+              report: async.valueOrNull!,
+              iso: _iso,
+              scopeLabel: scope,
+              currency: cur,
+            ),
+          ),
+        ),
         FilledButton.icon(
           key: const ValueKey('eod-run-snapshot'),
           onPressed: _running ? null : _runSnapshot,

@@ -252,7 +252,10 @@ class KitchenTicketPrintDocument extends StatelessWidget {
           Text(
             ticket.tableNumber != null
                 ? l10n.ticketTable(ticket.tableNumber!)
-                : l10n.ticketTakeaway,
+                : (ticket.waitingNumber != null &&
+                        ticket.waitingNumber!.isNotEmpty
+                    ? l10n.kitchenQueueNumber(ticket.waitingNumber!)
+                    : l10n.ticketTakeaway),
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           if (time != null) ...[

@@ -31,6 +31,7 @@ Future<Uint8List> buildProfitLossPdf({
     businessAddress: '${company['address'] ?? ''}',
     businessPhone: '${company['phone'] ?? ''}',
     details: [
+      MapEntry(l10n.profitModeLabel, report.profitMode),
       MapEntry(l10n.profitSalesRevenue, money(report.salesRevenue)),
       MapEntry(l10n.profitOtherIncome, money(report.otherIncome)),
       MapEntry(l10n.profitTotalIncome, money(report.totalIncome)),
@@ -39,6 +40,8 @@ Future<Uint8List> buildProfitLossPdf({
         l10n.profitGrossProfit,
         '${money(report.grossProfit)}  (${l10n.profitGrossMargin} ${_pct(report.grossMarginPercent)})',
       ),
+      if (report.isPurchasesMode || report.supplierPurchases != 0)
+        MapEntry(l10n.profitSupplierPurchases, money(report.supplierPurchases)),
       MapEntry(l10n.profitExpenses, money(report.operatingExpenses)),
       MapEntry(
         l10n.profitDailyPurchases,
@@ -47,6 +50,11 @@ Future<Uint8List> buildProfitLossPdf({
             : l10n.profitDailyPurchasesExcluded,
       ),
       MapEntry(l10n.profitTaxMemo, money(report.taxCollected)),
+      if (report.inventoryContext != null)
+        MapEntry(
+          l10n.profitInventoryContextTitle,
+          '${l10n.profitInventoryReceived}: ${money(report.inventoryContext!.receivedValue)} · ${l10n.profitInventoryStockValuation}: ${money(report.inventoryContext!.stockValuation)}',
+        ),
       if (!report.costComplete)
         MapEntry(
           l10n.profitCogs,

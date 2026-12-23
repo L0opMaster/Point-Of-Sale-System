@@ -46,6 +46,8 @@ class _PairingQrScanScreenState extends State<PairingQrScanScreen> {
     );
   }
 
+  bool _handled = false;
+
   @override
   void dispose() {
     unawaited(_cameraController.dispose());
@@ -81,6 +83,8 @@ class _PairingQrScanScreenState extends State<PairingQrScanScreen> {
       setState(() => _error = _wrongTypeMessage(context, data.type));
       return;
     }
+    if (_handled) return;
+    _handled = true;
 
     Navigator.of(context).pop(data);
   }
@@ -109,7 +113,11 @@ class _PairingQrScanScreenState extends State<PairingQrScanScreen> {
           IconButton(
             tooltip: context.l10n.phoneScanScreenFlashlight,
             icon: const Icon(Icons.flashlight_on_outlined),
-            onPressed: _cameraController.toggleTorch,
+            onPressed: () async {
+              try {
+                await _cameraController.toggleTorch();
+              } catch (_) {}
+            },
           ),
         ],
       ),

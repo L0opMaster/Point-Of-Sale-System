@@ -74,14 +74,19 @@ class _PhoneScannerScreenState extends ConsumerState<PhoneScannerScreen>
         _reconnectTimer = null;
         _ensureCameraController();
       } else if (state == ScannerRelayConnectionState.disconnected) {
-        _disposeCameraController();
-        if (!_intentionalDisconnect) {
+        if (_intentionalDisconnect) {
+          _disposeCameraController();
+        } else {
           _scheduleReconnect();
         }
       }
       if (mounted) {
         setState(() {
-          _connectionState = state;
+          // Keep the camera screen visible while auto-reconnecting on transient drops.
+          _connectionState = (state == ScannerRelayConnectionState.disconnected &&
+                  !_intentionalDisconnect)
+              ? ScannerRelayConnectionState.connecting
+              : state;
         });
       }
     });
@@ -146,14 +151,28 @@ class _PhoneScannerScreenState extends ConsumerState<PhoneScannerScreen>
         sessionCode: sessionCode,
         role: ScannerRelayRole.scanner,
       );
-    } catch (_) {
-      // The relay's own connectionStates stream already reports
-      // `disconnected` on failure, which re-triggers _scheduleReconnect
-      // via the listener above — nothing extra to do here.
+    } catch (e) {
+      final String lower = e.toString().toLowerCase();
+      if (lower.contains('403') ||
+          lower.contains('429') ||
+          lower.contains('policy')) {
+        _intentionalDisconnect = true;
+        _reconnectTimer?.cancel();
+        _reconnectTimer = null;
+        _disposeCameraController();
+        if (mounted) {
+          final AppStrings strings = AppStrings(ref.read(appLanguageProvider));
+          setState(() {
+            _connectionState = ScannerRelayConnectionState.disconnected;
+            _statusMessage = strings.posEndedSession;
+          });
+        }
+      }
     }
   }
 
   void _scheduleReconnect() {
+    if (_reconnectTimer?.isActive ?? false) return;
     _reconnectTimer?.cancel();
     final Duration delay = _reconnectBackoff[
         _reconnectAttempt.clamp(0, _reconnectBackoff.length - 1)];
@@ -167,7 +186,10 @@ class _PhoneScannerScreenState extends ConsumerState<PhoneScannerScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState lifecycleState) {
-    if (lifecycleState == AppLifecycleState.resumed) {
+    if (lifecycleState == AppLifecycleState.resumed && !_intentionalDisconnect) {
+      _reconnectTimer?.cancel();
+      _reconnectTimer = null;
+      _reconnectAttempt = 0;
       unawaited(_reconnectIfNeeded());
     }
   }
@@ -216,6 +238,7 @@ class _PhoneScannerScreenState extends ConsumerState<PhoneScannerScreen>
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_serverUrlPrefKey, serverUrl);
+    if (!mounted) return;
 
     try {
       await _relay.connect(
@@ -297,6 +320,8 @@ class _PhoneScannerScreenState extends ConsumerState<PhoneScannerScreen>
           _intentionalDisconnect = true;
           _reconnectTimer?.cancel();
           _reconnectTimer = null;
+          _connectionState = ScannerRelayConnectionState.disconnected;
+          _disposeCameraController();
           break;
         case 'error':
           _statusMessage = message.message ?? strings.scannerRelayError;
@@ -363,7 +388,7 @@ class _PhoneScannerScreenState extends ConsumerState<PhoneScannerScreen>
                 width: 28,
                 height: 28,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
               ),
             ),
             const SizedBox(width: 8),
@@ -470,7 +495,7 @@ class _PhoneScannerScreenState extends ConsumerState<PhoneScannerScreen>
             ],
             decoration: InputDecoration(
               labelText: strings.sessionCodeLabel,
-              hintText: 'Example: 7KMX4P2R',
+              hintText: strings.sessionCodeHint,
               border: const OutlineInputBorder(),
             ),
           ),
@@ -544,7 +569,10 @@ class _PhoneScannerScreenState extends ConsumerState<PhoneScannerScreen>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      _statusMessage ?? strings.readyToScan,
+                      (_relay.state != ScannerRelayConnectionState.connected &&
+                              !_intentionalDisconnect)
+                          ? strings.reconnectingStatus
+                          : (_statusMessage ?? strings.readyToScan),
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: Colors.white),
                     ),

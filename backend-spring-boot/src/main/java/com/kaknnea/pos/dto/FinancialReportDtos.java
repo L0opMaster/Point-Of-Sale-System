@@ -42,6 +42,8 @@ public final class FinancialReportDtos {
         /** Bought day to day with no supplier and never stocked; expensed when bought. */
         private BigDecimal dailyPurchases;
         private boolean dailyPurchasesIncluded;
+        /** Net supplier goods received (after purchase returns), counted when profitMode is PURCHASES. */
+        private BigDecimal supplierPurchases = BigDecimal.ZERO;
         private BigDecimal operatingExpenses;
         /** grossProfit + otherIncome - operatingExpenses. */
         private BigDecimal netProfit;
@@ -61,8 +63,19 @@ public final class FinancialReportDtos {
         private BigDecimal otherIncome;
         private BigDecimal cogs;
         private BigDecimal grossProfit;
+        private BigDecimal supplierPurchases = BigDecimal.ZERO;
         private BigDecimal operatingExpenses;
         private BigDecimal netProfit;
+    }
+
+    @Data
+    public static class InventoryContext {
+        private BigDecimal orderedValue = BigDecimal.ZERO;
+        private BigDecimal receivedValue = BigDecimal.ZERO;
+        private BigDecimal billedValue = BigDecimal.ZERO;
+        private BigDecimal paidValue = BigDecimal.ZERO;
+        private BigDecimal outstandingValue = BigDecimal.ZERO;
+        private BigDecimal stockValuation = BigDecimal.ZERO;
     }
 
     @Data
@@ -87,7 +100,9 @@ public final class FinancialReportDtos {
         private LocalDate toDate;
         private String timezone;
         private String costMethod;
+        private String profitMode = "COGS";
         private ProfitLossTotals totals;
+        private InventoryContext inventoryContext;
         private List<ProfitLossDayRow> daily;
         private List<AmountBucket> expenseByCategory;
     }
@@ -106,6 +121,7 @@ public final class FinancialReportDtos {
         private BigDecimal payroll = BigDecimal.ZERO;
         private BigDecimal employeeExpenses = BigDecimal.ZERO;
         private BigDecimal dailyPurchases = BigDecimal.ZERO;
+        private BigDecimal supplierPurchases = BigDecimal.ZERO;
         private BigDecimal operatingExpenses = BigDecimal.ZERO;
         private BigDecimal netProfit = BigDecimal.ZERO;
     }

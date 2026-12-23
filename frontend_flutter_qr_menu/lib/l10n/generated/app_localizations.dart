@@ -625,6 +625,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please scan the QR code on your table to start ordering.'**
   String get noTableSubtitle;
+
+  /// No description provided for @tableModuleDisabledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'QR Ordering Is Currently Disabled'**
+  String get tableModuleDisabledTitle;
+
+  /// No description provided for @tableModuleDisabledSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Self-service QR ordering is currently unavailable at this store. Please ask staff for assistance.'**
+  String get tableModuleDisabledSubtitle;
 }
 
 class _AppLocalizationsDelegate

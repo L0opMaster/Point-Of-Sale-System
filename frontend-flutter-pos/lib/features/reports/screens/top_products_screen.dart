@@ -5,6 +5,9 @@ import '../../../core/config/pos_theme.dart';
 import '../../../core/providers/language_provider.dart';
 import '../../../core/utils/bilingual.dart';
 import '../../../core/utils/l10n_extensions.dart';
+import '../../../core/providers/auth_provider.dart';
+import '../../../core/utils/reports_access.dart';
+import '../services/report_excel_export_service.dart';
 import '../services/report_service.dart';
 import '../models/report_models.dart';
 import '../widgets/report_skeleton.dart';
@@ -74,6 +77,23 @@ class _TopProductsScreenState extends ConsumerState<TopProductsScreen> {
     }
   }
 
+  Future<void> _exportExcel() async {
+    if (_data.isEmpty) return;
+    final wb = PosReportExcelBuilder.topProducts(
+      l10n: context.l10n,
+      language: ref.read(appLanguageProvider),
+      currency: readCurrency(ref),
+      periodLabel: '$_from - $_to',
+      rows: _data,
+    );
+    await saveExcelWorkbook(
+      context: context,
+      ref: ref,
+      filename: 'top_products_${_from}_$_to.xlsx',
+      workbook: wb,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -87,6 +107,12 @@ class _TopProductsScreenState extends ConsumerState<TopProductsScreen> {
               icon: const Icon(Icons.date_range),
               onPressed: _pickRange,
               tooltip: context.l10n.reportsDateRange),
+          if (ReportsAccess.canExportSales(ref.watch(currentUserProvider)))
+            IconButton(
+                key: const ValueKey('report-export-excel'),
+                icon: const Icon(Icons.table_view_outlined),
+                onPressed: _data.isEmpty ? null : _exportExcel,
+                tooltip: context.l10n.commonExportExcel),
           IconButton(
               icon: const Icon(Icons.refresh),
               onPressed: _load,

@@ -110,14 +110,14 @@ public class QrOrderService {
     @Transactional(readOnly = true)
     public List<QrPublicDtos.CategoryResponse> listCategories(String tableToken) {
         if (featureModuleService != null && !featureModuleService.isEnabled(FeatureModuleService.QR_MENU)) {
-            throw new org.springframework.security.access.AccessDeniedException("QR Menu module is not enabled");
+            throw new com.kaknnea.pos.exception.FeatureDisabledException("QR Menu module is not enabled.");
         }
         Long storeId = null;
         if (tableToken != null && !tableToken.isBlank()) {
             RestaurantTable table = requireTable(tableToken);
             StoreType storeType = resolveStoreType(table);
             if (!StoreFeaturePolicy.forType(storeType).qrMenu()) {
-                throw new ApiException("QR Menu is not enabled for this store.");
+                throw new com.kaknnea.pos.exception.FeatureDisabledException("QR Menu is not enabled for this store.");
             }
             storeId = table.getStore() == null ? null : table.getStore().getId();
         }
@@ -169,14 +169,14 @@ public class QrOrderService {
     @Transactional(readOnly = true)
     public List<QrPublicDtos.ProductResponse> listProducts(Integer page, Integer size, String q, Long categoryId, String tableToken) {
         if (featureModuleService != null && !featureModuleService.isEnabled(FeatureModuleService.QR_MENU)) {
-            throw new org.springframework.security.access.AccessDeniedException("QR Menu module is not enabled");
+            throw new com.kaknnea.pos.exception.FeatureDisabledException("QR Menu module is not enabled.");
         }
         Long storeId = null;
         if (tableToken != null && !tableToken.isBlank()) {
             RestaurantTable table = requireTable(tableToken);
             StoreType storeType = resolveStoreType(table);
             if (!StoreFeaturePolicy.forType(storeType).qrMenu()) {
-                throw new ApiException("QR Menu is not enabled for this store.");
+                throw new com.kaknnea.pos.exception.FeatureDisabledException("QR Menu is not enabled for this store.");
             }
             storeId = table.getStore() == null ? null : table.getStore().getId();
         }
@@ -688,7 +688,7 @@ public class QrOrderService {
         }
         return switch (saleStatus.toUpperCase(Locale.ROOT)) {
             case "PAID", "CREDIT" -> "COMPLETED";
-            case "VOID" -> "CANCELLED";
+            case "VOID", "REFUNDED" -> "CANCELLED";
             default -> "SENT";
         };
     }

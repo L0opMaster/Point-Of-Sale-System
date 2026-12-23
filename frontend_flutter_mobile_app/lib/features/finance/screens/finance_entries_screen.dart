@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/currency_utils.dart';
 import '../../../core/config/pos_theme.dart';
 import '../../../core/providers/auth_provider.dart';
+import '../../../core/providers/language_provider.dart';
 import '../../../core/providers/store_context_provider.dart';
 import '../../../core/utils/financial_access.dart';
 import '../../../core/utils/l10n_extensions.dart';
 import '../../reports/models/report_models.dart';
+import '../../reports/services/report_excel_export_service.dart';
 import '../../reports/widgets/report_filter_bar.dart';
 import '../../reports/widgets/report_skeleton.dart';
 import '../models/finance_models.dart';
@@ -167,7 +169,7 @@ class _FinanceEntriesScreenState extends ConsumerState<FinanceEntriesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<bool>(allStoresViewProvider, (_, __) {
+    ref.listen<bool>(allStoresViewProvider, (prev, next) {
       Future.microtask(() {
         if (mounted) _load();
       });
@@ -179,6 +181,27 @@ class _FinanceEntriesScreenState extends ConsumerState<FinanceEntriesScreen> {
           _isExpense ? l10n.financeExpensesTitle : l10n.financeOtherIncomeTitle,
         ),
         actions: [
+          IconButton(
+            key: const ValueKey('finance-export-excel'),
+            icon: const Icon(Icons.table_view_outlined),
+            tooltip: l10n.commonExportExcel,
+            onPressed: _loading || _error != null || _rows.isEmpty
+                ? null
+                : () => saveExcelWorkbook(
+                      context: context,
+                      ref: ref,
+                      filename:
+                          '${_isExpense ? 'expenses' : 'other_income'}_${_filter.fromStr}_${_filter.toStr}.xlsx',
+                      workbook: MobileReportExcelBuilder.financeEntries(
+                        l10n: l10n,
+                        language: ref.read(appLanguageProvider),
+                        currency: readCurrency(ref),
+                        periodLabel: '${_filter.fromStr} — ${_filter.toStr}',
+                        kind: widget.kind,
+                        rows: _rows,
+                      ),
+                    ),
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: l10n.commonRetry,

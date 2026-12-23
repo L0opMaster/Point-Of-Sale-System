@@ -63,7 +63,7 @@ public class ProductDtos {
         private String nameKm;
         private String imageUrl;
         private String description;
-        @NotNull
+        @DecimalMin("0.00")
         private BigDecimal cost;
         @NotNull
         private BigDecimal price;

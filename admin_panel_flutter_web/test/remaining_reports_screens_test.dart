@@ -12,7 +12,7 @@ import 'support/fake_backend.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<void> pumpRoute(
+  Future<FakeBackend> pumpRoute(
     WidgetTester tester, {
     required String route,
     required List<String> permissions,
@@ -35,6 +35,7 @@ void main() {
       child: const MaterialApp(home: WebShell()),
     ));
     await tester.pumpAndSettle();
+    return backend;
   }
 
   testWidgets('SalesByModifierScreen renders modifier rows', (tester) async {
@@ -104,16 +105,45 @@ void main() {
     );
     expect(find.byKey(const ValueKey('cogs-report-table')), findsOneWidget);
     expect(find.text('Espresso'), findsOneWidget);
+    expect(find.byKey(const ValueKey('cogs-incomplete-warning')), findsNothing);
   });
 
-  testWidgets('PurchaseCostReportScreen renders totals and supplier rows', (tester) async {
+  testWidgets('CogsReportScreen warns when uncosted lines exist', (tester) async {
     await pumpRoute(
+      tester,
+      route: 'report-cogs',
+      permissions: const ['REPORTS_PROFIT_VIEW'],
+      extraRoutes: {
+        'GET /api/reports/cogs': {
+          'costMethod': 'WAC',
+          'totals': {
+            'lineCount': 1,
+            'revenue': 100,
+            'cogs': 0,
+            'grossProfit': 100,
+            'grossMarginPercent': 100.0,
+            'uncostedLines': 1,
+            'uncostedRevenue': 100,
+            'costComplete': false,
+          },
+          'rows': [
+            {'date': '2026-12-05', 'saleNumber': 'S-01', 'productNameEn': 'Coca', 'quantitySold': 10, 'unitCost': null, 'costKnown': false, 'revenue': 100, 'cogs': 0, 'grossProfit': null},
+          ],
+        },
+      },
+    );
+    expect(find.byKey(const ValueKey('cogs-incomplete-warning')), findsOneWidget);
+    expect(find.text('Not recorded'), findsOneWidget);
+  });
+
+  testWidgets('PurchaseCostReportScreen renders totals and supplier rows with RECEIVED default', (tester) async {
+    final backend = await pumpRoute(
       tester,
       route: 'report-purchase-cost',
       permissions: const ['REPORTS_PROFIT_VIEW'],
       extraRoutes: {
         'GET /api/reports/purchase-cost': {
-          'costBasis': 'BILLED',
+          'costBasis': 'RECEIVED',
           'totals': {'suppliers': 1, 'totalPurchaseCost': 320, 'netPurchaseCost': 300, 'dailyPurchases': 20, 'outstandingValue': 80},
           'suppliers': [
             {'supplierName': 'Mekong Beans', 'purchaseOrders': 3, 'billedValue': 300, 'paidValue': 220, 'outstandingValue': 80, 'costValue': 300},
@@ -124,6 +154,10 @@ void main() {
     );
     expect(find.byKey(const ValueKey('purchase-cost-table')), findsOneWidget);
     expect(find.text('Mekong Beans'), findsOneWidget);
+    expect(
+      backend.to('/api/reports/purchase-cost').last.queryParameters['costBasis'],
+      'RECEIVED',
+    );
   });
 
   testWidgets('DailyReportScreen renders summary, payments, and top products', (tester) async {

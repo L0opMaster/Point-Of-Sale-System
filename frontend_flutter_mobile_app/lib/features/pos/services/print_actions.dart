@@ -270,6 +270,58 @@ class PrintActions {
     return (company: company, khrRate: khrRate);
   }
 
+  /// Pre-payment slip for the active cart on PaymentPage before charging.
+  Future<PrintResult> printCartBill(
+    BuildContext context, {
+    required CartState cart,
+    required double total,
+    int waitingNumber = 0,
+    String? tableNumber,
+  }) async {
+    try {
+      final ctx = await _billContext();
+      if (!context.mounted) return const PrintResult.failed(PrintFailure.other);
+      final now = DateTime.now();
+      final itemDiscounts = cart.items.fold<double>(
+        0,
+        (s, item) => s + ((item.discountAmount ?? 0) * item.qty),
+      );
+      final subtotalBeforeItemDiscounts = cart.total + itemDiscounts;
+      final vm = ReceiptViewModel.fromCart(
+        language: _ref.read(appLanguageProvider),
+        l10n: AppLocalizations.of(context),
+        total: total,
+        subtotal: subtotalBeforeItemDiscounts,
+        discountAmount: itemDiscounts + cart.discountAmount,
+        taxAmount: cart.taxAmount,
+        items: cart.items,
+        paidAmount: 0,
+        invoiceNumber: waitingNumber > 0
+            ? '#${waitingNumber.toString().padLeft(3, '0')}'
+            : '',
+        cashierName: _ref.read(currentUserProvider)?.fullName ?? '',
+        businessName: ctx.company?['businessName'] as String?,
+        businessAddress: ctx.company?['address'] as String?,
+        businessTaxIdLine: ctx.company?['taxIdLine'] as String?,
+        businessPhone: ctx.company?['phone'] as String?,
+        website: ctx.company?['website'] as String?,
+        currency: _currency,
+        exchangeRateKhr: ctx.khrRate,
+        localKhrUsdRate: _ref.read(khrUsdExchangeRateProvider),
+        saleDate: formatReceiptDate(now),
+        saleTime: formatReceiptTime(now),
+        tableNumber: tableNumber,
+        isBill: true,
+        isDineIn: tableNumber != null,
+        isTicketSlip: true,
+        orderMode: cart.orderMode,
+      );
+      return printViewModel(context, vm, jobName: 'bill_cart');
+    } catch (e) {
+      return PrintResult.failed(PrintFailure.other, e.toString());
+    }
+  }
+
   /// Pre-payment slip for one held ticket (table, number and item/qty only).
   Future<PrintResult> printHeldTicketBill(
     BuildContext context,

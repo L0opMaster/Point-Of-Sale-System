@@ -1,11 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pos_core_commons/pos_core_commons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/providers/auth_provider.dart';
+import '../../../core/services/api_service.dart';
 import '../models/kitchen_status_event.dart';
 import '../services/kitchen_status_events_client.dart';
 import '../../../core/services/ws_ticket.dart';
@@ -15,13 +17,18 @@ import '../../../core/services/ws_ticket.dart';
 /// `frontend_flutter_displayscreen_kitchen`'s
 /// `kitchen_ticket_events_provider.dart`.
 class KitchenStatusEventsNotifier
-    extends StateNotifier<KitchenStatusEventsConnectionState> {
+    extends StateNotifier<KitchenStatusEventsConnectionState>
+    with WidgetsBindingObserver {
   KitchenStatusEventsNotifier({
     KitchenStatusEventsClient? client,
     Future<String> Function()? wsTicketProvider,
   })  : _client = client ?? KitchenStatusEventsClient(),
         _wsTicketProvider = wsTicketProvider ?? requestWsTicket,
         super(KitchenStatusEventsConnectionState.disconnected) {
+    try {
+      WidgetsBinding.instance.addObserver(this);
+      _observerAttached = true;
+    } catch (_) {}
     _stateSubscription =
         _client.connectionStates.listen(_handleConnectionState);
   }
@@ -42,6 +49,7 @@ class KitchenStatusEventsNotifier
   int _reconnectAttempt = 0;
   bool _intentionalDisconnect = false;
   bool _connecting = false;
+  bool _observerAttached = false;
 
   Stream<KitchenStatusEvent> get events => _client.events;
 
@@ -77,15 +85,24 @@ class KitchenStatusEventsNotifier
     _intentionalDisconnect = false;
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (!mounted || _intentionalDisconnect) return;
       final token = prefs.getString(AppConfig.authTokenKey);
-      if (token == null || token.isEmpty) return;
+      if (token == null ||
+          token.isEmpty ||
+          (token.split('.').length == 3 && isJwtExpired(token))) {
+        return;
+      }
 
       final ticket = await _wsTicketProvider();
+      if (!mounted || _intentionalDisconnect) return;
       await _client.connect(
         serverBaseUrl: AppConfig.apiBaseUrl,
         // the stored token stays the "signed in?" check; the socket gets a short-lived ticket
         ticket: ticket,
       );
+      if (_intentionalDisconnect || !mounted) {
+        unawaited(_client.disconnect());
+      }
     } catch (e) {
       debugPrint('Kitchen status events connect failed: $e');
       if (mounted && !_intentionalDisconnect && _reconnectTimer == null) {
@@ -93,6 +110,18 @@ class KitchenStatusEventsNotifier
       }
     } finally {
       _connecting = false;
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(final AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        !_intentionalDisconnect &&
+        this.state != KitchenStatusEventsConnectionState.connected) {
+      _reconnectTimer?.cancel();
+      _reconnectTimer = null;
+      _reconnectAttempt = 0;
+      unawaited(connect());
     }
   }
 
@@ -105,6 +134,10 @@ class KitchenStatusEventsNotifier
 
   @override
   void dispose() {
+    _intentionalDisconnect = true;
+    if (_observerAttached) {
+      WidgetsBinding.instance.removeObserver(this);
+    }
     _reconnectTimer?.cancel();
     unawaited(_stateSubscription.cancel());
     unawaited(_client.dispose());
@@ -116,7 +149,9 @@ final StateNotifierProvider<KitchenStatusEventsNotifier,
         KitchenStatusEventsConnectionState> kitchenStatusEventsProvider =
     StateNotifierProvider<KitchenStatusEventsNotifier,
         KitchenStatusEventsConnectionState>((final Ref ref) {
-  final notifier = KitchenStatusEventsNotifier();
+  final notifier = KitchenStatusEventsNotifier(
+    wsTicketProvider: () => requestWsTicket(ref.read(apiServiceProvider)),
+  );
   // Connect once authenticated, disconnect on logout.
   ref.listen<bool>(isAuthenticatedProvider,
       (final previous, final isAuthenticated) {

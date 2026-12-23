@@ -36,6 +36,17 @@ class _IdleViewState extends State<IdleView> with TickerProviderStateMixin {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion && _float.isAnimating) {
+      _float.stop();
+    } else if (!reduceMotion && !_float.isAnimating) {
+      _float.repeat(reverse: true);
+    }
+  }
+
+  @override
   void dispose() {
     _entrance.dispose();
     _float.dispose();
@@ -66,11 +77,6 @@ class _IdleViewState extends State<IdleView> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final AppStrings strings = AppStrings(widget.language);
     final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
-    if (reduceMotion && _float.isAnimating) {
-      _float.stop();
-    } else if (!reduceMotion && !_float.isAnimating) {
-      _float.repeat(reverse: true);
-    }
     final Animation<double> iconAnim = _stagger(0.0, 0.55);
     final Animation<double> titleAnim = _stagger(0.2, 0.7);
     final Animation<double> subtitleAnim = _stagger(0.35, 0.85);

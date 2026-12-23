@@ -194,7 +194,9 @@ class DisplayNotifier extends StateNotifier<DisplayState>
       );
     } catch (e) {
       final lower = e.toString().toLowerCase();
-      if (lower.contains('403') || lower.contains('policy')) {
+      if (lower.contains('403') ||
+          lower.contains('429') ||
+          lower.contains('policy')) {
         _intentionalDisconnect = true;
         _reconnectTimer?.cancel();
         _reconnectTimer = null;
@@ -280,11 +282,13 @@ class DisplayNotifier extends StateNotifier<DisplayState>
         _intentionalDisconnect = true;
         _reconnectTimer?.cancel();
         _reconnectTimer = null;
+        final String? rawReason = message.data['reason'] as String?;
         state = state.copyWith(
           connectionState: CustomerDisplayConnectionState.disconnected,
           posConnected: false,
-          error: message.data['reason'] as String? ??
-              _strings.pairingSessionExpiredOrRejected,
+          error: (rawReason != null && rawReason.trim().isNotEmpty)
+              ? rawReason.trim()
+              : _strings.pairingSessionExpiredOrRejected,
         );
         break;
       case 'cart_update':
@@ -334,6 +338,7 @@ class DisplayNotifier extends StateNotifier<DisplayState>
             paymentPending: effectivePending,
             splitUpdate: split,
             view: DisplayView.paymentPending,
+            clearError: true,
           );
         } catch (_) {
           state = state.copyWith(error: _strings.invalidSplitPaymentUpdate);

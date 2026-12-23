@@ -34,6 +34,7 @@ class _Reports implements ReportService {
     required String from,
     required String to,
     bool includeDailyPurchases = true,
+    String? profitMode,
   }) async => ProfitLossReport.fromJson(_fixture('profit-loss-$suffix'));
 
   @override

@@ -178,4 +178,97 @@ class AppLocalizationsKm extends AppLocalizations {
 
   @override
   String get deviceGateIdCopied => 'បានចម្លងលេខសម្គាល់ឧបករណ៍';
+
+  @override
+  String get loginEmailOrUsernameLabel => 'ឈ្មោះអ្នកប្រើប្រាស់ ឬអ៊ីមែល';
+
+  @override
+  String get kitchenModuleDisabledTitle => 'មុខងារអេក្រង់ផ្ទះបាយត្រូវបានបិទ';
+
+  @override
+  String get kitchenModuleDisabledBody =>
+      'សូមទាក់ទងអ្នកផ្គត់ផ្គង់ប្រព័ន្ធដើម្បីបើកមុខងារអេក្រង់ផ្ទះបាយ (KDS)។';
+
+  @override
+  String get kitchenRefreshStatus => 'ផ្ទុកស្ថានភាពឡើងវិញ';
+
+  @override
+  String kitchenOrderCancelled(String saleNumber) {
+    return 'ការបញ្ជាទិញ #$saleNumber ត្រូវបានបោះបង់';
+  }
+
+  @override
+  String kitchenPrintFailed(String error) {
+    return 'ការបោះពុម្ពបរាជ័យ៖ $error';
+  }
+
+  @override
+  String get kitchenLiveConnected => 'បានភ្ជាប់ការធ្វើបច្ចុប្បន្នភាពផ្ទាល់';
+
+  @override
+  String get kitchenOfflineReconnecting => 'គ្មានអ៊ីនធឺណិត — កំពុងភ្ជាប់ឡើងវិញ';
+
+  @override
+  String get kitchenConnectedSemantic => 'បានភ្ជាប់';
+
+  @override
+  String get kitchenDisconnectedSemantic => 'បានផ្តាច់';
+
+  @override
+  String get kitchenRefreshTooltip => 'ផ្ទុកឡើងវិញ';
+
+  @override
+  String get kitchenOfflineBanner =>
+      'ដាច់ការតភ្ជាប់ផ្ទាល់ — កំពុងភ្ជាប់ឡើងវិញដោយស្វ័យប្រវត្តិ…';
+
+  @override
+  String get kitchenSyncErrorBanner =>
+      'មិនអាចផ្ទុកសំបុត្រផ្ទះបាយឡើងវិញបានទេ — ចុចផ្ទុកឡើងវិញដើម្បីសាកល្បងម្ដងទៀត។';
+
+  @override
+  String kitchenQueueNumber(String number) {
+    return 'លេខរង់ចាំ #$number';
+  }
+
+  @override
+  String kitchenActionFailed(String action, String error) {
+    return 'បរាជ័យក្នុងការ $action៖ $error';
+  }
+
+  @override
+  String get kitchenMuteSound => 'បិទសំឡេងជួង';
+
+  @override
+  String get kitchenUnmuteSound => 'បើកសំឡេងជួង';
+
+  @override
+  String get kitchenDismiss => 'បិទ';
+
+  @override
+  String get accountUsernameLabel => 'ឈ្មោះអ្នកប្រើប្រាស់';
+
+  @override
+  String get accountChangeUsernameTitle => 'ប្ដូរឈ្មោះអ្នកប្រើប្រាស់';
+
+  @override
+  String get accountNewUsernameLabel => 'ឈ្មោះអ្នកប្រើប្រាស់ថ្មី';
+
+  @override
+  String get accountUsernameHelper => '៣-៥០ តួអក្សរ៖ អក្សរតូច លេខ . _ -';
+
+  @override
+  String get accountUpdateUsernameButton =>
+      'ធ្វើបច្ចុប្បន្នភាពឈ្មោះអ្នកប្រើប្រាស់';
+
+  @override
+  String get accountUsernameRequired =>
+      'សូមបញ្ចូលឈ្មោះអ្នកប្រើប្រាស់ថ្មី និងពាក្យសម្ងាត់បច្ចុប្បន្ន។';
+
+  @override
+  String accountUsernameUpdated(String username) {
+    return 'បានធ្វើបច្ចុប្បន្នភាពឈ្មោះអ្នកប្រើប្រាស់ទៅ @$username';
+  }
+
+  @override
+  String get accountReloginPrompt => 'សូមចូលគណនីម្ដងទៀត។';
 }

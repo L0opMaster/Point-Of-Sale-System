@@ -453,6 +453,7 @@ public class SettingsDtos {
         private java.math.BigDecimal discountLimitPercent;
         private java.math.BigDecimal cashOutLimit;
         private java.math.BigDecimal refundApprovalLimit;
+        private String profitCalculationMode;
     }
 
     @Data
@@ -485,6 +486,7 @@ public class SettingsDtos {
         private java.math.BigDecimal discountLimitPercent;
         private java.math.BigDecimal cashOutLimit;
         private java.math.BigDecimal refundApprovalLimit;
+        private String profitCalculationMode;
         private String currency;
     }
 

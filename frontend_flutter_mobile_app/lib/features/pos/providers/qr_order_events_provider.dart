@@ -166,6 +166,17 @@ class QrOrderEventsNotifier extends StateNotifier<QrOrderEventsConnectionState>
   }
 
   void _handleEvent(QrOrderEvent event) {
+    if (event.type == QrOrderEventType.heldTicketsUpdated) {
+      _ref.read(heldTicketProvider.notifier).loadHeldTickets();
+      return;
+    }
+    if (event.type == QrOrderEventType.orderAccepted ||
+        event.type == QrOrderEventType.orderRejected) {
+      if (_ref.read(currentUserProvider)?.hasModule(ModuleKeys.diningWaiter) ?? true) {
+        _ref.read(heldTicketProvider.notifier).loadHeldTickets();
+      }
+      return;
+    }
     // Only chime & reload held tickets for genuine QR order create/update events
     // — never on CATALOG_UPDATED, KITCHEN_*, or paired NEW_ORDER notifications.
     if (event.type != QrOrderEventType.newOrder &&

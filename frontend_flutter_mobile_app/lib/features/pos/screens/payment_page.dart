@@ -92,6 +92,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
   bool _completedUsedCash = false;
   SessionBillReceipt? _sessionReceipt;
   bool _printing = false;
+  bool _printingBill = false;
   double _change = 0;
   bool _requireShiftForSales = false;
 
@@ -642,6 +643,42 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
     );
   }
 
+  Future<void> _printBillBeforePayment() async {
+    if (_printingBill) return;
+    setState(() => _printingBill = true);
+    try {
+      final actions = ref.read(printActionsProvider);
+      final PrintResult result;
+      if (_isSession) {
+        final sessions = ref.read(diningSessionsProvider).sessions;
+        DiningSession? session;
+        for (final s in sessions) {
+          if (s.id == widget.sessionId) {
+            session = s;
+            break;
+          }
+        }
+        if (session == null || session.openBill == null) {
+          result = const PrintResult.failed(PrintFailure.other);
+        } else {
+          result = await actions.printSessionBill(context, session);
+        }
+      } else {
+        final cart = ref.read(cartProvider);
+        result = await actions.printCartBill(
+          context,
+          cart: cart,
+          total: _total,
+          waitingNumber: widget.waitingNumber,
+        );
+      }
+      if (!mounted) return;
+      showPrintResult(context, result);
+    } finally {
+      if (mounted) setState(() => _printingBill = false);
+    }
+  }
+
   /// Prints by hand from the done screen; shows exactly what went wrong.
   Future<void> _printReceipt() async {
     if (_printing) return;
@@ -880,31 +917,53 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: FilledButton(
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(54),
-              backgroundColor: PosTheme.primaryGreen,
-            ),
-            onPressed: _canCharge ? _charge : null,
-            child: busy
-                ? Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(l10n.paymentScreenSubmitting),
-                    ],
-                  )
-                : Text(
-                    '${l10n.paymentScreenCharge} ${formatAmount(_total, _currency)}',
+          child: Row(
+            children: [
+              OutlinedButton.icon(
+                key: const ValueKey('payment-print-bill'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 54),
+                ),
+                onPressed: busy || _printingBill ? null : _printBillBeforePayment,
+                icon: _printingBill
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.print_outlined),
+                label: Text(l10n.heldTicketsPrintBill),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(54),
+                    backgroundColor: PosTheme.primaryGreen,
                   ),
+                  onPressed: _canCharge ? _charge : null,
+                  child: busy
+                      ? Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(l10n.paymentScreenSubmitting),
+                          ],
+                        )
+                      : Text(
+                          '${l10n.paymentScreenCharge} ${formatAmount(_total, _currency)}',
+                        ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -10,6 +10,7 @@ import '../../../core/services/printing/a4_report_pdf.dart';
 import '../../../core/utils/bilingual.dart';
 import '../../../core/utils/l10n_extensions.dart';
 import '../../pos/services/settings_service.dart';
+import '../services/report_excel_export_service.dart';
 import '../services/report_service.dart';
 import '../models/report_models.dart';
 import '../widgets/report_filter_bar.dart';
@@ -175,6 +176,42 @@ class _CategoryPerformanceScreenState
     }
   }
 
+  Future<void> _exportExcel() async {
+    if (_rows.isEmpty) return;
+    final l10n = context.l10n;
+    final language = ref.read(appLanguageProvider);
+    final cur = readCurrency(ref);
+    final svc = ref.read(reportServiceProvider);
+    final allRows = await fetchAllPages<CategoryPerformance>(
+      fetchPage: (page) async {
+        final pageData = await svc.categoryPerformance(
+          from: _filter.fromStr,
+          to: _filter.toStr,
+          fromHour: _filter.fromHour == 0 ? null : _filter.fromHour,
+          toHour: _filter.toHour == 23 ? null : _filter.toHour,
+          employeeId: _filter.employeeId,
+          page: page,
+          size: reportPrintPageSize,
+        );
+        return (pageData.content, pageData.meta);
+      },
+    );
+    if (!mounted) return;
+    final wb = PosReportExcelBuilder.salesByCategory(
+      l10n: l10n,
+      language: language,
+      currency: cur,
+      periodLabel: '${_filter.fromStr} - ${_filter.toStr}',
+      rows: allRows,
+    );
+    await saveExcelWorkbook(
+      context: context,
+      ref: ref,
+      filename: 'sales_by_category_${_filter.fromStr}_${_filter.toStr}.xlsx',
+      workbook: wb,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -185,12 +222,18 @@ class _CategoryPerformanceScreenState
         elevation: 0,
         actions: [
           // the Print button is an export: REPORTS_SALES_EXPORT
-          if (ReportsAccess.canExportSales(ref.watch(currentUserProvider)))
-          IconButton(
-              key: const ValueKey('report-print'),
-              icon: const Icon(Icons.print_outlined),
-              onPressed: _rows.isEmpty ? null : _printReport,
-              tooltip: context.l10n.commonPrint),
+          if (ReportsAccess.canExportSales(ref.watch(currentUserProvider))) ...[
+            IconButton(
+                key: const ValueKey('report-export-excel'),
+                icon: const Icon(Icons.table_view_outlined),
+                onPressed: _rows.isEmpty ? null : _exportExcel,
+                tooltip: context.l10n.commonExportExcel),
+            IconButton(
+                key: const ValueKey('report-print'),
+                icon: const Icon(Icons.print_outlined),
+                onPressed: _rows.isEmpty ? null : _printReport,
+                tooltip: context.l10n.commonPrint),
+          ],
           IconButton(
               icon: const Icon(Icons.refresh),
               onPressed: _load,

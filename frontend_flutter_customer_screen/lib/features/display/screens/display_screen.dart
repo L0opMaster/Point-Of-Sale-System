@@ -52,14 +52,25 @@ class DisplayScreen extends ConsumerWidget {
           previous?.connectionState !=
               CustomerDisplayConnectionState.disconnected) {
         if (context.mounted) {
-          Navigator.of(context).pushReplacement(
+          Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute<void>(builder: (_) => const ConnectScreen()),
+            (_) => false,
           );
         }
       }
     });
 
     final DisplayState displayState = ref.watch(displayProvider);
+    if (displayState.connectionState ==
+        CustomerDisplayConnectionState.disconnected) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute<void>(builder: (_) => const ConnectScreen()),
+          (_) => false,
+        );
+      });
+    }
     final AppLanguage language = ref.watch(appLanguageProvider);
     final AppStrings strings = AppStrings(language);
 
@@ -76,7 +87,7 @@ class DisplayScreen extends ConsumerWidget {
                 width: 28,
                 height: 28,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
               ),
             ),
             const SizedBox(width: 8),

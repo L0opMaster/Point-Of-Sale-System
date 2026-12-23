@@ -91,7 +91,7 @@ class ScannerRelayClient {
               type: 'rejected',
               message: (reason != null && reason.trim().isNotEmpty)
                   ? reason.trim()
-                  : 'Scanner session rejected or expired',
+                  : null,
             ));
           }
           _setState(ScannerRelayConnectionState.disconnected);

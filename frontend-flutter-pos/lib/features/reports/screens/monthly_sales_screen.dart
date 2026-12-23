@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/currency_utils.dart';
 import '../../../core/config/pos_theme.dart';
 import '../../../core/utils/l10n_extensions.dart';
+import '../../../core/providers/auth_provider.dart';
+import '../../../core/utils/reports_access.dart';
+import '../services/report_excel_export_service.dart';
 import '../services/report_service.dart';
 import '../models/report_models.dart';
 import '../widgets/report_skeleton.dart';
@@ -49,6 +52,22 @@ class _MonthlySalesScreenState extends ConsumerState<MonthlySalesScreen> {
     }
   }
 
+  Future<void> _exportExcel() async {
+    if (_data.isEmpty) return;
+    final wb = PosReportExcelBuilder.monthlySales(
+      l10n: context.l10n,
+      currency: readCurrency(ref),
+      year: _year,
+      rows: _data,
+    );
+    await saveExcelWorkbook(
+      context: context,
+      ref: ref,
+      filename: 'monthly_sales_$_year.xlsx',
+      workbook: wb,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -72,6 +91,12 @@ class _MonthlySalesScreenState extends ConsumerState<MonthlySalesScreen> {
                 _load();
               },
               tooltip: context.l10n.monthlySalesNextYear),
+          if (ReportsAccess.canExportSales(ref.watch(currentUserProvider)))
+            IconButton(
+                key: const ValueKey('report-export-excel'),
+                icon: const Icon(Icons.table_view_outlined),
+                onPressed: _data.isEmpty ? null : _exportExcel,
+                tooltip: context.l10n.commonExportExcel),
           IconButton(
               icon: const Icon(Icons.refresh),
               onPressed: _load,

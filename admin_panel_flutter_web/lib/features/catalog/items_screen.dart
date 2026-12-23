@@ -311,7 +311,7 @@ class _ItemSource extends DataTableSource {
         ),
       ItemColumn.category => Text(p.categoryName ?? '—', style: p.categoryName == null ? TextStyle(color: hint) : null),
       ItemColumn.price => Text(formatAmount(p.price, currency)),
-      ItemColumn.cost => Text(formatAmount(p.cost, currency)),
+      ItemColumn.cost => Text(p.costUnset ? 'Not set' : formatAmount(p.cost, currency)),
       ItemColumn.stock => !p.trackInventory
           ? Text('Not tracked', style: TextStyle(color: hint))
           : Row(mainAxisSize: MainAxisSize.min, children: [

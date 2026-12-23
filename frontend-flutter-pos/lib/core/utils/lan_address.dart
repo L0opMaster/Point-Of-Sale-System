@@ -19,10 +19,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// asking the user to type the address in manually rather than embedding a
 /// loopback address in a QR code no other device could use.
 Future<String?> detectLanServerUrl(String currentBaseUrl) async {
-  if (kIsWeb) return null;
-
   final Uri? base = Uri.tryParse(currentBaseUrl);
-  if (base == null) return null;
+  if (base == null || base.host.isEmpty) return null;
+
+  final String host = base.host.toLowerCase();
+  final bool isLocalHost = host == 'localhost' ||
+      host == '127.0.0.1' ||
+      host == '::1' ||
+      host == '10.0.2.2' ||
+      host == '0.0.0.0';
+  if (!isLocalHost) {
+    return base.toString();
+  }
+  if (kIsWeb) return null;
 
   try {
     final List<NetworkInterface> interfaces = await NetworkInterface.list(
@@ -72,7 +81,9 @@ class PairingServerOverride {
     if (trimmed == null || trimmed.isEmpty) {
       await prefs.remove(_key);
     } else {
-      await prefs.setString(_key, trimmed);
+      final normalized =
+          trimmed.contains('://') ? trimmed : 'http://$trimmed';
+      await prefs.setString(_key, normalized);
     }
   }
 }

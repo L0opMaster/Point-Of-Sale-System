@@ -7,6 +7,7 @@ import '../../../core/models/x_report_model.dart';
 import '../../../core/models/z_report_model.dart';
 import '../../../core/utils/l10n_extensions.dart';
 import '../../../core/utils/receipt_date_format.dart';
+import '../../reports/services/report_excel_export_service.dart';
 import '../../reports/widgets/report_skeleton.dart';
 import '../providers/z_report_provider.dart';
 import '../services/print_service.dart';
@@ -229,6 +230,25 @@ class _ZReportScreenState extends ConsumerState<ZReportScreen> {
     );
   }
 
+  Future<void> _exportExcel() async {
+    final report = ref.read(zReportProvider(widget.shiftId)).report;
+    if (report == null) return;
+    final cur = (report.currency != null && report.currency!.isNotEmpty)
+        ? report.currency!
+        : readCurrency(ref);
+    final wb = PosReportExcelBuilder.zReport(
+      l10n: context.l10n,
+      report: report,
+      currency: cur,
+    );
+    await saveExcelWorkbook(
+      context: context,
+      ref: ref,
+      filename: 'z_report_${report.reportNumber}.xlsx',
+      workbook: wb,
+    );
+  }
+
   /// Print 80mm / Print A4 - the stored snapshot to two renderers. Off while a job runs or a refresh is in flight.
   Widget _printBar(BuildContext context, ZReportState state) {
     final l10n = context.l10n;
@@ -251,6 +271,12 @@ class _ZReportScreenState extends ConsumerState<ZReportScreen> {
             onPressed: busy ? null : () => _print(thermal: false),
             icon: const Icon(Icons.picture_as_pdf),
             label: Text(l10n.xReportPrintA4),
+          ),
+          OutlinedButton.icon(
+            key: const ValueKey('z-report-export-excel'),
+            onPressed: busy ? null : _exportExcel,
+            icon: const Icon(Icons.table_view_outlined),
+            label: Text(l10n.commonExportExcel),
           ),
           if (_printing) ...[
             const SizedBox(

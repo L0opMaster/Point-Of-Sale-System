@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -85,12 +87,25 @@ class _AuthGateState extends ConsumerState<_AuthGate> {
       ref.read(deviceRevokedProvider.notifier).state = true;
       _waiterNavigatorKey.currentState?.popUntil((final Route<dynamic> r) => r.isFirst);
     };
+    ApiService.onDeviceUnassigned = () {
+      ref.invalidate(deviceAssignmentProvider);
+      _waiterNavigatorKey.currentState?.popUntil((final Route<dynamic> r) => r.isFirst);
+    };
+    ApiService.onModuleDisabled = () {
+      unawaited(ref.read(authProvider.notifier).refreshMe());
+    };
+    ApiService.resolveStoreId = () {
+      return ref.read(deviceAssignmentProvider).valueOrNull?.storeId;
+    };
   }
 
   @override
   void dispose() {
     ApiService.onUnauthorized = null;
     ApiService.onDeviceTerminated = null;
+    ApiService.onDeviceUnassigned = null;
+    ApiService.onModuleDisabled = null;
+    ApiService.resolveStoreId = null;
     super.dispose();
   }
 

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/app_config.dart';
@@ -21,10 +21,15 @@ import 'table_session_provider.dart';
 /// "connection owner" + "secondary listener" providers, this app only has
 /// one reason to connect at all, so connect/listen/invalidate all live in
 /// one notifier rather than two.
-class CatalogEventsNotifier extends StateNotifier<CatalogEventsConnectionState> {
+class CatalogEventsNotifier extends StateNotifier<CatalogEventsConnectionState>
+    with WidgetsBindingObserver {
   CatalogEventsNotifier(this._ref, {CatalogEventsClient? client})
       : _client = client ?? CatalogEventsClient(),
         super(CatalogEventsConnectionState.disconnected) {
+    try {
+      WidgetsBinding.instance.addObserver(this);
+      _observerAttached = true;
+    } catch (_) {}
     _stateSubscription = _client.connectionStates.listen((next) {
       state = next;
       // Catch-up: the live feed has no queue/replay of its own, so a
@@ -64,11 +69,14 @@ class CatalogEventsNotifier extends StateNotifier<CatalogEventsConnectionState> 
   int _reconnectAttempt = 0;
   bool _intentionalDisconnect = true;
   bool _hasConnectedOnce = false;
+  bool _connecting = false;
+  bool _observerAttached = false;
 
   void _refreshCatalog() {
     _ref.invalidate(categoriesProvider);
     // refresh() handles its own errors into state — nothing to catch here.
     unawaited(_ref.read(menuProductsProvider.notifier).refresh());
+    unawaited(_ref.read(tableSessionProvider.notifier).refreshSilently());
   }
 
   void _scheduleReconnect() {
@@ -77,20 +85,40 @@ class CatalogEventsNotifier extends StateNotifier<CatalogEventsConnectionState> 
         _reconnectAttempt.clamp(0, _reconnectBackoff.length - 1)];
     _reconnectAttempt++;
     _reconnectTimer = Timer(delay, () {
+      _reconnectTimer = null;
       if (!mounted || _intentionalDisconnect) return;
       unawaited(connect());
     });
   }
 
   Future<void> connect() async {
+    if (_connecting) return;
+    _connecting = true;
     _intentionalDisconnect = false;
     try {
       await _client.connect(serverBaseUrl: AppConfig.apiBaseUrl);
+      if (_intentionalDisconnect || !mounted) {
+        unawaited(_client.disconnect());
+      }
     } catch (e) {
       debugPrint('Catalog events connect failed: $e');
       if (mounted && !_intentionalDisconnect && _reconnectTimer == null) {
         _scheduleReconnect();
       }
+    } finally {
+      _connecting = false;
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        !_intentionalDisconnect &&
+        this.state != CatalogEventsConnectionState.connected) {
+      _reconnectTimer?.cancel();
+      _reconnectTimer = null;
+      _reconnectAttempt = 0;
+      unawaited(connect());
     }
   }
 
@@ -103,6 +131,10 @@ class CatalogEventsNotifier extends StateNotifier<CatalogEventsConnectionState> 
 
   @override
   void dispose() {
+    _intentionalDisconnect = true;
+    if (_observerAttached) {
+      WidgetsBinding.instance.removeObserver(this);
+    }
     _reconnectTimer?.cancel();
     unawaited(_stateSubscription?.cancel());
     unawaited(_eventsSubscription?.cancel());

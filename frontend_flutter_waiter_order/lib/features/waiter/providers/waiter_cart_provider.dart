@@ -38,60 +38,100 @@ class WaiterCartNotifier extends StateNotifier<List<WaiterCartItem>> {
     return updated;
   }
 
-  /// Adds [item] to the cart, merging into an existing line with the same
-  /// [WaiterCartItem.selectionKey] (same product, same modifier
-  /// combination, same note) by summing quantities instead of always
-  /// starting a new line — so re-adding "Iced Latte, Sugar 50%" when the
-  /// cart already has that exact combination increments the existing line
-  /// rather than creating a duplicate; a *different* modifier combination
-  /// still starts its own line.
-  void addItem(final WaiterCartItem item) {
-    state = _mergeIntoLines(state, item);
+  /// Maximum units of [product] currently permitted (null when untracked).
+  static int? stockLimitFor(final WaiterProduct product) {
+    if (!product.trackInventory) return null;
+    if (product.outOfStock) return 0;
+    final available = product.availableSaleQty;
+    if (available == null) return null;
+    return available.floor().clamp(0, 999999);
+  }
+
+  /// Total quantity of [productId] across all lines in the cart.
+  int qtyForProduct(final int productId) => state
+      .where((final item) => item.product.id == productId)
+      .fold<int>(0, (final sum, final item) => sum + item.quantity);
+
+  int? _remainingAllowance(final WaiterProduct product) {
+    final cap = stockLimitFor(product);
+    if (cap == null) return null;
+    final current = qtyForProduct(product.id);
+    return (cap - current).clamp(0, cap);
+  }
+
+  /// Adds [item] to the cart (clamped to available stock if tracked), merging
+  /// into an existing line with the same [WaiterCartItem.selectionKey].
+  /// Returns `true` when added in full, or `false` if blocked/clamped at the
+  /// stock limit.
+  bool addItem(final WaiterCartItem item) {
+    final remaining = _remainingAllowance(item.product);
+    if (remaining != null && remaining <= 0) {
+      return false;
+    }
+    final int allowedQty =
+        remaining != null && item.quantity > remaining ? remaining : item.quantity;
+    final bool addedFull = allowedQty == item.quantity;
+    state = _mergeIntoLines(state, item.copyWith(quantity: allowedQty));
+    return addedFull;
   }
 
   void removeItem(final String lineId) {
     state = state.where((final item) => item.lineId != lineId).toList();
   }
 
-  void updateQuantity(final String lineId, final int quantity) {
+  /// Updates [lineId] quantity (clamped to remaining tracked stock).
+  /// Returns `false` if the requested increase exceeded stock.
+  bool updateQuantity(final String lineId, final int quantity) {
     if (quantity <= 0) {
       removeItem(lineId);
-      return;
+      return true;
+    }
+    final idx = state.indexWhere((final item) => item.lineId == lineId);
+    if (idx < 0) return true;
+    final target = state[idx];
+    final cap = stockLimitFor(target.product);
+    int nextQty = quantity;
+    bool full = true;
+    if (cap != null) {
+      final otherLinesQty = qtyForProduct(target.product.id) - target.quantity;
+      final maxForLine = (cap - otherLinesQty).clamp(0, cap);
+      if (nextQty > maxForLine) {
+        nextQty = maxForLine;
+        full = false;
+      }
+      if (nextQty <= 0) {
+        removeItem(lineId);
+        return false;
+      }
     }
     state = [
       for (final item in state)
         if (item.lineId == lineId)
-          item.copyWith(quantity: quantity)
+          item.copyWith(quantity: nextQty)
         else
           item,
     ];
+    return full;
   }
 
   /// "Customize each": one modifier-selection list per unit of [product] —
-  /// e.g. `[[Sugar 50%], [Sugar 50%], [Sugar 100%]]` for a quantity-3 add
-  /// where two units share a combination and one differs. Each unit starts
-  /// as its own quantity-1 candidate line, then merges (via the same
-  /// [_mergeIntoLines] `addItem` uses) into any existing line — including
-  /// one added earlier in this same call — that shares the same
-  /// product+modifiers+note combination. So "50%, 50%, 100%" collapses
-  /// into "2x Sugar 50%" + "1x Sugar 100%" instead of three separate
-  /// quantity-1 lines. Mirrors `frontend-flutter-pos`'s
-  /// `CartNotifier.addItemsWithPerUnitModifiers`.
-  ///
-  /// The plain "same modifiers for the whole quantity" default is
-  /// unaffected: passing every unit the same selections here (or just
-  /// using [addItem] with `quantity` set directly, as today) still
-  /// produces one line with that quantity, since every unit's
-  /// [WaiterCartItem.selectionKey] is identical and all of them merge into
-  /// the same line.
-  void addItemsWithPerUnitModifiers({
+  /// e.g. `[[Sugar 50%], [Sugar 50%], [Sugar 100%]]`, clamped to remaining
+  /// stock when tracked.
+  bool addItemsWithPerUnitModifiers({
     required final WaiterProduct product,
     required final List<List<WaiterModifierSelection>> perUnitModifiers,
     final String? note,
   }) {
-    if (perUnitModifiers.isEmpty) return;
+    if (perUnitModifiers.isEmpty) return true;
+    final remaining = _remainingAllowance(product);
+    final List<List<WaiterModifierSelection>> allowed =
+        remaining != null && perUnitModifiers.length > remaining
+            ? perUnitModifiers.take(remaining).toList()
+            : perUnitModifiers;
+    final bool addedFull = allowed.length == perUnitModifiers.length;
+    if (allowed.isEmpty) return false;
     var items = state;
-    for (final unitModifiers in perUnitModifiers) {
+    for (final unitModifiers in allowed) {
       final candidate = WaiterCartItem(
         lineId: nextLineId(),
         product: product,
@@ -102,6 +142,33 @@ class WaiterCartNotifier extends StateNotifier<List<WaiterCartItem>> {
       items = _mergeIntoLines(items, candidate);
     }
     state = items;
+    return addedFull;
+  }
+
+  /// Refreshes cart product snapshots (price, tax, stock) after a catalog reload
+  /// and trims quantities if stock fell below what is in the cart.
+  void reconcileProducts(final List<WaiterProduct> latestProducts) {
+    if (state.isEmpty || latestProducts.isEmpty) return;
+    final byId = <int, WaiterProduct>{
+      for (final p in latestProducts) p.id: p,
+    };
+    final List<WaiterCartItem> next = [];
+    final Map<int, int> allocated = {};
+    for (final item in state) {
+      final updated = byId[item.product.id] ?? item.product;
+      final cap = stockLimitFor(updated);
+      if (cap == null) {
+        next.add(item.copyWith(product: updated));
+        continue;
+      }
+      final used = allocated[updated.id] ?? 0;
+      final allow = (cap - used).clamp(0, item.quantity);
+      if (allow > 0) {
+        allocated[updated.id] = used + allow;
+        next.add(item.copyWith(product: updated, quantity: allow));
+      }
+    }
+    state = next;
   }
 
   void clear() {

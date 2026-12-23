@@ -72,6 +72,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonSavePdf => 'Save PDF';
 
   @override
+  String get commonExportExcel => 'Export Excel';
+
+  @override
+  String dailyReportExportSaved(String path) {
+    return 'Saved to $path';
+  }
+
+  @override
+  String dailyReportExportFailed(String error) {
+    return 'Export failed: $error';
+  }
+
+  @override
+  String get dailyReportExportUnsupported =>
+      'Saving files is not supported on this device.';
+
+  @override
   String get commonGeneratingPdf => 'Generating PDF...';
 
   @override
@@ -7146,4 +7163,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cashDrawerTestSuccess => 'Cash drawer kick pulse sent.';
+
+  @override
+  String get profitModeLabel => 'Profit mode';
+
+  @override
+  String get profitModeCogs => 'COGS (Item cost)';
+
+  @override
+  String get profitModePurchases => 'Purchases (Spend)';
+
+  @override
+  String get profitModePurchasesHint =>
+      'PURCHASES mode: COGS is 0 and supplier goods received (net of returns) subtract in Operating expenses instead.';
+
+  @override
+  String get profitSupplierPurchases => 'Supplier purchases';
+
+  @override
+  String get profitInventoryContextTitle => 'Inventory & supplier activity';
+
+  @override
+  String get profitInventoryOrdered => 'Ordered';
+
+  @override
+  String get profitInventoryReceived => 'Received';
+
+  @override
+  String get profitInventoryBilled => 'Billed';
+
+  @override
+  String get profitInventoryPaid => 'Paid';
+
+  @override
+  String get profitInventoryOutstanding => 'Outstanding';
+
+  @override
+  String get profitInventoryStockValuation => 'Stock valuation';
+
+  @override
+  String get posSettingsProfitModeTitle => 'Profit calculation mode';
+
+  @override
+  String get posSettingsProfitModeSubtitle =>
+      'Default mode for Profit & Loss (COGS by item cost vs Purchases spent)';
+
+  @override
+  String get itemManagementCostOptionalHint =>
+      'Optional — leave blank if unknown (appears as uncosted until received or adjusted)';
+
+  @override
+  String get itemManagementCostNotSet => 'Not set';
 }

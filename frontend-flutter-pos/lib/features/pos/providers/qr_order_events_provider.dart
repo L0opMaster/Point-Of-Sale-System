@@ -180,10 +180,20 @@ class QrOrderEventsNotifier extends StateNotifier<QrOrderEventsConnectionState>
     _seenKeys.addLast(event.dedupeKey);
     if (_seenKeys.length > _maxSeenKeys) _seenKeys.removeFirst();
 
+    if (event.type == QrOrderEventType.heldTicketsUpdated) {
+      _ref.read(heldTicketProvider.notifier).loadHeldTickets();
+      return;
+    }
+
     // Refresh Open Tickets so the new/updated QR order shows up without
     // the cashier needing to manually pull-to-refresh (only when DINING_WAITER is enabled).
     if (_ref.read(currentUserProvider)?.hasModule(ModuleKeys.diningWaiter) ?? true) {
       _ref.read(heldTicketProvider.notifier).loadHeldTickets();
+    }
+
+    if (event.type == QrOrderEventType.orderAccepted ||
+        event.type == QrOrderEventType.orderRejected) {
+      return;
     }
 
     unawaited(_playChime());

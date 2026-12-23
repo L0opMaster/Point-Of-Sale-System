@@ -11,6 +11,7 @@ import '../../../core/utils/bilingual.dart';
 import '../../../core/utils/l10n_extensions.dart';
 import '../../../core/widgets/pos_filter_chip.dart';
 import '../../pos/services/settings_service.dart';
+import '../services/report_excel_export_service.dart';
 import '../services/report_service.dart';
 import '../models/report_models.dart';
 import '../widgets/report_filter_bar.dart';
@@ -97,6 +98,42 @@ class _SalesByItemScreenState extends ConsumerState<SalesByItemScreen> {
       _page = 0;
     });
     _load();
+  }
+
+  Future<void> _exportExcel() async {
+    if (_data == null) return;
+    final l10n = context.l10n;
+    final language = ref.read(appLanguageProvider);
+    final cur = readCurrency(ref);
+    final svc = ref.read(reportServiceProvider);
+    final allRows = await fetchAllPages<SalesByItemRow>(
+      fetchPage: (page) async {
+        final pageData = await svc.salesByItem(
+          from: _filter.fromStr,
+          to: _filter.toStr,
+          fromHour: _filter.fromHour == 0 ? null : _filter.fromHour,
+          toHour: _filter.toHour == 23 ? null : _filter.toHour,
+          employeeId: _filter.employeeId,
+          page: page,
+          size: reportPrintPageSize,
+          sort: _sort,
+        );
+        return (pageData.content, pageData.meta);
+      },
+    );
+    if (!mounted) return;
+    await saveExcelWorkbook(
+      context: context,
+      ref: ref,
+      filename: 'sales_by_item_${_filter.fromStr}_${_filter.toStr}.xlsx',
+      workbook: MobileReportExcelBuilder.salesByItem(
+        l10n: l10n,
+        language: language,
+        currency: cur,
+        periodLabel: '${_filter.fromStr} — ${_filter.toStr}',
+        rows: allRows,
+      ),
+    );
   }
 
   Future<void> _printReport() async {
@@ -206,6 +243,12 @@ class _SalesByItemScreenState extends ConsumerState<SalesByItemScreen> {
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
+          IconButton(
+            key: const ValueKey('report-export-excel'),
+            icon: const Icon(Icons.table_view_outlined),
+            onPressed: _data == null ? null : _exportExcel,
+            tooltip: context.l10n.commonExportExcel,
+          ),
           IconButton(
             icon: const Icon(Icons.print_outlined),
             onPressed: _data == null ? null : _printReport,

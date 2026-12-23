@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/auth/session_provider.dart';
 import '../../core/format/currency.dart';
 import '../../core/stores/store_scope.dart';
 import '../../core/widgets/data_view.dart';
 import '../../core/widgets/period_picker.dart';
 import '../employees/employee_form_screen.dart' show apiErrorText;
 import 'report_api.dart';
+import 'report_excel_export.dart';
 import 'report_widgets.dart';
 
 String _qty(final double q) => q == q.roundToDouble() ? q.toInt().toString() : q.toStringAsFixed(2);
@@ -50,12 +52,33 @@ class _SalesByItemScreenState extends ConsumerState<SalesByItemScreen> {
     final ReportPageQuery q = (span: _span, page: _page);
     final AsyncValue<PagedList<SalesByItemRow>> async = ref.watch(salesByItemProvider(q));
     final String cur = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
+    final String scope = reportScopeLabel(ref);
     return DataView(
       filters: [
         PeriodPicker(span: _span, onChanged: (s) => setState(() { _span = s; _page = 0; })),
-        Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(reportScopeLabel(ref))),
+        Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(scope)),
       ],
-      actions: [IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(salesByItemProvider(q)), icon: const Icon(Icons.refresh))],
+      actions: [
+        ExcelExportButton(
+          enabled: async.valueOrNull != null,
+          onExport: () async {
+            final rows = await fetchAllAdminPages<SalesByItemRow>(
+              auth: ref.read(authServiceProvider),
+              path: '/api/reports/sales-by-item',
+              query: {..._span.query, ...ref.read(storeQueryProvider), 'sort': 'revenue'},
+              parse: SalesByItemRow.fromJson,
+            );
+            if (!context.mounted) return;
+            await saveAdminWorkbook(
+              context,
+              ref,
+              'sales_by_item_${AdminReportExcelBuilder.spanFileToken(_span)}.xlsx',
+              AdminReportExcelBuilder.salesByItem(rows: rows, span: _span, scopeLabel: scope, currency: cur),
+            );
+          },
+        ),
+        IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(salesByItemProvider(q)), icon: const Icon(Icons.refresh)),
+      ],
       refreshing: async.isRefreshing,
       child: async.when(
         skipLoadingOnReload: true,
@@ -122,12 +145,33 @@ class _SalesByCategoryScreenState extends ConsumerState<SalesByCategoryScreen> {
     final ReportPageQuery q = (span: _span, page: _page);
     final AsyncValue<PagedList<CategorySalesRow>> async = ref.watch(salesByCategoryProvider(q));
     final String cur = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
+    final String scope = reportScopeLabel(ref);
     return DataView(
       filters: [
         PeriodPicker(span: _span, onChanged: (s) => setState(() { _span = s; _page = 0; })),
-        Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(reportScopeLabel(ref))),
+        Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(scope)),
       ],
-      actions: [IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(salesByCategoryProvider(q)), icon: const Icon(Icons.refresh))],
+      actions: [
+        ExcelExportButton(
+          enabled: async.valueOrNull != null,
+          onExport: () async {
+            final rows = await fetchAllAdminPages<CategorySalesRow>(
+              auth: ref.read(authServiceProvider),
+              path: '/api/reports/category-performance',
+              query: {..._span.query, ...ref.read(storeQueryProvider)},
+              parse: CategorySalesRow.fromJson,
+            );
+            if (!context.mounted) return;
+            await saveAdminWorkbook(
+              context,
+              ref,
+              'sales_by_category_${AdminReportExcelBuilder.spanFileToken(_span)}.xlsx',
+              AdminReportExcelBuilder.salesByCategory(rows: rows, span: _span, scopeLabel: scope, currency: cur),
+            );
+          },
+        ),
+        IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(salesByCategoryProvider(q)), icon: const Icon(Icons.refresh)),
+      ],
       refreshing: async.isRefreshing,
       child: async.when(
         skipLoadingOnReload: true,
@@ -186,12 +230,33 @@ class _SalesByCashierScreenState extends ConsumerState<SalesByCashierScreen> {
     final ReportPageQuery q = (span: _span, page: _page);
     final AsyncValue<PagedList<CashierSalesRow>> async = ref.watch(salesByCashierProvider(q));
     final String cur = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
+    final String scope = reportScopeLabel(ref);
     return DataView(
       filters: [
         PeriodPicker(span: _span, onChanged: (s) => setState(() { _span = s; _page = 0; })),
-        Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(reportScopeLabel(ref))),
+        Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(scope)),
       ],
-      actions: [IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(salesByCashierProvider(q)), icon: const Icon(Icons.refresh))],
+      actions: [
+        ExcelExportButton(
+          enabled: async.valueOrNull != null,
+          onExport: () async {
+            final rows = await fetchAllAdminPages<CashierSalesRow>(
+              auth: ref.read(authServiceProvider),
+              path: '/api/reports/cashier-performance',
+              query: {..._span.query, ...ref.read(storeQueryProvider)},
+              parse: CashierSalesRow.fromJson,
+            );
+            if (!context.mounted) return;
+            await saveAdminWorkbook(
+              context,
+              ref,
+              'sales_by_cashier_${AdminReportExcelBuilder.spanFileToken(_span)}.xlsx',
+              AdminReportExcelBuilder.salesByCashier(rows: rows, span: _span, scopeLabel: scope, currency: cur),
+            );
+          },
+        ),
+        IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(salesByCashierProvider(q)), icon: const Icon(Icons.refresh)),
+      ],
       refreshing: async.isRefreshing,
       child: async.when(
         skipLoadingOnReload: true,
@@ -250,12 +315,33 @@ class _SalesByPaymentScreenState extends ConsumerState<SalesByPaymentScreen> {
     final ReportPageQuery q = (span: _span, page: _page);
     final AsyncValue<PagedList<PaymentMixRow>> async = ref.watch(salesByPaymentProvider(q));
     final String cur = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
+    final String scope = reportScopeLabel(ref);
     return DataView(
       filters: [
         PeriodPicker(span: _span, onChanged: (s) => setState(() { _span = s; _page = 0; })),
-        Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(reportScopeLabel(ref))),
+        Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(scope)),
       ],
-      actions: [IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(salesByPaymentProvider(q)), icon: const Icon(Icons.refresh))],
+      actions: [
+        ExcelExportButton(
+          enabled: async.valueOrNull != null,
+          onExport: () async {
+            final rows = await fetchAllAdminPages<PaymentMixRow>(
+              auth: ref.read(authServiceProvider),
+              path: '/api/reports/payment-mix',
+              query: {..._span.query, ...ref.read(storeQueryProvider)},
+              parse: PaymentMixRow.fromJson,
+            );
+            if (!context.mounted) return;
+            await saveAdminWorkbook(
+              context,
+              ref,
+              'sales_by_payment_${AdminReportExcelBuilder.spanFileToken(_span)}.xlsx',
+              AdminReportExcelBuilder.salesByPayment(rows: rows, span: _span, scopeLabel: scope, currency: cur),
+            );
+          },
+        ),
+        IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(salesByPaymentProvider(q)), icon: const Icon(Icons.refresh)),
+      ],
       refreshing: async.isRefreshing,
       child: async.when(
         skipLoadingOnReload: true,
@@ -314,12 +400,34 @@ class _DiscountsReportScreenState extends ConsumerState<DiscountsReportScreen> {
     final ReportPageQuery q = (span: _span, page: _page);
     final AsyncValue<DiscountReportView> async = ref.watch(discountReportProvider(q));
     final String cur = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
+    final String scope = reportScopeLabel(ref);
     return DataView(
       filters: [
         PeriodPicker(span: _span, onChanged: (s) => setState(() { _span = s; _page = 0; })),
-        Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(reportScopeLabel(ref))),
+        Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(scope)),
       ],
-      actions: [IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(discountReportProvider(q)), icon: const Icon(Icons.refresh))],
+      actions: [
+        ExcelExportButton(
+          enabled: async.valueOrNull != null,
+          onExport: () async {
+            final rows = await fetchAllAdminPages<DiscountReportRow>(
+              auth: ref.read(authServiceProvider),
+              path: '/api/reports/discounts',
+              query: {..._span.query, ...ref.read(storeQueryProvider)},
+              parse: DiscountReportRow.fromJson,
+              extractPage: (b) => (b['rows'] as Map<String, dynamic>?) ?? const {},
+            );
+            if (!context.mounted) return;
+            await saveAdminWorkbook(
+              context,
+              ref,
+              'discounts_${AdminReportExcelBuilder.spanFileToken(_span)}.xlsx',
+              AdminReportExcelBuilder.discounts(rows: rows, span: _span, scopeLabel: scope, currency: cur),
+            );
+          },
+        ),
+        IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(discountReportProvider(q)), icon: const Icon(Icons.refresh)),
+      ],
       refreshing: async.isRefreshing,
       child: async.when(
         skipLoadingOnReload: true,
@@ -389,12 +497,40 @@ class _TaxesReportScreenState extends ConsumerState<TaxesReportScreen> {
     final ReportPageQuery q = (span: _span, page: _page);
     final AsyncValue<TaxReportView> async = ref.watch(taxReportProvider(q));
     final String cur = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
+    final String scope = reportScopeLabel(ref);
     return DataView(
       filters: [
         PeriodPicker(span: _span, onChanged: (s) => setState(() { _span = s; _page = 0; })),
-        Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(reportScopeLabel(ref))),
+        Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(scope)),
       ],
-      actions: [IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(taxReportProvider(q)), icon: const Icon(Icons.refresh))],
+      actions: [
+        ExcelExportButton(
+          enabled: async.valueOrNull != null,
+          onExport: () async {
+            final rows = await fetchAllAdminPages<TaxReportDayRow>(
+              auth: ref.read(authServiceProvider),
+              path: '/api/reports/tax-report',
+              query: {..._span.query, ...ref.read(storeQueryProvider)},
+              parse: TaxReportDayRow.fromJson,
+              extractPage: (b) => (b['rows'] as Map<String, dynamic>?) ?? const {},
+            );
+            if (!context.mounted) return;
+            await saveAdminWorkbook(
+              context,
+              ref,
+              'taxes_${AdminReportExcelBuilder.spanFileToken(_span)}.xlsx',
+              AdminReportExcelBuilder.taxes(
+                rows: rows,
+                totalTax: async.valueOrNull?.totalTaxCollected ?? 0,
+                span: _span,
+                scopeLabel: scope,
+                currency: cur,
+              ),
+            );
+          },
+        ),
+        IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(taxReportProvider(q)), icon: const Icon(Icons.refresh)),
+      ],
       refreshing: async.isRefreshing,
       child: async.when(
         skipLoadingOnReload: true,

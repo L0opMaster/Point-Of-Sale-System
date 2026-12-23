@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend_flutter_mobile_app/core/providers/currency_provider.dart';
 import 'package:frontend_flutter_mobile_app/core/services/api_service.dart';
+import 'package:frontend_flutter_mobile_app/features/pos/providers/cart_provider.dart';
 import 'package:frontend_flutter_mobile_app/features/pos/screens/payment_page.dart';
 import 'package:frontend_flutter_mobile_app/features/pos/services/cart_service.dart';
+import 'package:frontend_flutter_mobile_app/features/pos/services/print_actions.dart';
 import 'package:frontend_flutter_mobile_app/features/pos/services/sale_service.dart';
 import 'package:frontend_flutter_mobile_app/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -141,4 +143,56 @@ void main() {
     expect(sales.paidWith, isNull, reason: 'no payment before review');
     expect(find.text('Payment Complete'), findsNothing);
   });
+
+  testWidgets('Print Bill button prints pre-charge bill without charging', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final sales = _FakeSaleService(5);
+    final printer = _RecordingPrintActions();
+    final c = ProviderContainer(
+      overrides: [
+        cartServiceProvider.overrideWithValue(LocalCartService()),
+        saleServiceProvider.overrideWithValue(sales),
+        currencyCodeProvider.overrideWith((ref) async => 'USD'),
+        tenderCurrenciesProvider.overrideWith(
+          (ref) async => const {
+            'USD': TenderCurrency(code: 'USD', symbol: r'$', ratePerUsd: 1),
+          },
+        ),
+        printActionsProvider.overrideWithValue(printer),
+      ],
+    );
+    addTearDown(c.dispose);
+    await tester.pumpWidget(_app(c));
+    await tester.pumpAndSettle();
+
+    final printBtn = find.byKey(const ValueKey('payment-print-bill'));
+    expect(printBtn, findsOneWidget);
+    await tester.tap(printBtn);
+    await tester.pumpAndSettle();
+
+    expect(printer.cartBillsPrinted, 1);
+    expect(sales.createdRequest, isNull);
+    expect(sales.paidWith, isNull);
+  });
+}
+
+class _RecordingPrintActions implements PrintActions {
+  int cartBillsPrinted = 0;
+
+  @override
+  Future<PrintResult> printCartBill(
+    BuildContext context, {
+    required CartState cart,
+    required double total,
+    int waitingNumber = 0,
+    String? tableNumber,
+  }) async {
+    cartBillsPrinted++;
+    return const PrintResult.ok();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

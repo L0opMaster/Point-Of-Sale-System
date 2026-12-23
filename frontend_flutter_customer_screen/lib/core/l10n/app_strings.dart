@@ -29,6 +29,8 @@ class AppStrings {
   String get orDivider => _t('OR', 'ឬ');
   String get serverAddressLabel => _t('Server address', 'អាសយដ្ឋានម៉ាស៊ីនមេ');
   String get pairingCodeLabel => _t('Pairing code', 'លេខកូដភ្ជាប់');
+  String get pairingCodeHint => _t('e.g. AB23CD45', 'ឧទាហរណ៍៖ AB23CD45');
+  String get colorOptionSemantics => _t('Theme color option', 'ជម្រើសពណ៌រូបរាង');
   String get connect => _t('Connect', 'ភ្ជាប់');
   String get connecting => _t('Connecting...', 'កំពុងភ្ជាប់...');
   String get enterServerAddress =>
@@ -99,6 +101,25 @@ class AppStrings {
   // ── Payment pending view ──
   String get amountDue => _t('Amount Due', 'ទឹកប្រាក់ត្រូវទូទាត់');
   String get remaining => _t('Remaining', 'នៅសល់');
+  String paymentMethodLabel(String rawCode) {
+    switch (rawCode.trim().toUpperCase()) {
+      case 'CASH':
+        return _t('Cash', 'សាច់ប្រាក់');
+      case 'CARD':
+        return _t('Card', 'កាត');
+      case 'QR_KHQR':
+      case 'KHQR':
+        return _t('KHQR', 'KHQR');
+      case 'TRANSFER':
+      case 'BANK_TRANSFER':
+        return _t('Bank Transfer', 'ផ្ទេរប្រាក់តាមធនាគារ');
+      case 'STORE_CREDIT':
+      case 'CREDIT':
+        return _t('Store Credit', 'ឥណទានហាង');
+      default:
+        return rawCode;
+    }
+  }
 
   // ── Thank you view ──
   String get thankYou => _t('Thank You!', 'សូមអរគុណ!');
@@ -155,13 +176,34 @@ class AppStrings {
       );
 }
 
-/// Formats a display amount: 0 decimals + thousands separators for KHR (`៛`),
-/// 2 decimals + thousands separators for USD and other decimal currencies.
+/// True when [symbol] formats as 0 decimal places (e.g. KHR, VND, JPY, KRW).
+bool isZeroDecimalDisplayCurrency(String symbol) {
+  final upper = symbol.toUpperCase();
+  return symbol.contains('៛') ||
+      upper.contains('KHR') ||
+      upper.contains('VND') ||
+      symbol.contains('₫') ||
+      upper.contains('JPY') ||
+      symbol.contains('¥') ||
+      upper.contains('KRW') ||
+      symbol.contains('₩');
+}
+
+/// True when [amount] exceeds half of the smallest displayed currency unit.
+bool isPositiveDisplayAmount(String symbol, double amount) {
+  final double threshold = isZeroDecimalDisplayCurrency(symbol) ? 0.5 : 0.005;
+  return amount >= threshold;
+}
+
+/// Formats a display amount: 0 decimals + thousands separators for zero-decimal
+/// currencies (e.g. KHR/VND/JPY/KRW), 2 decimals + thousands separators otherwise.
 String formatDisplayMoney(String symbol, double amount) {
-  final bool isKhr = symbol.contains('៛') || symbol.toUpperCase().contains('KHR');
-  final bool negative = amount < 0;
+  final bool zeroDecimal = isZeroDecimalDisplayCurrency(symbol);
   final double absVal = amount.abs();
-  final String fixed = isKhr ? absVal.round().toString() : absVal.toStringAsFixed(2);
+  final double threshold = zeroDecimal ? 0.5 : 0.005;
+  final bool negative = amount < 0 && absVal >= threshold;
+  final String fixed =
+      zeroDecimal ? absVal.round().toString() : absVal.toStringAsFixed(2);
   final List<String> parts = fixed.split('.');
   final String intPart = parts[0].replaceAllMapped(
     RegExp(r'(\d)(?=(\d{3})+(?!\d))'),

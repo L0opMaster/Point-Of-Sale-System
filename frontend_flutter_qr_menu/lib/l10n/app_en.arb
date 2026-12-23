@@ -115,5 +115,7 @@
   "errorNetwork": "Unable to connect. Please check your internet connection and try again.",
   "errorTryAgain": "Try Again",
   "noTableTitle": "No table selected",
-  "noTableSubtitle": "Please scan the QR code on your table to start ordering."
+  "noTableSubtitle": "Please scan the QR code on your table to start ordering.",
+  "tableModuleDisabledTitle": "QR Ordering Is Currently Disabled",
+  "tableModuleDisabledSubtitle": "Self-service QR ordering is currently unavailable at this store. Please ask staff for assistance."
 }

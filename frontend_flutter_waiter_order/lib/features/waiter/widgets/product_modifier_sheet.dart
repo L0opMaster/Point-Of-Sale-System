@@ -402,8 +402,9 @@ class _ProductModifierSheetState extends ConsumerState<_ProductModifierSheet> {
                         IconButton.filledTonal(
                           onPressed: () => setState(() {
                             _quantity++;
-                            if (_customizeEachUnit)
+                            if (_customizeEachUnit) {
                               _ensurePerUnitSelectionsSize();
+                            }
                           }),
                           icon: const Icon(Icons.add),
                         ),
@@ -523,18 +524,24 @@ class _ModifierGroupSection extends StatelessWidget {
                   : null,
             )
           else
-            RadioListTile<int>(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              value: option.id,
+            RadioGroup<int>(
               groupValue: selectedOptionIds.isEmpty
                   ? null
                   : selectedOptionIds.first,
-              onChanged: (final _) => onToggle(option.id),
-              title: Text(option.localizedName(language)),
-              secondary: option.priceDelta != 0
-                  ? Text('+${formatAmount(option.priceDelta, currencyCode)}')
-                  : null,
+              onChanged: (final int? value) {
+                if (value != null) {
+                  onToggle(value);
+                }
+              },
+              child: RadioListTile<int>(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                value: option.id,
+                title: Text(option.localizedName(language)),
+                secondary: option.priceDelta != 0
+                    ? Text('+${formatAmount(option.priceDelta, currencyCode)}')
+                    : null,
+              ),
             ),
       ],
     );

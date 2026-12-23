@@ -9,6 +9,7 @@ import '../../core/widgets/data_view.dart';
 import '../../core/widgets/period_picker.dart';
 import '../employees/employee_form_screen.dart' show apiErrorText;
 import 'report_api.dart';
+import 'report_excel_export.dart';
 import 'report_widgets.dart';
 
 String _when(final DateTime? t) => t == null
@@ -42,6 +43,7 @@ class _ShiftHistoryScreenState extends ConsumerState<ShiftHistoryScreen> {
     final AdminUser? me = ref.watch(currentUserProvider);
     final AsyncValue<List<ShiftRow>> shifts = ref.watch(shiftHistoryProvider);
     final String currency = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
+    final String scope = reportScopeLabel(ref);
     final filters = <Widget>[
       PeriodPicker(span: _span, onChanged: (s) => setState(() => _span = s)),
       SizedBox(
@@ -58,9 +60,24 @@ class _ShiftHistoryScreenState extends ConsumerState<ShiftHistoryScreen> {
           onChanged: (v) => setState(() => _status = (v == null || v.isEmpty) ? null : v),
         ),
       ),
-      Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(reportScopeLabel(ref))),
+      Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(scope)),
     ];
+    final List<ShiftRow>? visibleForExport = shifts.valueOrNull == null
+        ? null
+        : [
+            for (final s in shifts.valueOrNull!)
+              if ((s.openedAt == null || _span.contains(s.openedAt!)) && (_status == null || s.status == _status)) s,
+          ];
     final actions = [
+      ExcelExportButton(
+        enabled: visibleForExport != null && visibleForExport.isNotEmpty,
+        onExport: () => saveAdminWorkbook(
+          context,
+          ref,
+          'shift_history_${AdminReportExcelBuilder.spanFileToken(_span)}.xlsx',
+          AdminReportExcelBuilder.shiftHistory(rows: visibleForExport!, span: _span, scopeLabel: scope, currency: currency),
+        ),
+      ),
       IconButton(key: const ValueKey('report-refresh'), tooltip: 'Refresh', onPressed: () => ref.invalidate(shiftHistoryProvider), icon: const Icon(Icons.refresh)),
     ];
     return shifts.when(
@@ -584,9 +601,20 @@ class _XReportScreenState extends ConsumerState<XReportScreen> {
       error: (e, _) => DataView(filters: const [], child: DataViewMessage(icon: Icons.cloud_off_outlined, title: 'Could not load the shifts', body: apiErrorText(e), onRetry: () => ref.invalidate(shiftHistoryProvider))),
       data: (all) {
         final open = [for (final s in all) if (s.isOpen) s];
+        final String currency = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
+        final String scope = reportScopeLabel(ref);
         return _MasterDetail(
-          listTitle: '${open.length} running shifts · ${reportScopeLabel(ref)}',
+          listTitle: '${open.length} running shifts · $scope',
           empty: 'No shift is running',
+          listAction: ExcelExportButton(
+            enabled: open.isNotEmpty,
+            onExport: () => saveAdminWorkbook(
+              context,
+              ref,
+              'running_shifts.xlsx',
+              AdminReportExcelBuilder.shiftHistory(rows: open, scopeLabel: scope, currency: currency),
+            ),
+          ),
           items: [
             for (final s in open)
               (s.id, '${s.register ?? 'Shift #${s.id}'} · ${s.storeName ?? ''}', 'Opened ${_when(s.openedAt)} by ${s.openedBy ?? '—'}'),
@@ -618,12 +646,25 @@ class _ZReportScreenState extends ConsumerState<ZReportScreen> {
   Widget build(final BuildContext context) {
     final AsyncValue<List<ZListItem>> list = ref.watch(zReportListProvider);
     final String currency = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
+    final String scope = reportScopeLabel(ref);
+    final List<ZListItem>? shownForExport = list.valueOrNull == null
+        ? null
+        : [for (final z in list.valueOrNull!) if (z.finalizedAt == null || _span.contains(z.finalizedAt!)) z];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
         child: Wrap(spacing: 12, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
           PeriodPicker(span: _span, onChanged: (s) => setState(() => _span = s)),
-          Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(reportScopeLabel(ref))),
+          Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(scope)),
+          ExcelExportButton(
+            enabled: shownForExport != null && shownForExport.isNotEmpty,
+            onExport: () => saveAdminWorkbook(
+              context,
+              ref,
+              'z_reports_${AdminReportExcelBuilder.spanFileToken(_span)}.xlsx',
+              AdminReportExcelBuilder.zReportList(rows: shownForExport!, span: _span, scopeLabel: scope, currency: currency),
+            ),
+          ),
         ]),
       ),
       Expanded(
@@ -653,7 +694,7 @@ class _ZReportScreenState extends ConsumerState<ZReportScreen> {
 }
 
 class _MasterDetail extends StatelessWidget {
-  const _MasterDetail({required this.listTitle, required this.empty, required this.items, required this.selected, required this.onSelect, required this.detail, required this.keyPrefix});
+  const _MasterDetail({required this.listTitle, required this.empty, required this.items, required this.selected, required this.onSelect, required this.detail, required this.keyPrefix, this.listAction});
 
   final String listTitle;
   final String empty;
@@ -664,6 +705,7 @@ class _MasterDetail extends StatelessWidget {
   final ValueChanged<int> onSelect;
   final Widget? detail;
   final String keyPrefix;
+  final Widget? listAction;
 
   @override
   Widget build(final BuildContext context) => Padding(
@@ -673,7 +715,13 @@ class _MasterDetail extends StatelessWidget {
             final Widget listCard = Card(
               margin: EdgeInsets.zero,
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Padding(padding: const EdgeInsets.all(16), child: Text(listTitle, key: ValueKey('$keyPrefix-list-title'), style: Theme.of(context).textTheme.titleMedium)),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                  child: Row(children: [
+                    Expanded(child: Text(listTitle, key: ValueKey('$keyPrefix-list-title'), style: Theme.of(context).textTheme.titleMedium)),
+                    ?listAction,
+                  ]),
+                ),
                 const Divider(height: 1),
                 if (items.isEmpty)
                   ReportEmpty(empty)
@@ -756,6 +804,14 @@ class ShiftReportView extends ConsumerWidget {
                 title: Text('${kind.toUpperCase()} report${r.number == null ? '' : ' ${r.number}'} · ${shift['registerName'] ?? shift['registerCode'] ?? ''}'),
                 subtitle: Text('${shift['storeName'] ?? ''} · opened ${_when(DateTime.tryParse('${shift['openedAt'] ?? ''}')?.toLocal())} by ${shift['openedBy'] ?? '—'}'
                     '${shift['closedAt'] == null ? '' : ' · closed ${_when(DateTime.tryParse('${shift['closedAt']}')?.toLocal())}'}'),
+                trailing: ExcelExportButton(
+                  onExport: () => saveAdminWorkbook(
+                    context,
+                    ref,
+                    '${kind}_report_shift_$shiftId.xlsx',
+                    AdminReportExcelBuilder.shiftReport(report: r, kind: kind, shiftId: shiftId, currency: currency),
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 12),

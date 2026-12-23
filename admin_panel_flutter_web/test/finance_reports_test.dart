@@ -250,6 +250,9 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('pl-daily-purchases')));
       await tester.pumpAndSettle();
       expect(_q(b, '/api/reports/profit-loss')['includeDailyPurchases'], false);
+      await tester.tap(find.byKey(const ValueKey('pl-mode-purchases')));
+      await tester.pumpAndSettle();
+      expect(_q(b, '/api/reports/profit-loss')['profitMode'], 'PURCHASES');
     });
   });
 

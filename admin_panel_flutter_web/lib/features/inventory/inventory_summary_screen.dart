@@ -24,18 +24,41 @@ class InventorySummaryScreen extends ConsumerStatefulWidget {
 
 class _InventorySummaryScreenState extends ConsumerState<InventorySummaryScreen> {
   DateSpan _span = DateSpan.today();
+  bool _includeDaily = false;
 
   @override
   Widget build(final BuildContext context) {
     final AsyncValue<InventorySummary> summary = ref.watch(inventorySummaryProvider(_span));
+    final AsyncValue<List<DailyPurchase>> daily =
+        _includeDaily ? ref.watch(dailyPurchasesProvider(_span)) : const AsyncValue.data([]);
     final InventoryReadScope scope = ref.watch(inventoryReadScopeProvider);
     final String currency = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
     final filters = <Widget>[
       PeriodPicker(span: _span, onChanged: (s) => setState(() => _span = s)),
+      FilterChip(
+        key: const ValueKey('summary-mode-supplier'),
+        label: const Text('Supplier'),
+        selected: !_includeDaily,
+        onSelected: (_) => setState(() => _includeDaily = false),
+      ),
+      FilterChip(
+        key: const ValueKey('summary-mode-supplier-daily'),
+        label: const Text('Supplier + Daily'),
+        selected: _includeDaily,
+        onSelected: (_) => setState(() => _includeDaily = true),
+      ),
       Text(scope.allStores ? 'Every store' : (scope.storeId == null ? 'Your store' : 'The selected store'), key: const ValueKey('summary-scope')),
     ];
     final actions = [
-      IconButton(key: const ValueKey('summary-refresh'), tooltip: 'Refresh', onPressed: () => ref.invalidate(inventorySummaryProvider(_span)), icon: const Icon(Icons.refresh)),
+      IconButton(
+        key: const ValueKey('summary-refresh'),
+        tooltip: 'Refresh',
+        onPressed: () {
+          ref.invalidate(inventorySummaryProvider(_span));
+          if (_includeDaily) ref.invalidate(dailyPurchasesProvider(_span));
+        },
+        icon: const Icon(Icons.refresh),
+      ),
     ];
     return summary.when(
       skipLoadingOnReload: true,
@@ -45,7 +68,10 @@ class _InventorySummaryScreenState extends ConsumerState<InventorySummaryScreen>
         actions: actions,
         child: DataViewMessage(icon: Icons.cloud_off_outlined, title: 'Could not load the summary', body: apiErrorText(e), onRetry: () => ref.invalidate(inventorySummaryProvider(_span))),
       ),
-      data: (s) => DataView(
+      data: (s) {
+        final double dailyTotal =
+            _includeDaily ? (daily.valueOrNull ?? const []).fold(0.0, (acc, d) => acc + d.total) : 0.0;
+        return DataView(
         filters: filters,
         actions: actions,
         child: Column(
@@ -59,6 +85,10 @@ class _InventorySummaryScreenState extends ConsumerState<InventorySummaryScreen>
                 _Figure('summary-receipts', 'Goods receipts', '${s.totals.receipts}', Icons.move_to_inbox_outlined),
                 _Figure('summary-ordered', 'Ordered value', formatAmount(s.totals.orderedValue, currency), Icons.request_quote_outlined),
                 _Figure('summary-received', 'Received value', formatAmount(s.totals.receivedValue, currency), Icons.inventory_2_outlined),
+                if (_includeDaily) ...[
+                  _Figure('summary-daily', 'Daily purchases', formatAmount(dailyTotal, currency), Icons.shopping_basket_outlined),
+                  _Figure('summary-combined', 'Received + Daily', formatAmount(s.totals.receivedValue + dailyTotal, currency), Icons.account_balance_wallet_outlined),
+                ],
                 _Figure('summary-in', 'Stock in', signedQty(s.stockIn), Icons.south_west),
                 _Figure('summary-out', 'Stock out', signedQty(-s.stockOut), Icons.north_east),
                 _Figure('summary-net', 'Net change', signedQty(s.net), Icons.swap_vert),
@@ -115,7 +145,8 @@ class _InventorySummaryScreenState extends ConsumerState<InventorySummaryScreen>
             ),
           ],
         ),
-      ),
+      );
+      },
     );
   }
 }

@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/auth/session_provider.dart';
 import '../../core/format/currency.dart';
+import '../../core/stores/store_scope.dart';
 import '../../core/widgets/data_view.dart';
 import '../../core/widgets/period_picker.dart';
 import '../employees/employee_form_screen.dart' show apiErrorText;
 import 'report_api.dart';
+import 'report_excel_export.dart';
 import 'report_widgets.dart';
 
 String _qty(final double q) => q == q.roundToDouble() ? q.toInt().toString() : q.toStringAsFixed(2);
@@ -31,12 +34,33 @@ class _SalesByModifierScreenState extends ConsumerState<SalesByModifierScreen> {
     final ReportPageQuery q = (span: _span, page: _page);
     final AsyncValue<PagedList<ModifierSalesRow>> async = ref.watch(salesByModifierProvider(q));
     final String cur = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
+    final String scope = reportScopeLabel(ref);
     return DataView(
       filters: [
         PeriodPicker(span: _span, onChanged: (s) => setState(() { _span = s; _page = 0; })),
-        Chip(avatar: const Icon(Icons.store_outlined, size: 18), label: Text(reportScopeLabel(ref))),
+        Chip(avatar: const Icon(Icons.store_outlined, size: 18), label: Text(scope)),
       ],
-      actions: [IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(salesByModifierProvider(q)), icon: const Icon(Icons.refresh))],
+      actions: [
+        ExcelExportButton(
+          enabled: async.valueOrNull != null,
+          onExport: () async {
+            final rows = await fetchAllAdminPages<ModifierSalesRow>(
+              auth: ref.read(authServiceProvider),
+              path: '/api/reports/sales-by-modifier',
+              query: {..._span.query, ...ref.read(storeQueryProvider)},
+              parse: ModifierSalesRow.fromJson,
+            );
+            if (!context.mounted) return;
+            await saveAdminWorkbook(
+              context,
+              ref,
+              'sales_by_modifier_${AdminReportExcelBuilder.spanFileToken(_span)}.xlsx',
+              AdminReportExcelBuilder.salesByModifier(rows: rows, span: _span, scopeLabel: scope, currency: cur),
+            );
+          },
+        ),
+        IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(salesByModifierProvider(q)), icon: const Icon(Icons.refresh)),
+      ],
       refreshing: async.isRefreshing,
       child: async.when(
         skipLoadingOnReload: true,
@@ -105,6 +129,7 @@ class _IncomeReportScreenState extends ConsumerState<IncomeReportScreen> {
     final IncomeQuery q = (span: _span, channel: _channel);
     final AsyncValue<IncomeReport> async = ref.watch(incomeReportProvider(q));
     final String cur = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
+    final String scope = reportScopeLabel(ref);
     return DataView(
       filters: [
         PeriodPicker(span: _span, onChanged: (s) => setState(() => _span = s)),
@@ -119,9 +144,20 @@ class _IncomeReportScreenState extends ConsumerState<IncomeReportScreen> {
           ],
           onChanged: (v) => setState(() => _channel = v),
         ),
-        Chip(avatar: const Icon(Icons.store_outlined, size: 18), label: Text(reportScopeLabel(ref))),
+        Chip(avatar: const Icon(Icons.store_outlined, size: 18), label: Text(scope)),
       ],
-      actions: [IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(incomeReportProvider(q)), icon: const Icon(Icons.refresh))],
+      actions: [
+        ExcelExportButton(
+          enabled: async.valueOrNull != null,
+          onExport: () => saveAdminWorkbook(
+            context,
+            ref,
+            'income_${AdminReportExcelBuilder.spanFileToken(_span)}.xlsx',
+            AdminReportExcelBuilder.incomeReport(report: async.valueOrNull!, span: _span, scopeLabel: scope, currency: cur),
+          ),
+        ),
+        IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(incomeReportProvider(q)), icon: const Icon(Icons.refresh)),
+      ],
       refreshing: async.isRefreshing,
       child: async.when(
         skipLoadingOnReload: true,
@@ -215,12 +251,24 @@ class _CogsReportScreenState extends ConsumerState<CogsReportScreen> {
   Widget build(final BuildContext context) {
     final AsyncValue<CogsReport> async = ref.watch(cogsReportProvider(_span));
     final String cur = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
+    final String scope = reportScopeLabel(ref);
     return DataView(
       filters: [
         PeriodPicker(span: _span, onChanged: (s) => setState(() => _span = s)),
-        Chip(avatar: const Icon(Icons.store_outlined, size: 18), label: Text(reportScopeLabel(ref))),
+        Chip(avatar: const Icon(Icons.store_outlined, size: 18), label: Text(scope)),
       ],
-      actions: [IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(cogsReportProvider(_span)), icon: const Icon(Icons.refresh))],
+      actions: [
+        ExcelExportButton(
+          enabled: async.valueOrNull != null,
+          onExport: () => saveAdminWorkbook(
+            context,
+            ref,
+            'cogs_${AdminReportExcelBuilder.spanFileToken(_span)}.xlsx',
+            AdminReportExcelBuilder.cogsReport(report: async.valueOrNull!, span: _span, scopeLabel: scope, currency: cur),
+          ),
+        ),
+        IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(cogsReportProvider(_span)), icon: const Icon(Icons.refresh)),
+      ],
       refreshing: async.isRefreshing,
       child: async.when(
         skipLoadingOnReload: true,
@@ -229,6 +277,26 @@ class _CogsReportScreenState extends ConsumerState<CogsReportScreen> {
         data: (r) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (!r.costComplete || r.uncostedLines > 0) ...[
+              Card(
+                key: const ValueKey('cogs-incomplete-warning'),
+                color: Theme.of(context).colorScheme.errorContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(children: [
+                    Icon(Icons.warning_amber_rounded, color: Theme.of(context).colorScheme.onErrorContainer),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        '${r.uncostedLines} sold lines (${formatAmount(r.uncostedRevenue, cur)}) have no recorded cost; COGS is incomplete and gross profit may be overstated.',
+                        style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
+                      ),
+                    ),
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             Wrap(
               spacing: 12,
               runSpacing: 12,
@@ -263,10 +331,10 @@ class _CogsReportScreenState extends ConsumerState<CogsReportScreen> {
                             DataCell(Text(row.saleNumber)),
                             DataCell(Text(row.productName, style: const TextStyle(fontWeight: FontWeight.w600))),
                             DataCell(Text(_qty(row.quantitySold))),
-                            DataCell(Text(formatAmount(row.unitCost, cur))),
+                            DataCell(Text(row.costKnown ? formatAmount(row.unitCost, cur) : 'Not recorded')),
                             DataCell(Text(formatAmount(row.revenue, cur))),
                             DataCell(Text(formatAmount(row.cogs, cur))),
-                            DataCell(Text(formatAmount(row.grossProfit, cur))),
+                            DataCell(Text(row.costKnown ? formatAmount(row.grossProfit, cur) : '—')),
                           ]),
                       ],
                     ),
@@ -289,27 +357,39 @@ class PurchaseCostReportScreen extends ConsumerStatefulWidget {
 
 class _PurchaseCostReportScreenState extends ConsumerState<PurchaseCostReportScreen> {
   DateSpan _span = PeriodPicker.presets()['month']!;
-  String _costBasis = 'BILLED';
+  String _costBasis = 'RECEIVED';
 
   @override
   Widget build(final BuildContext context) {
     final PurchaseCostQuery q = (span: _span, costBasis: _costBasis);
     final AsyncValue<PurchaseCostReport> async = ref.watch(purchaseCostReportProvider(q));
     final String cur = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
+    final String scope = reportScopeLabel(ref);
     return DataView(
       filters: [
         PeriodPicker(span: _span, onChanged: (s) => setState(() => _span = s)),
         DropdownButton<String>(
           value: _costBasis,
           items: const [
-            DropdownMenuItem(value: 'BILLED', child: Text('Basis: Billed')),
             DropdownMenuItem(value: 'RECEIVED', child: Text('Basis: Received')),
+            DropdownMenuItem(value: 'BILLED', child: Text('Basis: Billed')),
           ],
-          onChanged: (v) => setState(() => _costBasis = v ?? 'BILLED'),
+          onChanged: (v) => setState(() => _costBasis = v ?? 'RECEIVED'),
         ),
-        Chip(avatar: const Icon(Icons.store_outlined, size: 18), label: Text(reportScopeLabel(ref))),
+        Chip(avatar: const Icon(Icons.store_outlined, size: 18), label: Text(scope)),
       ],
-      actions: [IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(purchaseCostReportProvider(q)), icon: const Icon(Icons.refresh))],
+      actions: [
+        ExcelExportButton(
+          enabled: async.valueOrNull != null,
+          onExport: () => saveAdminWorkbook(
+            context,
+            ref,
+            'purchase_cost_${AdminReportExcelBuilder.spanFileToken(_span)}.xlsx',
+            AdminReportExcelBuilder.purchaseCost(report: async.valueOrNull!, span: _span, scopeLabel: scope, currency: cur),
+          ),
+        ),
+        IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(purchaseCostReportProvider(q)), icon: const Icon(Icons.refresh)),
+      ],
       refreshing: async.isRefreshing,
       child: async.when(
         skipLoadingOnReload: true,
@@ -390,12 +470,24 @@ class _DailyReportScreenState extends ConsumerState<DailyReportScreen> {
     final String iso = _isoDate(_date);
     final AsyncValue<DailyReport> async = ref.watch(dailyReportProvider(iso));
     final String cur = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
+    final String scope = reportScopeLabel(ref);
     return DataView(
       filters: [
         OutlinedButton.icon(onPressed: _pickDate, icon: const Icon(Icons.calendar_today, size: 16), label: Text(iso)),
-        Chip(avatar: const Icon(Icons.store_outlined, size: 18), label: Text(reportScopeLabel(ref))),
+        Chip(avatar: const Icon(Icons.store_outlined, size: 18), label: Text(scope)),
       ],
-      actions: [IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(dailyReportProvider(iso)), icon: const Icon(Icons.refresh))],
+      actions: [
+        ExcelExportButton(
+          enabled: async.valueOrNull != null,
+          onExport: () => saveAdminWorkbook(
+            context,
+            ref,
+            'daily_report_$iso.xlsx',
+            AdminReportExcelBuilder.dailyReport(report: async.valueOrNull!, iso: iso, scopeLabel: scope, currency: cur),
+          ),
+        ),
+        IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(dailyReportProvider(iso)), icon: const Icon(Icons.refresh)),
+      ],
       refreshing: async.isRefreshing,
       child: async.when(
         skipLoadingOnReload: true,
@@ -481,12 +573,24 @@ class _TopProductsReportScreenState extends ConsumerState<TopProductsReportScree
   Widget build(final BuildContext context) {
     final AsyncValue<List<TopProductRow>> async = ref.watch(topProductsReportProvider(_span));
     final String cur = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
+    final String scope = reportScopeLabel(ref);
     return DataView(
       filters: [
         PeriodPicker(span: _span, onChanged: (s) => setState(() => _span = s)),
-        Chip(avatar: const Icon(Icons.store_outlined, size: 18), label: Text(reportScopeLabel(ref))),
+        Chip(avatar: const Icon(Icons.store_outlined, size: 18), label: Text(scope)),
       ],
-      actions: [IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(topProductsReportProvider(_span)), icon: const Icon(Icons.refresh))],
+      actions: [
+        ExcelExportButton(
+          enabled: async.valueOrNull != null,
+          onExport: () => saveAdminWorkbook(
+            context,
+            ref,
+            'top_products_${AdminReportExcelBuilder.spanFileToken(_span)}.xlsx',
+            AdminReportExcelBuilder.topProducts(rows: async.valueOrNull!, span: _span, scopeLabel: scope, currency: cur),
+          ),
+        ),
+        IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(topProductsReportProvider(_span)), icon: const Icon(Icons.refresh)),
+      ],
       refreshing: async.isRefreshing,
       child: async.when(
         skipLoadingOnReload: true,
@@ -537,6 +641,7 @@ class _MonthlySalesReportScreenState extends ConsumerState<MonthlySalesReportScr
     final AsyncValue<List<MonthlySalesRow>> async = ref.watch(monthlySalesReportProvider(_year));
     final String cur = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
     final int currentYear = DateTime.now().year;
+    final String scope = reportScopeLabel(ref);
     return DataView(
       filters: [
         DropdownButton<int>(
@@ -546,9 +651,20 @@ class _MonthlySalesReportScreenState extends ConsumerState<MonthlySalesReportScr
           ],
           onChanged: (v) => setState(() => _year = v ?? currentYear),
         ),
-        Chip(avatar: const Icon(Icons.store_outlined, size: 18), label: Text(reportScopeLabel(ref))),
+        Chip(avatar: const Icon(Icons.store_outlined, size: 18), label: Text(scope)),
       ],
-      actions: [IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(monthlySalesReportProvider(_year)), icon: const Icon(Icons.refresh))],
+      actions: [
+        ExcelExportButton(
+          enabled: async.valueOrNull != null,
+          onExport: () => saveAdminWorkbook(
+            context,
+            ref,
+            'monthly_sales_$_year.xlsx',
+            AdminReportExcelBuilder.monthlySales(rows: async.valueOrNull!, year: _year, scopeLabel: scope, currency: cur),
+          ),
+        ),
+        IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(monthlySalesReportProvider(_year)), icon: const Icon(Icons.refresh)),
+      ],
       refreshing: async.isRefreshing,
       child: async.when(
         skipLoadingOnReload: true,
@@ -595,12 +711,24 @@ class _StockMovementsReportScreenState extends ConsumerState<StockMovementsRepor
   @override
   Widget build(final BuildContext context) {
     final AsyncValue<List<StockMovementRow>> async = ref.watch(stockMovementsReportProvider(_span));
+    final String scope = reportScopeLabel(ref);
     return DataView(
       filters: [
         PeriodPicker(span: _span, onChanged: (s) => setState(() => _span = s)),
-        Chip(avatar: const Icon(Icons.store_outlined, size: 18), label: Text(reportScopeLabel(ref))),
+        Chip(avatar: const Icon(Icons.store_outlined, size: 18), label: Text(scope)),
       ],
-      actions: [IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(stockMovementsReportProvider(_span)), icon: const Icon(Icons.refresh))],
+      actions: [
+        ExcelExportButton(
+          enabled: async.valueOrNull != null,
+          onExport: () => saveAdminWorkbook(
+            context,
+            ref,
+            'stock_movements_${AdminReportExcelBuilder.spanFileToken(_span)}.xlsx',
+            AdminReportExcelBuilder.stockMovements(rows: async.valueOrNull!, span: _span, scopeLabel: scope),
+          ),
+        ),
+        IconButton(tooltip: 'Refresh', onPressed: () => ref.invalidate(stockMovementsReportProvider(_span)), icon: const Icon(Icons.refresh)),
+      ],
       refreshing: async.isRefreshing,
       child: async.when(
         skipLoadingOnReload: true,

@@ -213,9 +213,22 @@ class _CartItemRow extends ConsumerWidget {
                   IconButton(
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.add_circle_outline),
-                    onPressed: () => ref
-                        .read(waiterCartProvider.notifier)
-                        .updateQuantity(item.lineId, item.quantity + 1),
+                    onPressed: () {
+                      final added = ref
+                          .read(waiterCartProvider.notifier)
+                          .updateQuantity(item.lineId, item.quantity + 1);
+                      if (!added) {
+                        final cap =
+                            WaiterCartNotifier.stockLimitFor(item.product);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              l10n.productStockLimitReached('${cap ?? 0}'),
+                            ),
+                          ),
+                        );
+                      }
+                    },
                   ),
                 ],
               ),

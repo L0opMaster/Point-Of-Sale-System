@@ -438,6 +438,7 @@ class DiningSessionTicketCard extends ConsumerWidget {
         customerLocked: true,
         waitingNumber: 0,
         sessionItems: _bill.items,
+        sessionSubtotal: _bill.subtotal,
       ),
     ));
   }

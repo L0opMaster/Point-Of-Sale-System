@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:frontend_flutter_mobile_app/core/models/auth_models.dart';
+import 'package:frontend_flutter_mobile_app/core/providers/auth_provider.dart';
 import 'package:frontend_flutter_mobile_app/core/services/api_service.dart';
 import 'package:frontend_flutter_mobile_app/features/pos/models/modifier_models.dart';
 import 'package:frontend_flutter_mobile_app/features/pos/models/product_models.dart';
@@ -77,8 +79,23 @@ class _Modifiers implements ModifierService {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
 }
 
-Widget _app(ProductService products) => ProviderScope(
+const _costManagerUser = User(
+  id: 1,
+  email: 'manager@kaknnea.local',
+  fullName: 'Manager',
+  roles: ['MANAGER'],
+  permissions: [
+    'CATALOG_ITEMS_VIEW',
+    'CATALOG_ITEMS_CREATE',
+    'CATALOG_ITEMS_EDIT',
+    'CATALOG_ITEMS_COST_ADJUST',
+    'COST_VIEW',
+  ],
+);
+
+Widget _app(ProductService products, {User user = _costManagerUser}) => ProviderScope(
       overrides: [
+        currentUserProvider.overrideWithValue(user),
         productServiceProvider.overrideWithValue(products),
         categoryServiceProvider.overrideWithValue(_Categories()),
         unitServiceProvider.overrideWithValue(_Units()),
@@ -186,5 +203,28 @@ void main() {
 
     expect(find.textContaining('Server exploded'), findsOneWidget);
     expect(find.textContaining('do not have permission'), findsNothing);
+  });
+
+  testWidgets('hides Cost field and Adjust cost when user lacks COST_VIEW', (tester) async {
+    tester.view.physicalSize = const Size(412, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final products = _Products()
+      ..store.add(Product.sample().copyWith(id: 1, nameEn: 'Flour', nameKm: 'Flour', price: 5, cost: 2.86, categoryId: 4));
+    await tester.pumpWidget(_app(
+      products,
+      user: const User(
+        id: 2,
+        email: 'clerk@kaknnea.local',
+        fullName: 'Clerk',
+        roles: ['CASHIER'],
+        permissions: ['CATALOG_ITEMS_VIEW', 'CATALOG_ITEMS_EDIT'],
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Flour'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextFormField, 'Cost'), findsNothing);
+    expect(find.text('Adjust cost'), findsNothing);
   });
 }

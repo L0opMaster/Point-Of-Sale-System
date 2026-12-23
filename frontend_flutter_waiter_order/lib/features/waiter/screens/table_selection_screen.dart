@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +8,7 @@ import '../../../core/config/waiter_theme.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../models/active_table_session.dart';
 import '../models/waiter_table.dart';
+import '../providers/categories_provider.dart';
 import '../providers/products_provider.dart';
 import '../providers/tables_provider.dart';
 import '../providers/waiter_cart_provider.dart';
@@ -77,10 +80,15 @@ class _TableSelectionScreenState extends ConsumerState<TableSelectionScreen> {
         }
       }
 
-      // Fresh cart for this attempt at ordering for this table — see
-      // WaiterCartNotifier's doc comment.
+      // Fresh cart + filters for this table — see WaiterCartNotifier's doc comment.
       ref.read(waiterCartProvider.notifier).clear();
+      ref.read(searchQueryProvider.notifier).state = '';
+      ref.read(selectedCategoryIdProvider.notifier).state = null;
+      final prevTableId = ref.read(selectedTableIdProvider);
       ref.read(selectedTableIdProvider.notifier).state = table.id;
+      if (prevTableId == table.id) {
+        unawaited(ref.read(productsProvider.notifier).refresh());
+      }
       Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (final _) => ProductSelectionScreen(table: table),

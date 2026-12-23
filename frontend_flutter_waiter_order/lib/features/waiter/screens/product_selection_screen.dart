@@ -34,14 +34,31 @@ class ProductSelectionScreen extends ConsumerWidget {
     final WidgetRef ref,
     final WaiterProduct product,
   ) async {
-    if (product.isOutOfStock) return;
+    final l10n = AppLocalizations.of(context);
     final cartNotifier = ref.read(waiterCartProvider.notifier);
+    final cap = WaiterCartNotifier.stockLimitFor(product);
+    final currentQty = cartNotifier.qtyForProduct(product.id);
+    if (product.isOutOfStock || (cap != null && currentQty >= cap)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.productStockLimitReached('${cap ?? 0}')),
+        ),
+      );
+      return;
+    }
     final lineId = cartNotifier.nextLineId();
 
     if (product.modifierGroups.isEmpty) {
-      cartNotifier.addItem(
+      final addedFull = cartNotifier.addItem(
         WaiterCartItem(lineId: lineId, product: product, quantity: 1),
       );
+      if (!addedFull && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.productStockLimitReached('${cap ?? 0}')),
+          ),
+        );
+      }
       return;
     }
 
@@ -51,7 +68,14 @@ class ProductSelectionScreen extends ConsumerWidget {
       lineId: lineId,
     );
     if (item != null) {
-      cartNotifier.addItem(item);
+      final addedFull = cartNotifier.addItem(item);
+      if (!addedFull && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.productStockLimitReached('${cap ?? 0}')),
+          ),
+        );
+      }
     }
   }
 
@@ -60,6 +84,7 @@ class ProductSelectionScreen extends ConsumerWidget {
     final productsState = ref.watch(productsProvider);
     final categoriesState = ref.watch(categoriesProvider);
     final selectedCategoryId = ref.watch(selectedCategoryIdProvider);
+    final cartItems = ref.watch(waiterCartProvider);
     final cartItemCount = ref.watch(waiterCartItemCountProvider);
     final cartTotal = ref.watch(waiterCartTotalProvider);
     final language = ref.watch(appLanguageProvider);
@@ -92,12 +117,19 @@ class ProductSelectionScreen extends ConsumerWidget {
               // — this screen's own doc comment already promised a
               // "product grid" to match them, which the plain ListTile
               // row this replaced never actually delivered.
-              itemBuilder: (final context, final product) => _ProductCard(
-                product: product,
-                name: product.localizedName(language),
-                price: formatAmount(product.price, currency),
-                onTap: () => _addProduct(context, ref, product),
-              ),
+              itemBuilder: (final context, final product) {
+                final cartQty = cartItems
+                    .where((final item) => item.product.id == product.id)
+                    .fold<int>(0, (final s, final i) => s + i.quantity);
+                return _ProductCard(
+                  product: product,
+                  cartQty: cartQty,
+                  outOfStockLabel: l10n.productOutOfStockBadge,
+                  name: product.localizedName(language),
+                  price: formatAmount(product.price, currency),
+                  onTap: () => _addProduct(context, ref, product),
+                );
+              },
             ),
           ),
         ],
@@ -339,19 +371,24 @@ class _ProductSearchFieldState extends ConsumerState<_ProductSearchField> {
 class _ProductCard extends StatelessWidget {
   const _ProductCard({
     required this.product,
+    required this.cartQty,
+    required this.outOfStockLabel,
     required this.name,
     required this.price,
     required this.onTap,
   });
 
   final WaiterProduct product;
+  final int cartQty;
+  final String outOfStockLabel;
   final String name;
   final String price;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final isOutOfStock = product.isOutOfStock;
+    final cap = WaiterCartNotifier.stockLimitFor(product);
+    final isOutOfStock = product.isOutOfStock || (cap != null && cap - cartQty <= 0);
     final colorScheme = Theme.of(context).colorScheme;
     return Opacity(
       opacity: isOutOfStock ? 0.55 : 1.0,
@@ -391,9 +428,9 @@ class _ProductCard extends StatelessWidget {
                               color: Colors.red.shade700,
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: const Text(
-                              '86 / Out',
-                              style: TextStyle(
+                            child: Text(
+                              outOfStockLabel,
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,

@@ -572,10 +572,11 @@ void main() {
 
       expect(find.byType(ElevatedButton), findsNothing);
       expect(find.byType(TextButton), findsNothing);
-      // printing (Phase 2F-4) is output only: exactly the two print buttons, nothing else
-      expect(find.byType(OutlinedButton), findsNWidgets(2));
+      // printing and Excel export are output only: two print buttons + Export Excel
+      expect(find.byType(OutlinedButton), findsNWidgets(3));
       expect(_k('z-report-print-80mm'), findsOneWidget);
       expect(_k('z-report-print-a4'), findsOneWidget);
+      expect(_k('z-report-export-excel'), findsOneWidget);
       expect(find.byType(FilledButton), findsNothing);
       expect(find.byType(FloatingActionButton), findsNothing);
       expect(find.byType(TextField), findsNothing);

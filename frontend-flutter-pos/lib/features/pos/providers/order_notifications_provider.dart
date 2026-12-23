@@ -75,25 +75,73 @@ class OrderNotificationsNotifier extends StateNotifier<OrderNotificationsState> 
           unawaited(_fetchMissedNotifications());
         }
       });
+      _ref.listen<bool>(isAuthenticatedProvider, (previous, next) {
+        if (!next) {
+          _seenKeys.clear();
+          _resolvedSaleIds.clear();
+          _fetchSeq++;
+          state = const OrderNotificationsState();
+        }
+      });
     }
   }
 
   final Ref _ref;
   StreamSubscription<QrOrderEvent>? _subscription;
+  int _fetchSeq = 0;
 
   Future<void> _fetchMissedNotifications() async {
     final user = _ref.read(currentUserProvider);
     final bool allowed = (user?.hasModule(ModuleKeys.diningWaiter) ?? true) ||
         (user?.hasModule(ModuleKeys.qrMenu) ?? true);
     if (!allowed) return;
+    final int seq = ++_fetchSeq;
     try {
       final pending =
           await _ref.read(saleServiceProvider).getPendingReviewNotifications();
+      if (!mounted || seq != _fetchSeq) return;
+
+      final pendingEvents = <QrOrderEvent>[];
+      final pendingSaleIds = <int>{};
+      for (final json in pending) {
+        final event = QrOrderEvent.fromJson(json);
+        if (event.type != QrOrderEventType.orderNotification) continue;
+        if (event.saleId > 0) {
+          if (_resolvedSaleIds.contains(event.saleId)) continue;
+          pendingSaleIds.add(event.saleId);
+        }
+        pendingEvents.add(event);
+      }
+
+      // Reconcile against the server's authoritative SUBMITTED list so any
+      // order accepted/rejected on another terminal while this client missed
+      // the live broadcast (or clicked Refresh) is removed immediately.
+      final retained = <QrOrderEvent>[];
+      var removedCount = 0;
+      for (final existing in state.notifications) {
+        if (pendingSaleIds.contains(existing.saleId)) {
+          retained.add(existing);
+        } else {
+          removedCount++;
+        }
+      }
+      if (removedCount > 0) {
+        state = state.copyWith(
+          notifications: retained,
+          unreadCount:
+              (state.unreadCount - removedCount).clamp(0, state.unreadCount),
+        );
+      }
+
       // Oldest first from the backend — feeding them through the same
       // per-event handler in that order leaves the newest at the front,
       // exactly as if they'd arrived live one at a time.
-      for (final json in pending) {
-        _handleEvent(QrOrderEvent.fromJson(json));
+      for (final event in pendingEvents) {
+        if (event.saleId > 0 &&
+            state.notifications.any((n) => n.saleId == event.saleId)) {
+          continue;
+        }
+        _handleEvent(event);
       }
     } catch (e) {
       debugPrint('Failed to fetch missed order notifications: $e');
@@ -113,8 +161,30 @@ class OrderNotificationsNotifier extends StateNotifier<OrderNotificationsState> 
   static const int _maxSeenKeys = 50;
   final Queue<String> _seenKeys = Queue<String>();
 
+  /// Sale ids recently resolved via Accept/Reject (either locally or via
+  /// live WS broadcast) so an in-flight catch-up fetch that was read before
+  /// the accept committed cannot re-add an already-handled notification.
+  static const int _maxResolvedSaleIds = 100;
+  final Queue<int> _resolvedSaleIds = Queue<int>();
+
+  void _markResolved(int saleId) {
+    if (saleId <= 0 || _resolvedSaleIds.contains(saleId)) return;
+    _resolvedSaleIds.addLast(saleId);
+    if (_resolvedSaleIds.length > _maxResolvedSaleIds) {
+      _resolvedSaleIds.removeFirst();
+    }
+  }
+
   void _handleEvent(QrOrderEvent event) {
+    if (event.type == QrOrderEventType.orderAccepted ||
+        event.type == QrOrderEventType.orderRejected) {
+      if (event.saleId > 0) {
+        removeBySaleId(event.saleId);
+      }
+      return;
+    }
     if (event.type != QrOrderEventType.orderNotification) return;
+    if (event.saleId > 0 && _resolvedSaleIds.contains(event.saleId)) return;
     if (_seenKeys.contains(event.dedupeKey)) return;
     _seenKeys.addLast(event.dedupeKey);
     if (_seenKeys.length > _maxSeenKeys) _seenKeys.removeFirst();
@@ -148,15 +218,22 @@ class OrderNotificationsNotifier extends StateNotifier<OrderNotificationsState> 
   }
 
   /// Drops every notification for [saleId] from the list — called once an
-  /// order has been accepted or rejected, so it stops showing up as
-  /// something still needing review. Removes *every* matching entry (not
-  /// just the tapped one) in case the same sale ever produced more than one
-  /// notification (e.g. a later round added before the first was reviewed).
+  /// order has been accepted or rejected (either on this terminal or via a
+  /// live ORDER_ACCEPTED/ORDER_REJECTED event from another terminal), so it
+  /// stops showing up as something still needing review. Removes *every*
+  /// matching entry (not just the tapped one) in case the same sale ever
+  /// produced more than one notification (e.g. a later round added before
+  /// the first was reviewed).
   void removeBySaleId(int saleId) {
-    if (!state.notifications.any((n) => n.saleId == saleId)) return;
+    _markResolved(saleId);
+    final remaining =
+        state.notifications.where((n) => n.saleId != saleId).toList();
+    final removedCount = state.notifications.length - remaining.length;
+    if (removedCount == 0) return;
     state = state.copyWith(
-      notifications:
-          state.notifications.where((n) => n.saleId != saleId).toList(),
+      notifications: remaining,
+      unreadCount:
+          (state.unreadCount - removedCount).clamp(0, state.unreadCount),
     );
   }
 

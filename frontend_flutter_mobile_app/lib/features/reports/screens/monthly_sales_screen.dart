@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/pos_theme.dart';
 import '../../../core/utils/l10n_extensions.dart';
+import '../services/report_excel_export_service.dart';
 import '../services/report_service.dart';
 import '../models/report_models.dart';
 import '../widgets/report_skeleton.dart';
@@ -109,6 +110,24 @@ class _MonthlySalesScreenState extends ConsumerState<MonthlySalesScreen> {
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
+          IconButton(
+            key: const ValueKey('report-export-excel'),
+            icon: const Icon(Icons.table_view_outlined),
+            onPressed: _data.isEmpty
+                ? null
+                : () => saveExcelWorkbook(
+                      context: context,
+                      ref: ref,
+                      filename: 'monthly_sales_$_year.xlsx',
+                      workbook: MobileReportExcelBuilder.monthlySales(
+                        l10n: context.l10n,
+                        currency: readCurrency(ref),
+                        year: _year,
+                        rows: _data,
+                      ),
+                    ),
+            tooltip: context.l10n.commonExportExcel,
+          ),
           IconButton(
             icon: const Icon(Icons.picture_as_pdf_outlined),
             onPressed: _data.isEmpty ? null : _exportPdf,

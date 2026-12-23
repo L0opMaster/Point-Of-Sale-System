@@ -253,7 +253,12 @@ class _FakeReports implements ReportService {
   final Map<String, dynamic>? incomeJson;
 
   @override
-  Future<ProfitLossReport> profitLoss({required String from, required String to, bool includeDailyPurchases = true}) async =>
+  Future<ProfitLossReport> profitLoss({
+    required String from,
+    required String to,
+    bool includeDailyPurchases = true,
+    String? profitMode,
+  }) async =>
       ProfitLossReport.fromJson(Map<String, dynamic>.of(pl ?? const {}));
 
   @override

@@ -13,6 +13,7 @@ import '../../../core/utils/l10n_extensions.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../../../core/services/printing/a4_report_pdf.dart';
 import '../../pos/services/settings_service.dart';
+import '../services/report_excel_export_service.dart';
 import '../services/report_service.dart';
 import '../widgets/report_pdf_output.dart';
 import '../models/report_models.dart';
@@ -519,11 +520,31 @@ class _DailyReportScreenState extends ConsumerState<DailyReportScreen> {
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.picture_as_pdf_outlined),
-            onPressed: _data?.summary == null ? null : _exportPdf,
-            tooltip: context.l10n.receiptsScreenSavePdf,
-          ),
+          if (ReportsAccess.canExportDaily(ref.watch(currentUserProvider))) ...[
+            IconButton(
+              key: const ValueKey('daily-report-export-excel'),
+              icon: const Icon(Icons.table_view_outlined),
+              onPressed: _data == null
+                  ? null
+                  : () => saveExcelWorkbook(
+                        context: context,
+                        ref: ref,
+                        filename: 'daily_report_$_selectedDate.xlsx',
+                        workbook: MobileReportExcelBuilder.dailyReport(
+                          l10n: context.l10n,
+                          language: ref.read(appLanguageProvider),
+                          currency: readCurrency(ref),
+                          report: _data!,
+                        ),
+                      ),
+              tooltip: context.l10n.commonExportExcel,
+            ),
+            IconButton(
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+              onPressed: _data?.summary == null ? null : _exportPdf,
+              tooltip: context.l10n.receiptsScreenSavePdf,
+            ),
+          ],
           IconButton(
             icon: const Icon(Icons.calendar_today),
             onPressed: _pickDate,

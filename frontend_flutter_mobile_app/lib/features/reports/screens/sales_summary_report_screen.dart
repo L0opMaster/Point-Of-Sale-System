@@ -6,10 +6,13 @@ import '../../../core/config/currency_utils.dart';
 import '../../../core/config/pos_theme.dart';
 import '../../../core/services/printing/a4_report_pdf.dart';
 import '../widgets/report_pdf_output.dart';
+import '../../../core/providers/auth_provider.dart';
 import '../../../core/utils/l10n_extensions.dart';
+import '../../../core/utils/reports_access.dart';
 import '../../../core/widgets/hover_button_styles.dart';
 import '../../pos/screens/day_receipts_page.dart';
 import '../../pos/services/settings_service.dart';
+import '../services/report_excel_export_service.dart';
 import '../services/report_service.dart';
 import '../models/report_models.dart';
 import '../widgets/report_filter_bar.dart';
@@ -86,6 +89,48 @@ class _SalesSummaryReportScreenState
   void _changePage(int page) {
     setState(() => _page = page);
     _load();
+  }
+
+  Future<void> _exportExcel() async {
+    final data = _data;
+    if (data == null) return;
+    final l10n = context.l10n;
+    final cur = readCurrency(ref);
+    final svc = ref.read(reportServiceProvider);
+    final allRows = await fetchAllPages<SalesSummaryRow>(
+      fetchPage: (page) async {
+        final pageData = await svc.salesSummary(
+          from: _filter.fromStr,
+          to: _filter.toStr,
+          fromHour: _filter.fromHour == 0 ? null : _filter.fromHour,
+          toHour: _filter.toHour == 23 ? null : _filter.toHour,
+          employeeId: _filter.employeeId,
+          page: page,
+          size: reportPrintPageSize,
+        );
+        return (pageData.rows, pageData.rowsMeta);
+      },
+    );
+    if (!mounted) return;
+    final full = SalesSummaryReportResponse(
+      fromDate: data.fromDate,
+      toDate: data.toDate,
+      rows: allRows,
+      rowsMeta: data.rowsMeta,
+      totals: data.totals,
+      cashierBreakdown: data.cashierBreakdown,
+    );
+    await saveExcelWorkbook(
+      context: context,
+      ref: ref,
+      filename: 'sales_summary_${_filter.fromStr}_${_filter.toStr}.xlsx',
+      workbook: MobileReportExcelBuilder.salesSummary(
+        l10n: l10n,
+        currency: cur,
+        periodLabel: '${_filter.fromStr} — ${_filter.toStr}',
+        report: full,
+      ),
+    );
   }
 
   Future<void> _printReport() async {
@@ -219,11 +264,19 @@ class _SalesSummaryReportScreenState
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.print_outlined),
-            onPressed: _data == null ? null : _printReport,
-            tooltip: context.l10n.commonPrint,
-          ),
+          if (ReportsAccess.canExportSales(ref.watch(currentUserProvider))) ...[
+            IconButton(
+              key: const ValueKey('report-export-excel'),
+              icon: const Icon(Icons.table_view_outlined),
+              onPressed: _data == null ? null : _exportExcel,
+              tooltip: context.l10n.commonExportExcel,
+            ),
+            IconButton(
+              icon: const Icon(Icons.print_outlined),
+              onPressed: _data == null ? null : _printReport,
+              tooltip: context.l10n.commonPrint,
+            ),
+          ],
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: _load,

@@ -834,6 +834,7 @@ class ProfitLossDay {
   final double otherIncome;
   final double cogs;
   final double grossProfit;
+  final double supplierPurchases;
   final double operatingExpenses;
   final double netProfit;
 
@@ -843,6 +844,7 @@ class ProfitLossDay {
     this.otherIncome = 0,
     this.cogs = 0,
     this.grossProfit = 0,
+    this.supplierPurchases = 0,
     this.operatingExpenses = 0,
     this.netProfit = 0,
   });
@@ -852,6 +854,7 @@ class ProfitLossDay {
       salesRevenue != 0 ||
       otherIncome != 0 ||
       cogs != 0 ||
+      supplierPurchases != 0 ||
       operatingExpenses != 0;
 
   factory ProfitLossDay.fromJson(Map<String, dynamic> json) => ProfitLossDay(
@@ -860,6 +863,7 @@ class ProfitLossDay {
     otherIncome: _num(json['otherIncome']),
     cogs: _num(json['cogs']),
     grossProfit: _num(json['grossProfit']),
+    supplierPurchases: _num(json['supplierPurchases']),
     operatingExpenses: _num(json['operatingExpenses']),
     netProfit: _num(json['netProfit']),
   );
@@ -901,6 +905,34 @@ class AmountBucket {
 ///
 /// Purchases are not here: stock bought reaches profit only through COGS.
 /// The figures of one store, or of the company-wide rows (no store tag, never allocated), inside a profit and loss or income report.
+class ProfitLossInventoryContext {
+  final double orderedValue;
+  final double receivedValue;
+  final double billedValue;
+  final double paidValue;
+  final double outstandingValue;
+  final double stockValuation;
+
+  const ProfitLossInventoryContext({
+    this.orderedValue = 0,
+    this.receivedValue = 0,
+    this.billedValue = 0,
+    this.paidValue = 0,
+    this.outstandingValue = 0,
+    this.stockValuation = 0,
+  });
+
+  factory ProfitLossInventoryContext.fromJson(Map<String, dynamic> json) =>
+      ProfitLossInventoryContext(
+        orderedValue: _num(json['orderedValue']),
+        receivedValue: _num(json['receivedValue']),
+        billedValue: _num(json['billedValue']),
+        paidValue: _num(json['paidValue']),
+        outstandingValue: _num(json['outstandingValue']),
+        stockValuation: _num(json['stockValuation']),
+      );
+}
+
 class ProfitLossSection {
   final int? storeId;
   final String storeName;
@@ -908,6 +940,7 @@ class ProfitLossSection {
   final double cogs;
   final double otherIncome;
   final double expenses;
+  final double supplierPurchases;
   final double operatingExpenses;
   final double netProfit;
 
@@ -918,6 +951,7 @@ class ProfitLossSection {
     this.cogs = 0,
     this.otherIncome = 0,
     this.expenses = 0,
+    this.supplierPurchases = 0,
     this.operatingExpenses = 0,
     this.netProfit = 0,
   });
@@ -929,6 +963,7 @@ class ProfitLossSection {
         cogs: _num(json['cogs']),
         otherIncome: _num(json['otherIncome']),
         expenses: _num(json['expenses']),
+        supplierPurchases: _num(json['supplierPurchases']),
         operatingExpenses: _num(json['operatingExpenses']),
         netProfit: _num(json['netProfit']),
       );
@@ -943,6 +978,7 @@ class ProfitLossReport {
 
   /// The combined view's breakdown, one section per store; empty for one store's report and in a one-store shop.
   final List<ProfitLossSection> byStore;
+  final String profitMode;
   final double salesRevenue;
   final double refundedRevenue;
   final double taxCollected;
@@ -956,6 +992,7 @@ class ProfitLossReport {
   final double employeeExpenses;
   final double dailyPurchases;
   final bool dailyPurchasesIncluded;
+  final double supplierPurchases;
   final double operatingExpenses;
   final double netProfit;
   final double netMarginPercent;
@@ -965,6 +1002,7 @@ class ProfitLossReport {
   final int uncostedLines;
   final double uncostedRevenue;
   final bool costComplete;
+  final ProfitLossInventoryContext? inventoryContext;
   final List<ProfitLossDay> daily;
   final List<AmountBucket> expenseByCategory;
 
@@ -972,6 +1010,7 @@ class ProfitLossReport {
     this.storeName,
     this.companyWide,
     this.byStore = const [],
+    this.profitMode = 'COGS',
     this.salesRevenue = 0,
     this.refundedRevenue = 0,
     this.taxCollected = 0,
@@ -985,15 +1024,19 @@ class ProfitLossReport {
     this.employeeExpenses = 0,
     this.dailyPurchases = 0,
     this.dailyPurchasesIncluded = true,
+    this.supplierPurchases = 0,
     this.operatingExpenses = 0,
     this.netProfit = 0,
     this.netMarginPercent = 0,
     this.uncostedLines = 0,
     this.uncostedRevenue = 0,
     this.costComplete = true,
+    this.inventoryContext,
     this.daily = const [],
     this.expenseByCategory = const [],
   });
+
+  bool get isPurchasesMode => profitMode.toUpperCase() == 'PURCHASES';
 
   factory ProfitLossReport.fromJson(Map<String, dynamic> json) {
     final t = (json['totals'] as Map<String, dynamic>?) ?? const {};
@@ -1005,6 +1048,7 @@ class ProfitLossReport {
       byStore: (json['byStore'] as List<dynamic>? ?? const [])
           .map((e) => ProfitLossSection.fromJson(e as Map<String, dynamic>))
           .toList(),
+      profitMode: (json['profitMode'] as String?) ?? 'COGS',
       salesRevenue: _num(t['salesRevenue']),
       refundedRevenue: _num(t['refundedRevenue']),
       taxCollected: _num(t['taxCollected']),
@@ -1018,12 +1062,18 @@ class ProfitLossReport {
       employeeExpenses: _num(t['employeeExpenses']),
       dailyPurchases: _num(t['dailyPurchases']),
       dailyPurchasesIncluded: t['dailyPurchasesIncluded'] as bool? ?? true,
+      supplierPurchases: _num(t['supplierPurchases']),
       operatingExpenses: _num(t['operatingExpenses']),
       netProfit: _num(t['netProfit']),
       netMarginPercent: _num(t['netMarginPercent']),
       uncostedLines: (t['uncostedLines'] as num?)?.toInt() ?? 0,
       uncostedRevenue: _num(t['uncostedRevenue']),
       costComplete: t['costComplete'] as bool? ?? true,
+      inventoryContext: json['inventoryContext'] is Map<String, dynamic>
+          ? ProfitLossInventoryContext.fromJson(
+              json['inventoryContext'] as Map<String, dynamic>,
+            )
+          : null,
       daily: (json['daily'] as List<dynamic>? ?? const [])
           .map((e) => ProfitLossDay.fromJson(e as Map<String, dynamic>))
           .toList(),

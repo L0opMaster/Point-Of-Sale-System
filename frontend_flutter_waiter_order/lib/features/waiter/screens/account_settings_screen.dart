@@ -53,9 +53,9 @@ class _AccountSettingsScreenState
     super.dispose();
   }
 
-  Future<void> _submitUsername() async {
+  Future<void> _submitUsername(AppLocalizations l10n) async {
     if (_newUsernameCtl.text.trim().isEmpty || _usernamePasswordCtl.text.isEmpty) {
-      setState(() => _usernameError = 'Enter your new username and current password.');
+      setState(() => _usernameError = l10n.accountUsernameRequired);
       return;
     }
     setState(() {
@@ -71,7 +71,7 @@ class _AccountSettingsScreenState
       if (!mounted) return;
       _usernamePasswordCtl.clear();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Username updated to @$updated')),
+        SnackBar(content: Text(l10n.accountUsernameUpdated(updated))),
       );
     } on ApiException catch (e) {
       if (mounted) setState(() => _usernameError = e.message);
@@ -108,7 +108,7 @@ class _AccountSettingsScreenState
       _newCtl.clear();
       _confirmCtl.clear();
       messenger.showSnackBar(
-        SnackBar(content: Text('${l10n.changePasswordSuccess}. Please sign in again.')),
+        SnackBar(content: Text('${l10n.changePasswordSuccess}. ${l10n.accountReloginPrompt}')),
       );
       Navigator.of(context).popUntil((r) => r.isFirst);
       await ref.read(authProvider.notifier).logout();
@@ -141,7 +141,7 @@ class _AccountSettingsScreenState
                 ),
                 ListTile(
                   leading: const Icon(Icons.alternate_email),
-                  title: const Text('Username'),
+                  title: Text(l10n.accountUsernameLabel),
                   subtitle: Text(user?.username != null ? '@${user!.username}' : '—'),
                 ),
                 ListTile(
@@ -158,17 +158,17 @@ class _AccountSettingsScreenState
             ),
           ),
           const SizedBox(height: 24),
-          const Text(
-            'Change Username',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          Text(
+            l10n.accountChangeUsernameTitle,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _newUsernameCtl,
-            decoration: const InputDecoration(
-              labelText: 'New Username',
-              helperText: '3-50 chars: lowercase letters, numbers, . _ -',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: l10n.accountNewUsernameLabel,
+              helperText: l10n.accountUsernameHelper,
+              border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 12),
@@ -179,7 +179,7 @@ class _AccountSettingsScreenState
               labelText: l10n.changePasswordCurrentLabel,
               border: const OutlineInputBorder(),
             ),
-            onSubmitted: (_) => _submitUsername(),
+            onSubmitted: (_) => _submitUsername(l10n),
           ),
           if (_usernameError != null) ...[
             const SizedBox(height: 8),
@@ -189,14 +189,14 @@ class _AccountSettingsScreenState
           Align(
             alignment: Alignment.centerRight,
             child: FilledButton(
-              onPressed: _updatingUsername ? null : _submitUsername,
+              onPressed: _updatingUsername ? null : () => _submitUsername(l10n),
               child: _updatingUsername
                   ? const SizedBox(
                       width: 16,
                       height: 16,
                       child: CircularProgressIndicator(
                           strokeWidth: 2, color: Colors.white))
-                  : const Text('Update Username'),
+                  : Text(l10n.accountUpdateUsernameButton),
             ),
           ),
           const SizedBox(height: 24),

@@ -7,6 +7,7 @@ import '../../../core/models/x_report_model.dart';
 import '../../../core/providers/store_context_provider.dart';
 import '../../../core/utils/l10n_extensions.dart';
 import '../../../core/utils/receipt_date_format.dart';
+import '../../reports/services/report_excel_export_service.dart';
 import '../../reports/widgets/report_skeleton.dart';
 import '../providers/x_report_provider.dart';
 import '../services/print_service.dart';
@@ -196,6 +197,22 @@ class _XReportScreenState extends ConsumerState<XReportScreen> {
     );
   }
 
+  Future<void> _exportExcel() async {
+    final report = ref.read(xReportProvider).report;
+    if (report == null) return;
+    final wb = PosReportExcelBuilder.xReport(
+      l10n: context.l10n,
+      report: report,
+      currency: readCurrency(ref),
+    );
+    await saveExcelWorkbook(
+      context: context,
+      ref: ref,
+      filename: 'x_report_shift_${report.shift.shiftId}.xlsx',
+      workbook: wb,
+    );
+  }
+
   /// Print 80mm / Print A4 - the same snapshot to two renderers. Off while a job runs or a refresh is in flight.
   Widget _printBar(BuildContext context, XReportState state) {
     final l10n = context.l10n;
@@ -218,6 +235,12 @@ class _XReportScreenState extends ConsumerState<XReportScreen> {
             onPressed: busy ? null : () => _print(thermal: false),
             icon: const Icon(Icons.picture_as_pdf),
             label: Text(l10n.xReportPrintA4),
+          ),
+          OutlinedButton.icon(
+            key: const ValueKey('x-report-export-excel'),
+            onPressed: busy ? null : _exportExcel,
+            icon: const Icon(Icons.table_view_outlined),
+            label: Text(l10n.commonExportExcel),
           ),
           if (_printing) ...[
             const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, key: ValueKey('x-report-printing'))),

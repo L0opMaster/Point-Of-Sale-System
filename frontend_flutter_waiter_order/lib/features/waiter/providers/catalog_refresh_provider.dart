@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/providers/currency_provider.dart';
 import '../models/kitchen_status_event.dart';
 import '../services/kitchen_status_events_client.dart';
 import 'kitchen_status_events_provider.dart';
@@ -52,6 +53,7 @@ class CatalogRefreshNotifier extends StateNotifier<int> {
     // state — nothing to catch here. It re-fetches quietly (no spinner) so
     // the waiter keeps their scroll position in the paged grid.
     unawaited(_ref.read(productsProvider.notifier).refresh());
+    _ref.invalidate(currencyCodeProvider);
     state = state + 1;
   }
 

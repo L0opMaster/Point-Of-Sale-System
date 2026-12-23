@@ -3,9 +3,11 @@ import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/providers/auth_provider.dart';
 import '../models/waiter_product.dart';
 import '../services/product_service.dart';
 import 'categories_provider.dart';
+import 'waiter_cart_provider.dart';
 
 /// Paged product state for `product_selection_screen.dart`'s grid — same
 /// shape as `frontend-flutter-pos`'s `ProductState`.
@@ -68,6 +70,14 @@ class ProductsNotifier extends StateNotifier<WaiterProductsState> {
     final Duration searchDebounce = const Duration(milliseconds: 300),
   })  : _searchDebounce = searchDebounce,
         super(const WaiterProductsState(isLoading: true)) {
+    _ref.listen<bool>(isAuthenticatedProvider, (final prev, final isAuth) {
+      if (prev == true && !isAuth) {
+        _requestId++;
+        state = const WaiterProductsState();
+      } else if (prev == false && isAuth) {
+        unawaited(load());
+      }
+    });
     load();
   }
 
@@ -144,6 +154,7 @@ class ProductsNotifier extends StateNotifier<WaiterProductsState> {
     try {
       final list = await _fetch(page: 0, size: pageSize);
       if (requestId != _requestId) return;
+      _ref.read(waiterCartProvider.notifier).reconcileProducts(list);
       state = WaiterProductsState(
         products: List.of(list),
         hasMore: _moreAfter(list.length, pageSize),
@@ -204,6 +215,7 @@ class ProductsNotifier extends StateNotifier<WaiterProductsState> {
     try {
       final list = await _fetch(page: 0, size: size);
       if (requestId != _requestId) return;
+      _ref.read(waiterCartProvider.notifier).reconcileProducts(list);
       state = WaiterProductsState(
         products: List.of(list),
         hasMore: _moreAfter(list.length, size),

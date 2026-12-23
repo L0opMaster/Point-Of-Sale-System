@@ -203,8 +203,9 @@ public class ReportController {
     public FinancialReportDtos.ProfitLossResponse profitLossReport(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-            @RequestParam(defaultValue = "true") boolean includeDailyPurchases) {
-        return financialReportService.profitLoss(from, to, includeDailyPurchases);
+            @RequestParam(defaultValue = "true") boolean includeDailyPurchases,
+            @RequestParam(required = false) String profitMode) {
+        return financialReportService.profitLoss(from, to, includeDailyPurchases, profitMode);
     }
 
     /** Cost of goods sold per sale line, from the cost frozen when the sale was made. */
@@ -249,7 +250,7 @@ public class ReportController {
     public ReportDtos.PurchaseCostReportResponse purchaseCost(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-            @RequestParam(required = false) String costBasis) {
+            @RequestParam(defaultValue = "RECEIVED") String costBasis) {
         return purchaseCostReportService.purchaseCost(from, to, CostBasis.parse(costBasis));
     }
 

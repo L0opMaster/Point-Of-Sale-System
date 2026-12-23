@@ -308,4 +308,11 @@ class AppLocalizationsKm extends AppLocalizations {
   @override
   String get noTableSubtitle =>
       'សូមស្កេនកូដ QR នៅលើតុរបស់អ្នកដើម្បីចាប់ផ្ដើមកម្មង់។';
+
+  @override
+  String get tableModuleDisabledTitle => 'ការកម្មង់តាម QR ត្រូវបានបិទ';
+
+  @override
+  String get tableModuleDisabledSubtitle =>
+      'ការកម្មង់តាម QR ដោយខ្លួនឯងមិនអាចប្រើបាននៅហាងនេះទេ។ សូមសួររកជំនួយពីបុគ្គលិក។';
 }

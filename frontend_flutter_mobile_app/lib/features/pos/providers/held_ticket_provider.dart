@@ -85,11 +85,25 @@ class HeldTicketNotifier extends StateNotifier<HeldTicketState> {
   int _loadId = 0;
 
   Future<void> loadHeldTickets() async {
-    state = state.copyWith(loading: true, error: null);
     // Several screens trigger a load around a payment; only the most recently
     // started one may write its result, so a slow, older response can't
     // overwrite a newer list (e.g. bring a just-paid ticket back).
     final loadId = ++_loadId;
+    if (state.tickets.isEmpty) {
+      try {
+        final cached = await service.readCachedHeldTickets();
+        if (loadId == _loadId && cached.isNotEmpty) {
+          final cachedTickets = cached
+              .map(HeldOrder.fromJson)
+              .where((t) => t.status.toLowerCase() != _inProgressStatus)
+              .toList();
+          if (cachedTickets.isNotEmpty) {
+            state = state.copyWith(tickets: cachedTickets, error: null);
+          }
+        }
+      } catch (_) {}
+    }
+    state = state.copyWith(loading: true, error: null);
     try {
       final raw = await service.fetchHeldTickets();
       if (loadId != _loadId) return;

@@ -283,4 +283,8 @@ public class BusinessSettings extends BaseEntity {
      */
     @Column(name = "unassigned_ticket_alert_hours", nullable = false)
     private int unassignedTicketAlertHours = 4;
+
+    /** Default Profit & Loss calculation mode: COGS (accrual inventory cost) or PURCHASES (supplier receipts + daily spend). */
+    @Column(name = "profit_calculation_mode", nullable = false, length = 20)
+    private String profitCalculationMode = "COGS";
 }

@@ -309,4 +309,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get noTableSubtitle =>
       'Please scan the QR code on your table to start ordering.';
+
+  @override
+  String get tableModuleDisabledTitle => 'QR Ordering Is Currently Disabled';
+
+  @override
+  String get tableModuleDisabledSubtitle =>
+      'Self-service QR ordering is currently unavailable at this store. Please ask staff for assistance.';
 }

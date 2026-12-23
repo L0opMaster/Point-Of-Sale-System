@@ -33,6 +33,10 @@ enum KitchenStatusEventType {
   /// created/updated/deleted/archived. Feeds `catalog_refresh_provider.dart`.
   catalogUpdated,
 
+  /// Wire type `HELD_TICKETS_UPDATED` — an open order/table changed on POS
+  /// (voided, moved, split, merged, or released).
+  heldTicketsUpdated,
+
   /// Every other event on the shared `/ws/qr-orders` feed — ignored.
   unknown,
 }
@@ -49,6 +53,8 @@ KitchenStatusEventType _typeFromWire(final String? raw) {
       return KitchenStatusEventType.orderRejected;
     case 'CATALOG_UPDATED':
       return KitchenStatusEventType.catalogUpdated;
+    case 'HELD_TICKETS_UPDATED':
+      return KitchenStatusEventType.heldTicketsUpdated;
     default:
       return KitchenStatusEventType.unknown;
   }
@@ -86,5 +92,5 @@ class KitchenStatusEvent {
 
   /// A stable-enough identity for defensive dedupe of a replayed event
   /// after a dropped/reconnected socket.
-  String get dedupeKey => '$saleId|${timestamp.toIso8601String()}';
+  String get dedupeKey => '${type.name}|$saleId|${timestamp.toIso8601String()}';
 }

@@ -29,7 +29,7 @@ class CustomerDisplayStatusButton extends ConsumerWidget {
           ? context.l10n.customerDisplayTooltipConnected
           : context.l10n.customerDisplayTooltipConnect,
       icon: Icon(status.displayConnected ? Icons.tv : Icons.tv_off_outlined,
-          color: status.displayConnected ? Colors.white : Colors.white),
+          color: Colors.white),
       onPressed: () => _openSessionDialog(context, ref),
     );
   }
@@ -51,9 +51,11 @@ class CustomerDisplayStatusButton extends ConsumerWidget {
     // pattern PhoneScannerReceiverButton uses via an instance field, just
     // local here because there's no longer-lived State to own it.
     final ValueNotifier<String?> lanServerUrl = ValueNotifier<String?>(null);
+    bool dialogClosed = false;
     unawaited(
-      resolvePairingServerUrl(AppConfig.apiBaseUrl)
-          .then((String? url) => lanServerUrl.value = url),
+      resolvePairingServerUrl(AppConfig.apiBaseUrl).then((String? url) {
+        if (!dialogClosed) lanServerUrl.value = url;
+      }),
     );
 
     await showDialog<void>(
@@ -151,6 +153,7 @@ class CustomerDisplayStatusButton extends ConsumerWidget {
         );
       },
     );
+    dialogClosed = true;
     lanServerUrl.dispose();
   }
 }

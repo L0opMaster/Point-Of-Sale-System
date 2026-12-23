@@ -128,6 +128,33 @@ class TableSessionNotifier extends StateNotifier<TableSessionState> {
     return prefs.getString(AppConfig.tableTokenKey);
   }
 
+  /// Quietly refreshes [TableSessionState.info] after `CATALOG_UPDATED`
+  /// without disturbing navigation or showing a loading spinner.
+  Future<void> refreshSilently() async {
+    final token = state.token;
+    if (token == null ||
+        token.isEmpty ||
+        state.status != TableSessionStatus.ready) {
+      return;
+    }
+    try {
+      final info = await _api.getTable(token);
+      if (!mounted || state.token != token) return;
+      state = state.copyWith(info: info, errorMessage: null);
+    } on ApiException catch (e) {
+      if (!mounted || state.token != token) return;
+      if (e.statusCode == 403 ||
+          e.code == 'MODULE_DISABLED' ||
+          e.code == 'FEATURE_DISABLED') {
+        state = TableSessionState(
+          status: TableSessionStatus.moduleDisabled,
+          token: token,
+          errorMessage: e.message,
+        );
+      }
+    } catch (_) {}
+  }
+
   void reset() {
     state = const TableSessionState();
   }

@@ -756,6 +756,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Device ID copied'**
   String get deviceGateIdCopied;
+
+  /// No description provided for @loginEmailOrUsernameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Username or Email'**
+  String get loginEmailOrUsernameLabel;
+
+  /// No description provided for @waiterModuleDisabledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dining & Waiter Module Disabled'**
+  String get waiterModuleDisabledTitle;
+
+  /// No description provided for @waiterModuleDisabledBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact your system vendor to enable the Dining & Waiter module.'**
+  String get waiterModuleDisabledBody;
+
+  /// No description provided for @waiterRefreshStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh Status'**
+  String get waiterRefreshStatus;
+
+  /// No description provided for @productOutOfStockBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'86 / Out'**
+  String get productOutOfStockBadge;
+
+  /// No description provided for @productStockLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {qty} available in stock'**
+  String productStockLimitReached(String qty);
+
+  /// No description provided for @accountUsernameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get accountUsernameLabel;
+
+  /// No description provided for @accountChangeUsernameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Username'**
+  String get accountChangeUsernameTitle;
+
+  /// No description provided for @accountNewUsernameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New Username'**
+  String get accountNewUsernameLabel;
+
+  /// No description provided for @accountUsernameHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'3-50 chars: lowercase letters, numbers, . _ -'**
+  String get accountUsernameHelper;
+
+  /// No description provided for @accountUpdateUsernameButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Username'**
+  String get accountUpdateUsernameButton;
+
+  /// No description provided for @accountUsernameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your new username and current password.'**
+  String get accountUsernameRequired;
+
+  /// No description provided for @accountUsernameUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Username updated to @{username}'**
+  String accountUsernameUpdated(String username);
+
+  /// No description provided for @accountReloginPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Please sign in again.'**
+  String get accountReloginPrompt;
 }
 
 class _AppLocalizationsDelegate

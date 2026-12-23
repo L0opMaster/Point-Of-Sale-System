@@ -1,10 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/providers/auth_provider.dart';
 import '../models/waiter_category.dart';
 import '../services/category_service.dart';
 
 class CategoriesNotifier extends StateNotifier<AsyncValue<List<WaiterCategory>>> {
   CategoriesNotifier(this._ref) : super(const AsyncValue.loading()) {
+    _ref.listen<bool>(isAuthenticatedProvider, (final prev, final isAuth) {
+      if (prev == true && !isAuth) {
+        state = const AsyncValue.data(<WaiterCategory>[]);
+      } else if (prev == false && isAuth) {
+        unawaited(load());
+      }
+    });
     load();
   }
 

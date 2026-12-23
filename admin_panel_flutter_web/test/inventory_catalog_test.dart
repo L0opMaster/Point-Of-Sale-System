@@ -170,6 +170,7 @@ void main() {
       await tester.pumpAndSettle();
       final body = lastBody(b, 'POST', '/api/products');
       expect(body['initialStock'], 0);
+      expect(body['cost'], isNull);
       expect(body.containsKey('storeId'), isFalse);
     });
 
@@ -203,6 +204,36 @@ void main() {
       await tester.pumpAndSettle();
       final body = lastBody(b, 'PUT', '/api/products/1');
       expect((body['cost'], body['initialStock'], body.containsKey('storeId')), (6.0, 0.0, false));
+    });
+
+    testWidgets('Adjust cost dialog calls PUT /api/products/{id}/cost when permitted', (tester) async {
+      final b = await _pump(
+        tester,
+        'items',
+        permissions: const [..._all, 'CATALOG_ITEMS_COST_ADJUST'],
+        extra: {
+          'PUT /api/products/1/cost': {
+            'id': 1,
+            'sku': 'SKU-1',
+            'barcode': '111',
+            'nameEn': 'Rice 5kg',
+            'nameKm': 'អង្ករ',
+            'price': 10,
+            'cost': 7.5,
+            'categoryId': 1,
+          },
+        },
+      );
+      await tester.tap(find.byKey(const ValueKey('item-edit-1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('product-adjust-cost')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('adjust-cost-input')), '7.50');
+      await tester.enterText(find.byKey(const ValueKey('adjust-cost-reason')), 'Supplier increase');
+      await tester.tap(find.byKey(const ValueKey('adjust-cost-confirm')));
+      await tester.pumpAndSettle();
+      final body = lastBody(b, 'PUT', '/api/products/1/cost');
+      expect(body, {'newCost': 7.5, 'reason': 'Supplier increase'});
     });
   });
 

@@ -13,6 +13,7 @@ import '../../../core/widgets/admin_list_skeleton.dart';
 import '../models/shift_model.dart';
 import '../providers/shift_provider.dart';
 import '../services/shift_service.dart';
+import '../../reports/services/report_excel_export_service.dart';
 import '../../../core/widgets/dialog_header.dart';
 
 class ShiftHistoryScreen extends ConsumerStatefulWidget {
@@ -37,11 +38,29 @@ class _ShiftHistoryScreenState extends ConsumerState<ShiftHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(shiftHistoryProvider);
+    final cur = watchCurrency(ref);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.shiftHistoryScreenTitle),
         actions: [
+          IconButton(
+            key: const ValueKey('shift-history-export-excel'),
+            tooltip: context.l10n.commonExportExcel,
+            icon: const Icon(Icons.table_view_outlined),
+            onPressed: state.shifts.isEmpty
+                ? null
+                : () => saveExcelWorkbook(
+                      context: context,
+                      ref: ref,
+                      filename: 'shift_history.xlsx',
+                      workbook: PosReportExcelBuilder.shiftHistory(
+                        l10n: context.l10n,
+                        currency: cur,
+                        shifts: state.shifts,
+                      ),
+                    ),
+          ),
           IconButton(
             tooltip: context.l10n.commonRefresh,
             icon: const Icon(Icons.refresh),

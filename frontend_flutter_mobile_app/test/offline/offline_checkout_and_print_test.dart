@@ -13,6 +13,7 @@ import 'package:frontend_flutter_mobile_app/core/providers/me_provider.dart';
 import 'package:frontend_flutter_mobile_app/core/providers/store_context_provider.dart';
 import 'package:frontend_flutter_mobile_app/core/services/api_service.dart';
 import 'package:frontend_flutter_mobile_app/core/services/store_context_service.dart';
+import 'package:frontend_flutter_mobile_app/core/services/store_scoped_reads.dart';
 import 'package:frontend_flutter_mobile_app/core/storage/offline_database.dart';
 import 'package:frontend_flutter_mobile_app/core/widgets/connectivity_status_chip.dart';
 import 'package:frontend_flutter_mobile_app/features/pos/models/cart_models.dart';
@@ -1019,6 +1020,47 @@ void main() {
   );
 
   test(
+    'ApiHeldTicketService caches server HOLD snapshots (omitting in_progress) and serves them offline',
+    () async {
+      final prevStore = StoreScopedReads.deviceStoreId;
+      StoreScopedReads.deviceStoreId = 15;
+      addTearDown(() => StoreScopedReads.deviceStoreId = prevStore);
+      await OfflineDatabase.instance.open();
+
+      var online = true;
+      final dio = Dio(BaseOptions(baseUrl: 'https://pos.local'));
+      dio.httpClientAdapter = _ToggleOnlineAdapter((opts) async {
+        if (!online) {
+          throw DioException.connectionError(requestOptions: opts, reason: 'Offline');
+        }
+        return ResponseBody.fromString(
+          jsonEncode([
+            {'id': 601, 'status': 'HOLD', 'saleNumber': 'H-601', 'cart': <Object>[]},
+            {'id': 602, 'status': 'IN_PROGRESS', 'saleNumber': 'H-602', 'cart': <Object>[]},
+          ]),
+          200,
+          headers: <String, List<String>>{
+            Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+          },
+        );
+      });
+      final heldSvc = ApiHeldTicketService(
+        ApiService.forTesting(dio),
+        LocalCartService(),
+      );
+
+      final live = await heldSvc.fetchHeldTickets();
+      expect(live.length, 2);
+
+      online = false;
+      final offlineFallback = await heldSvc.fetchHeldTickets();
+      expect(offlineFallback.length, 1);
+      expect(offlineFallback.single['id'], 601);
+      expect(offlineFallback.single['cachedSnapshot'], isTrue);
+    },
+  );
+
+  test(
     'CartItem.toHeldTicketJson preserves modifierGroups, units, and availableSaleQty across resume',
     () {
       final product = latteProduct().copyWith(
@@ -1273,4 +1315,20 @@ class _DateAwareSaleService extends SaleService {
       causeType: DioExceptionType.connectionError,
     );
   }
+}
+
+class _ToggleOnlineAdapter implements HttpClientAdapter {
+  _ToggleOnlineAdapter(this.handler);
+
+  final Future<ResponseBody> Function(RequestOptions options) handler;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<List<int>>? requestStream,
+    Future<void>? cancelFuture,
+  ) => handler(options);
+
+  @override
+  void close({bool force = false}) {}
 }

@@ -4,8 +4,11 @@ import 'package:pdf/widgets.dart' as pw;
 import '../../../core/config/pos_theme.dart';
 import '../../../core/services/printing/a4_report_pdf.dart';
 import '../widgets/report_pdf_output.dart';
+import '../../../core/providers/auth_provider.dart';
 import '../../../core/utils/l10n_extensions.dart';
+import '../../../core/utils/reports_access.dart';
 import '../../pos/services/settings_service.dart';
+import '../services/report_excel_export_service.dart';
 import '../services/report_service.dart';
 import '../models/report_models.dart';
 import '../widgets/report_skeleton.dart';
@@ -137,6 +140,24 @@ class _StockMovementScreenState extends ConsumerState<StockMovementScreen> {
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
+          if (ReportsAccess.canExportInventory(ref.watch(currentUserProvider)))
+            IconButton(
+              key: const ValueKey('report-export-excel'),
+              icon: const Icon(Icons.table_view_outlined),
+              onPressed: _data.isEmpty
+                  ? null
+                  : () => saveExcelWorkbook(
+                        context: context,
+                        ref: ref,
+                        filename: 'stock_movements_${_from}_$_to.xlsx',
+                        workbook: MobileReportExcelBuilder.stockMovements(
+                          l10n: context.l10n,
+                          rows: _data,
+                          periodLabel: '$_from — $_to',
+                        ),
+                      ),
+              tooltip: context.l10n.commonExportExcel,
+            ),
           IconButton(
             icon: const Icon(Icons.date_range),
             onPressed: _pickRange,

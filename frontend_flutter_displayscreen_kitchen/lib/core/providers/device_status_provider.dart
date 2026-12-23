@@ -16,6 +16,7 @@ class DeviceAssignment {
   const DeviceAssignment({
     required this.terminalId,
     required this.assigned,
+    this.storeId,
     this.storeName,
   });
 
@@ -25,19 +26,22 @@ class DeviceAssignment {
   factory DeviceAssignment.fromJson(final Map<String, dynamic> json) {
     final Object? device = json['device'];
     final bool known = json['knownDevice'] == true;
-    final Object? storeId = device is Map ? device['storeId'] : null;
+    final Object? rawStoreId = device is Map ? device['storeId'] : null;
+    final int? storeId = rawStoreId is num ? rawStoreId.toInt() : null;
     final bool requirePlacement = json.containsKey('requireDevicePlacement')
         ? json['requireDevicePlacement'] == true
         : true;
     return DeviceAssignment(
       terminalId: json['terminalId'] as String?,
       assigned: known && (storeId != null || !requirePlacement),
+      storeId: storeId,
       storeName: device is Map ? device['storeName'] as String? : null,
     );
   }
 
   final String? terminalId;
   final bool assigned;
+  final int? storeId;
   final String? storeName;
 }
 

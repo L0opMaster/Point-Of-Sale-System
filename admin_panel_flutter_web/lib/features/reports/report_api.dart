@@ -157,10 +157,20 @@ final salesPageProvider = FutureProvider.autoDispose.family<SalesPage, (DateSpan
 // ── Profit & loss ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 class ProfitLoss {
-  const ProfitLoss({required this.totals, this.daily = const [], this.expenseByCategory = const [], this.byStore = const [], this.storeName});
+  const ProfitLoss({
+    required this.totals,
+    this.profitMode = 'COGS',
+    this.inventoryContext,
+    this.daily = const [],
+    this.expenseByCategory = const [],
+    this.byStore = const [],
+    this.storeName,
+  });
 
-  /// The statement (ProfitLossTotals, as the server sends it: salesRevenue, cogs, grossProfit, operatingExpenses, netProfit, ...).
+  /// The statement (ProfitLossTotals, as the server sends it: salesRevenue, cogs, grossProfit, operatingExpenses, supplierPurchases, netProfit, ...).
   final Map<String, dynamic> totals;
+  final String profitMode;
+  final Map<String, dynamic>? inventoryContext;
   final List<Map<String, dynamic>> daily;
   final List<Map<String, dynamic>> expenseByCategory;
 
@@ -168,17 +178,27 @@ class ProfitLoss {
   final List<Map<String, dynamic>> byStore;
   final String? storeName;
 
+  bool get isPurchasesMode => profitMode.toUpperCase() == 'PURCHASES';
   double of(final String field) => _d(totals[field]);
 }
 
-/// `(period, include day-to-day purchases)`.
-final profitLossProvider = FutureProvider.autoDispose.family<ProfitLoss, (DateSpan, bool)>((ref, key) async {
+/// `(period, include day-to-day purchases, optional explicit profitMode)`.
+final profitLossProvider = FutureProvider.autoDispose.family<ProfitLoss, (DateSpan, bool, String?)>((ref, key) async {
   final Map<String, dynamic> store = ref.watch(storeQueryProvider);
   final response = await ref.watch(authServiceProvider).client.get<Map<String, dynamic>>('/api/reports/profit-loss',
-      queryParameters: {...key.$1.query, ...store, 'includeDailyPurchases': key.$2});
+      queryParameters: {
+        ...key.$1.query,
+        ...store,
+        'includeDailyPurchases': key.$2,
+        if (key.$3 != null) 'profitMode': key.$3,
+      });
   final Map<String, dynamic> j = response.data ?? const {};
   return ProfitLoss(
     totals: _m(j['totals']),
+    profitMode: '${j['profitMode'] ?? 'COGS'}',
+    inventoryContext: j['inventoryContext'] is Map<String, dynamic>
+        ? Map<String, dynamic>.from(j['inventoryContext'] as Map<String, dynamic>)
+        : null,
     daily: _l(j['daily']),
     expenseByCategory: _l(j['expenseByCategory']),
     byStore: _l(j['byStore']),
@@ -922,6 +942,7 @@ class CogsRow {
     this.categoryName = '',
     this.quantitySold = 0,
     this.unitCost = 0,
+    this.costKnown = true,
     this.revenue = 0,
     this.cogs = 0,
     this.grossProfit = 0,
@@ -936,6 +957,7 @@ class CogsRow {
         categoryName: '${j['categoryNameEn'] ?? ''}',
         quantitySold: _d(j['quantitySold']),
         unitCost: _d(j['unitCost']),
+        costKnown: j['costKnown'] as bool? ?? (j['unitCost'] != null),
         revenue: _d(j['revenue']),
         cogs: _d(j['cogs']),
         grossProfit: _d(j['grossProfit']),
@@ -949,6 +971,7 @@ class CogsRow {
   final String categoryName;
   final double quantitySold;
   final double unitCost;
+  final bool costKnown;
   final double revenue;
   final double cogs;
   final double grossProfit;
@@ -963,11 +986,14 @@ class CogsReport {
     this.grossProfit = 0,
     this.grossMarginPercent = 0,
     this.uncostedLines = 0,
+    this.uncostedRevenue = 0,
+    this.costComplete = true,
     this.rows = const [],
   });
 
   factory CogsReport.fromJson(final Map<String, dynamic> j) {
     final t = _m(j['totals']);
+    final uncosted = _i(t['uncostedLines']) ?? 0;
     return CogsReport(
       costMethod: '${j['costMethod'] ?? ''}',
       lineCount: _i(t['lineCount']) ?? 0,
@@ -975,7 +1001,9 @@ class CogsReport {
       cogs: _d(t['cogs']),
       grossProfit: _d(t['grossProfit']),
       grossMarginPercent: _d(t['grossMarginPercent']),
-      uncostedLines: _i(t['uncostedLines']) ?? 0,
+      uncostedLines: uncosted,
+      uncostedRevenue: _d(t['uncostedRevenue']),
+      costComplete: t['costComplete'] as bool? ?? (uncosted == 0),
       rows: [for (final r in _l(j['rows'])) CogsRow.fromJson(r)],
     );
   }
@@ -987,6 +1015,8 @@ class CogsReport {
   final double grossProfit;
   final double grossMarginPercent;
   final int uncostedLines;
+  final double uncostedRevenue;
+  final bool costComplete;
   final List<CogsRow> rows;
 }
 
@@ -1060,7 +1090,7 @@ class PurchaseCostDailyRow {
 
 class PurchaseCostReport {
   const PurchaseCostReport({
-    this.costBasis = 'BILLED',
+    this.costBasis = 'RECEIVED',
     this.suppliersCount = 0,
     this.orderedValue = 0,
     this.receivedValue = 0,
@@ -1078,7 +1108,7 @@ class PurchaseCostReport {
   factory PurchaseCostReport.fromJson(final Map<String, dynamic> j) {
     final t = _m(j['totals']);
     return PurchaseCostReport(
-      costBasis: '${j['costBasis'] ?? 'BILLED'}',
+      costBasis: '${j['costBasis'] ?? 'RECEIVED'}',
       suppliersCount: _i(t['suppliers']) ?? 0,
       orderedValue: _d(t['orderedValue']),
       receivedValue: _d(t['receivedValue']),

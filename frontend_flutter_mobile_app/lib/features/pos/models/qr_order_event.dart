@@ -36,6 +36,19 @@ enum QrOrderEventType {
   /// `catalog_refresh_provider.dart`.
   catalogUpdated,
 
+  /// A customer/waiter order was accepted on another terminal — backend wire
+  /// type `ORDER_ACCEPTED`, published by `SaleService#accept`.
+  orderAccepted,
+
+  /// A customer/waiter order was rejected on another terminal — backend wire
+  /// type `ORDER_REJECTED`, published by `SaleService#reject`.
+  orderRejected,
+
+  /// A held/open ticket was held, resumed, released, split, merged, moved,
+  /// assigned, or voided on any terminal — backend wire type
+  /// `HELD_TICKETS_UPDATED`. Triggers a clean refetch of `heldTicketProvider`.
+  heldTicketsUpdated,
+
   /// Unrecognized `type` — kept instead of throwing so a future server-side
   /// event type doesn't crash older POS builds; callers should just ignore
   /// events of this type.
@@ -56,6 +69,12 @@ QrOrderEventType _typeFromWire(String? raw) {
       return QrOrderEventType.kitchenStatusChanged;
     case 'CATALOG_UPDATED':
       return QrOrderEventType.catalogUpdated;
+    case 'ORDER_ACCEPTED':
+      return QrOrderEventType.orderAccepted;
+    case 'ORDER_REJECTED':
+      return QrOrderEventType.orderRejected;
+    case 'HELD_TICKETS_UPDATED':
+      return QrOrderEventType.heldTicketsUpdated;
     default:
       return QrOrderEventType.unknown;
   }
@@ -119,9 +138,19 @@ class QrOrderEvent {
   final String? kitchenStatus;
 
   /// A stable-enough identity for defensive dedupe of a replayed event
-  /// after a dropped/reconnected socket (the server itself never sends the
-  /// same logical event twice) — see `qr_order_events_client.dart`.
-  String get dedupeKey => '$saleId|${timestamp.toIso8601String()}';
+  /// after a dropped/reconnected socket — also deduplicates catch-up REST
+  /// notifications (`sale.createdAt`) against live WS events (`Instant.now()`)
+  /// for the same `saleId`.
+  String get dedupeKey {
+    if (saleId > 0 &&
+        (type == QrOrderEventType.orderNotification ||
+            type == QrOrderEventType.newOrder ||
+            type == QrOrderEventType.orderAccepted ||
+            type == QrOrderEventType.orderRejected)) {
+      return '$saleId|${type.name}';
+    }
+    return '$saleId|${type.name}|${timestamp.toIso8601String()}';
+  }
 
   factory QrOrderEvent.fromJson(Map<String, dynamic> json) {
     return QrOrderEvent(

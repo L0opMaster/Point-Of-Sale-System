@@ -13,10 +13,11 @@ void main() {
         'type': 'KITCHEN_TICKET_CREATED',
         'saleId': 15,
         'kitchenTicketId': 88,
-        'kitchenStatus': 'WAITING',
+        'status': 'WAITING',
       });
       expect(created.type, KitchenTicketEventType.created);
       expect(created.kitchenTicketId, 88);
+      expect(created.status, 'WAITING');
 
       final cancelled = KitchenTicketEvent.fromJson(const {
         'type': 'KITCHEN_STATUS_CHANGED',

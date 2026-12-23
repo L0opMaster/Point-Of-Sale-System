@@ -78,6 +78,8 @@ public class HeldTicketService {
     private com.kaknnea.pos.repository.KitchenTicketRepository kitchenTicketRepository;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.kaknnea.pos.repository.PaymentRepository paymentRepository;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private QrOrderBroadcastService qrOrderBroadcastService;
 
     /**
      * Fallback used only before any {@link BusinessSettings} row exists —
@@ -412,6 +414,7 @@ public class HeldTicketService {
                 saved.getInvoiceDiscount() == null ? BigDecimal.ZERO : saved.getInvoiceDiscount(),
                 request.getDiscountReason());
         logOperation(saved, "UPSERT", null, Map.of("ticketId", saved.getId()));
+        broadcastHeldTicketsUpdated(saved, "UPSERT");
         return toHeldTicketResponse(saved);
     }
 
@@ -450,6 +453,7 @@ public class HeldTicketService {
             after.put("approverId", approverId);
         }
         logOperation(sale, "DELETE", null, after);
+        broadcastHeldTicketsUpdated(sale, "VOID");
     }
 
     /** Sent to the kitchen (a kitchen ticket that was not cancelled) or paid on (any payment row or a paid amount). */
@@ -556,6 +560,7 @@ public class HeldTicketService {
         logOperation(saved, "RELEASE", null,
                 Map.of("ticketId", saved.getId(), "previousStatus", previousStatus,
                         "reason", reason == null ? "" : reason));
+        broadcastHeldTicketsUpdated(saved, "RELEASE");
 
         return toHeldTicketResponse(saved);
     }
@@ -669,6 +674,7 @@ public class HeldTicketService {
                         "reason", "No activity for " + staleTimeoutMinutes(ticketStoreId) + " minutes"));
         logOperation(saved, "AUTO_RELEASE", null,
                 Map.of("ticketId", saved.getId(), "previousStatus", "IN_PROGRESS"));
+        broadcastHeldTicketsUpdated(saved, "AUTO_RELEASE");
         return true;
     }
 
@@ -893,6 +899,7 @@ public class HeldTicketService {
         Sale sourceSaved = saleRepository.save(source);
         Long operationId = logOperation(sourceSaved, "SPLIT", request.getIdempotencyKey(),
                 Map.of("ticketId", ticketId, "createdCount", createdTickets.size()));
+        broadcastHeldTicketsUpdated(sourceSaved, "SPLIT");
 
         HeldTicketDtos.SplitResponse response = new HeldTicketDtos.SplitResponse();
         response.setOriginalTicket(toHeldTicketResponse(sourceSaved));
@@ -985,6 +992,7 @@ public class HeldTicketService {
         Sale savedTarget = saleRepository.save(target);
         Long operationId = logOperation(savedTarget, "MERGE", request.getIdempotencyKey(),
                 Map.of("targetTicketId", target.getId(), "sourceTicketIds", mergedIds));
+        broadcastHeldTicketsUpdated(savedTarget, "MERGE");
 
         HeldTicketDtos.MergeResponse response = new HeldTicketDtos.MergeResponse();
         response.setTargetTicket(toHeldTicketResponse(savedTarget));
@@ -1003,6 +1011,7 @@ public class HeldTicketService {
         Sale saved = saleRepository.save(ticket);
         Long operationId = logOperation(saved, "MOVE", null,
                 Map.of("ticketId", ticketId, "predefinedTicketId", slot.getId()));
+        broadcastHeldTicketsUpdated(saved, "MOVE");
 
         HeldTicketDtos.MoveResponse response = new HeldTicketDtos.MoveResponse();
         response.setTicket(toHeldTicketResponse(saved));
@@ -1022,11 +1031,18 @@ public class HeldTicketService {
         Sale saved = saleRepository.save(ticket);
         Long operationId = logOperation(saved, "ASSIGN", null,
                 Map.of("ticketId", ticketId, "assignedEmployeeId", request.getAssignedEmployeeId()));
+        broadcastHeldTicketsUpdated(saved, "ASSIGN");
 
         HeldTicketDtos.AssignResponse response = new HeldTicketDtos.AssignResponse();
         response.setTicket(toHeldTicketResponse(saved));
         response.setOperationId(operationId);
         return response;
+    }
+
+    private void broadcastHeldTicketsUpdated(Sale sale, String action) {
+        if (qrOrderBroadcastService != null) {
+            qrOrderBroadcastService.broadcastHeldTicketsUpdated(sale, action);
+        }
     }
 
     @Transactional

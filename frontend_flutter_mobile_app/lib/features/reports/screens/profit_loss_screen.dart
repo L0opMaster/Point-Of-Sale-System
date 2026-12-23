@@ -5,6 +5,7 @@ import '../../../core/config/pos_theme.dart';
 import '../../../core/utils/l10n_extensions.dart';
 import '../models/report_models.dart';
 import '../services/cost_report_pdfs.dart';
+import '../services/report_excel_export_service.dart';
 import '../widgets/cost_report_screen.dart';
 import '../widgets/cost_report_widgets.dart';
 
@@ -26,11 +27,14 @@ class ProfitLossScreen extends StatelessWidget {
       pdfName: 'profit_loss',
       showCostBasis: false,
       showDailyPurchasesToggle: true,
-      loader: (reports, from, to, basis, includeDaily) => reports.profitLoss(
-        from: from,
-        to: to,
-        includeDailyPurchases: includeDaily,
-      ),
+      showProfitModeToggle: true,
+      modeLoader: (reports, from, to, basis, includeDaily, profitMode) =>
+          reports.profitLoss(
+            from: from,
+            to: to,
+            includeDailyPurchases: includeDaily,
+            profitMode: profitMode,
+          ),
       contentBuilder: _content,
       pdfBuilder: (l10n, currency, data, period, basisLabel, company, scale) =>
           buildProfitLossPdf(
@@ -41,6 +45,14 @@ class ProfitLossScreen extends StatelessWidget {
             company: company,
             generatedAt: DateTime.now(),
             fontScaleOffset: scale,
+          ),
+      excelBuilder: (l10n, language, currency, data, period, basisLabel) =>
+          MobileReportExcelBuilder.profitLoss(
+            l10n: l10n,
+            language: language,
+            currency: currency,
+            periodLabel: period,
+            report: data,
           ),
     );
   }
@@ -73,6 +85,13 @@ class ProfitLossScreen extends StatelessWidget {
             context,
           ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
         ),
+        if (r.isPurchasesMode) ...[
+          const SizedBox(height: 6),
+          CostNotice(
+            key: const ValueKey('profit-mode-purchases-hint'),
+            text: l10n.profitModePurchasesHint,
+          ),
+        ],
         const SizedBox(height: 8),
         if (!r.costComplete)
           CostNotice(
@@ -186,6 +205,11 @@ class ProfitLossScreen extends StatelessWidget {
                   ? money(r.dailyPurchases)
                   : '—', // switched off: not part of these expenses
             ),
+            if (r.isPurchasesMode || r.supplierPurchases != 0)
+              CostLine(
+                l10n.profitSupplierPurchases,
+                money(r.supplierPurchases),
+              ),
             CostLine(
               l10n.profitExpenses,
               money(r.operatingExpenses),
@@ -205,6 +229,39 @@ class ProfitLossScreen extends StatelessWidget {
                       : c.nameEn,
                   money(c.amount),
                 ),
+            ],
+          ),
+        ],
+        if (r.inventoryContext != null) ...[
+          CostSectionTitle(l10n.profitInventoryContextTitle),
+          CostPanel(
+            key: const ValueKey('profit-inventory-context'),
+            children: [
+              CostLine(
+                l10n.profitInventoryOrdered,
+                money(r.inventoryContext!.orderedValue),
+              ),
+              CostLine(
+                l10n.profitInventoryReceived,
+                money(r.inventoryContext!.receivedValue),
+              ),
+              CostLine(
+                l10n.profitInventoryBilled,
+                money(r.inventoryContext!.billedValue),
+              ),
+              CostLine(
+                l10n.profitInventoryPaid,
+                money(r.inventoryContext!.paidValue),
+              ),
+              CostLine(
+                l10n.profitInventoryOutstanding,
+                money(r.inventoryContext!.outstandingValue),
+              ),
+              CostLine(
+                l10n.profitInventoryStockValuation,
+                money(r.inventoryContext!.stockValuation),
+                bold: true,
+              ),
             ],
           ),
         ],
@@ -271,6 +328,11 @@ class ProfitLossScreen extends StatelessWidget {
                 if (d.otherIncome != 0)
                   CostLine(l10n.profitOtherIncome, money(d.otherIncome)),
                 CostLine(l10n.profitCogs, money(d.cogs)),
+                if (d.supplierPurchases != 0)
+                  CostLine(
+                    l10n.profitSupplierPurchases,
+                    money(d.supplierPurchases),
+                  ),
                 if (d.operatingExpenses != 0)
                   CostLine(l10n.profitExpenses, money(d.operatingExpenses)),
                 CostLine(

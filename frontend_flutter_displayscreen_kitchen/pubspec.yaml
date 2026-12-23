@@ -77,6 +77,9 @@ dependencies:
   # version frontend-flutter-pos uses for the identical purpose.
   image: ^4.3.0
 
+  # Audio notification chime for incoming/cancelled kitchen tickets.
+  audioplayers: ^6.7.1
+
   # Local storage — caches the auth token/user so login survives restarts.
   shared_preferences: ^2.2.2
   # the device secret of an enrolled device (anti-spoofing): Android Keystore / iOS keychain / Windows Credential Manager
@@ -117,6 +120,7 @@ flutter:
   assets:
     - assets/icons/
     - assets/fonts/
+    - assets/sounds/
 
   # Khmer fonts: NotoSansKhmer is the UI fallback font (see main.dart's
   # `fontFamilyFallback`); it's also the printed-ticket font for the

@@ -28,7 +28,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       final match = RegExp(r'^/table/([^/]+)(/.*)?$').firstMatch(path);
       if (match == null) return null;
 
-      final token = match.group(1)!;
+      final token = Uri.decodeComponent(match.group(1)!);
       final subPath = match.group(2);
       if (subPath == null || subPath.isEmpty) {
         // This IS the gate route — it resolves the table itself.

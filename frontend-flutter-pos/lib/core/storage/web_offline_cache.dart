@@ -20,8 +20,12 @@ class WebOfflineCache {
   static const String _paymentMethodsKey = 'payment_methods';
   static const String _customersKey = 'customers';
   static const String _metadataKey = 'sync_metadata';
+  static const String _offlineHeldTicketsKey = 'offline_held_tickets_v1';
+  static const String _offlineHeldSeqKey = 'offline_held_ticket_seq_v1';
   static String _settingsKey(final int storeId) => 'settings_$storeId';
   static String _productsKey(final int storeId) => 'products_$storeId';
+  static String _cachedServerHeldTicketsKey(final int? storeId) =>
+      'cached_server_held_tickets_${storeId ?? 'all'}';
 
   final Map<int, Map<String, dynamic>> _settingsByStore =
       <int, Map<String, dynamic>>{};
@@ -286,6 +290,94 @@ class WebOfflineCache {
         .toList();
     _customers = updated;
     await _store.write(_customersKey, jsonEncode(updated));
+  }
+
+  Future<List<Map<String, dynamic>>> listHeldTickets({final int? storeId}) async {
+    final rows = await _readMapList(_offlineHeldTicketsKey);
+    final filtered = storeId == null
+        ? rows
+        : rows.where((r) => (r['storeId'] as num?)?.toInt() == storeId);
+    final list = filtered.map((e) => Map<String, dynamic>.from(e)).toList()
+      ..sort((a, b) => (b['updatedAt']?.toString() ?? '')
+          .compareTo(a['updatedAt']?.toString() ?? ''));
+    return list;
+  }
+
+  Future<Map<String, dynamic>> upsertHeldTicket(
+      final Map<String, dynamic> ticketData) async {
+    final rows = await _readMapList(_offlineHeldTicketsKey);
+    final rawId = ticketData['id']?.toString();
+    final parsedInt = rawId != null ? int.tryParse(rawId) : null;
+    final int numericId;
+    if (parsedInt != null && parsedInt < 0) {
+      numericId = parsedInt;
+    } else {
+      final meta = await _loadMetadata();
+      final next = (int.tryParse(meta[_offlineHeldSeqKey] ?? '') ?? 0) + 1;
+      meta[_offlineHeldSeqKey] = next.toString();
+      await _store.write(_metadataKey, jsonEncode(meta));
+      numericId = -next;
+    }
+    final localId = numericId.toString();
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final copy = Map<String, dynamic>.from(ticketData)
+      ..['id'] = numericId
+      ..['localId'] = localId
+      ..['localOnly'] = true
+      ..['updatedAt'] = nowIso;
+    final updated = rows
+        .where((r) => r['localId']?.toString() != localId && r['id']?.toString() != localId)
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList()
+      ..insert(0, copy);
+    await _store.write(_offlineHeldTicketsKey, jsonEncode(updated));
+    return copy;
+  }
+
+  Future<Map<String, dynamic>?> releaseLocalInProgressTicket(
+      final String ticketId) async {
+    final rows = await _readMapList(_offlineHeldTicketsKey);
+    final idx = rows.indexWhere(
+        (r) => r['localId']?.toString() == ticketId || r['id']?.toString() == ticketId);
+    if (idx < 0) return null;
+    final updatedRow = Map<String, dynamic>.from(rows[idx])
+      ..['status'] = 'open'
+      ..['updatedAt'] = DateTime.now().toUtc().toIso8601String();
+    rows[idx] = updatedRow;
+    await _store.write(_offlineHeldTicketsKey, jsonEncode(rows));
+    return updatedRow;
+  }
+
+  Future<void> deleteHeldTicket(final String localId) async {
+    final rows = await _readMapList(_offlineHeldTicketsKey);
+    final updated = rows
+        .where((r) => r['localId']?.toString() != localId && r['id']?.toString() != localId)
+        .toList();
+    await _store.write(_offlineHeldTicketsKey, jsonEncode(updated));
+  }
+
+  Future<List<Map<String, dynamic>>> getCachedServerHeldTickets({
+    final int? storeId,
+  }) async {
+    final rows = await _readMapList(_cachedServerHeldTicketsKey(storeId));
+    return rows
+        .where((r) =>
+            (r['status']?.toString() ?? '').toLowerCase() != 'in_progress')
+        .map((e) => Map<String, dynamic>.from(e)..['cachedSnapshot'] = true)
+        .toList();
+  }
+
+  Future<void> replaceCachedServerHeldTickets(
+    final List<Map<String, dynamic>> tickets, {
+    final int? storeId,
+  }) async {
+    final sanitized = tickets
+        .where((r) =>
+            (r['status']?.toString() ?? '').toLowerCase() != 'in_progress')
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+    await _store.write(
+        _cachedServerHeldTicketsKey(storeId), jsonEncode(sanitized));
   }
 
   Future<void> clear() async {

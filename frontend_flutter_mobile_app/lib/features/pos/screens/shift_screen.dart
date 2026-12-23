@@ -13,6 +13,7 @@ import '../../../core/utils/shift_access.dart';
 import '../models/cash_event_model.dart';
 import '../providers/cash_event_provider.dart';
 import '../providers/shift_provider.dart';
+import '../../reports/services/report_excel_export_service.dart';
 import '../../../core/utils/l10n_extensions.dart';
 import '../../../core/utils/receipt_date_format.dart';
 import '../../../core/widgets/admin_list_skeleton.dart';
@@ -102,7 +103,29 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
         !shiftIsInactive && !cashState.loading && cashState.events.isNotEmpty;
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.shiftScreenTitle)),
+      appBar: AppBar(
+        title: Text(context.l10n.shiftScreenTitle),
+        actions: [
+          IconButton(
+            key: const ValueKey('shift-export-excel'),
+            icon: const Icon(Icons.table_view_outlined),
+            tooltip: context.l10n.commonExportExcel,
+            onPressed: currentShift == null
+                ? null
+                : () => saveExcelWorkbook(
+                      context: context,
+                      ref: ref,
+                      filename: 'shift_${currentShift.id}_cash.xlsx',
+                      workbook: MobileReportExcelBuilder.shiftCash(
+                        l10n: context.l10n,
+                        currency: cur,
+                        shift: currentShift,
+                        cashEvents: cashState.events,
+                      ),
+                    ),
+          ),
+        ],
+      ),
       body: ListView(
         controller: _scrollController,
         padding: const EdgeInsets.all(16),

@@ -76,7 +76,10 @@ class PairingQrData {
   /// this screen's manual entry field already enforce.
   bool validate() {
     if (!_sessionCodePattern.hasMatch(sessionCode.trim())) return false;
-    final Uri? uri = Uri.tryParse(server.trim());
+    final String raw = server.trim();
+    if (raw.isEmpty) return false;
+    final Uri? uri =
+        Uri.tryParse(raw.contains('://') ? raw : 'http://$raw');
     return uri != null && uri.host.isNotEmpty;
   }
 }

@@ -5,10 +5,12 @@ import '../../../core/config/currency_utils.dart';
 import '../../../core/config/pos_theme.dart';
 import '../../../core/models/auth_models.dart';
 import '../../../core/providers/auth_provider.dart';
+import '../../../core/providers/language_provider.dart';
 import '../../../core/providers/store_context_provider.dart';
 import '../../../core/utils/financial_access.dart';
 import '../../../core/utils/l10n_extensions.dart';
 import '../../reports/models/report_models.dart';
+import '../../reports/services/report_excel_export_service.dart';
 import '../../reports/widgets/report_filter_bar.dart';
 import '../../reports/widgets/report_skeleton.dart';
 import '../models/finance_models.dart';
@@ -171,6 +173,25 @@ class _FinanceEntriesScreenState extends ConsumerState<FinanceEntriesScreen> {
     }
   }
 
+  Future<void> _exportExcel() async {
+    if (_rows.isEmpty) return;
+    final wb = PosReportExcelBuilder.financeEntries(
+      l10n: context.l10n,
+      language: ref.read(appLanguageProvider),
+      kind: widget.kind,
+      currency: readCurrency(ref),
+      periodLabel: '${_filter.fromStr} - ${_filter.toStr}',
+      rows: _rows,
+    );
+    final prefix = _isExpense ? 'expenses' : 'other_income';
+    await saveExcelWorkbook(
+      context: context,
+      ref: ref,
+      filename: '${prefix}_${_filter.fromStr}_${_filter.toStr}.xlsx',
+      workbook: wb,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -180,6 +201,12 @@ class _FinanceEntriesScreenState extends ConsumerState<FinanceEntriesScreen> {
           _isExpense ? l10n.financeExpensesTitle : l10n.financeOtherIncomeTitle,
         ),
         actions: [
+          IconButton(
+            key: const ValueKey('finance-export-excel'),
+            icon: const Icon(Icons.table_view_outlined),
+            tooltip: l10n.commonExportExcel,
+            onPressed: _rows.isEmpty ? null : _exportExcel,
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: l10n.commonRetry,

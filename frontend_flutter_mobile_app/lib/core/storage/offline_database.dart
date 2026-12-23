@@ -1222,6 +1222,43 @@ class OfflineDatabase {
     );
   }
 
+  static String _serverHeldSnapshotKey(final int? storeId) =>
+      'cached_server_held_tickets_${storeId ?? 'all'}';
+
+  Future<List<Map<String, dynamic>>> getCachedServerHeldTickets({
+    final int? storeId,
+  }) async {
+    if (_isWebUnsupported) return const <Map<String, dynamic>>[];
+    final raw = await getMetadata(_serverHeldSnapshotKey(storeId));
+    if (raw == null || raw.isEmpty) return const <Map<String, dynamic>>[];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const <Map<String, dynamic>>[];
+      return decoded
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .where((r) =>
+              (r['status']?.toString() ?? '').toLowerCase() != 'in_progress')
+          .map((e) => e..['cachedSnapshot'] = true)
+          .toList();
+    } catch (_) {
+      return const <Map<String, dynamic>>[];
+    }
+  }
+
+  Future<void> replaceCachedServerHeldTickets(
+    final List<Map<String, dynamic>> tickets, {
+    final int? storeId,
+  }) async {
+    if (_isWebUnsupported) return;
+    final sanitized = tickets
+        .where((r) =>
+            (r['status']?.toString() ?? '').toLowerCase() != 'in_progress')
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+    await setMetadata(_serverHeldSnapshotKey(storeId), jsonEncode(sanitized));
+  }
+
   /// Removes `SYNCED` history older than [retention] so SQLite stays compact
   /// over long-term use. Unsynced `PENDING`, `IN_FLIGHT`, and `CONFLICT` rows
   /// are never deleted regardless of age.

@@ -68,7 +68,7 @@ Future<void> _showColorPicker(
             return Semantics(
               button: true,
               selected: selected,
-              label: 'Theme color option',
+              label: strings.colorOptionSemantics,
               child: InkWell(
                 customBorder: const CircleBorder(),
                 onTap: () {

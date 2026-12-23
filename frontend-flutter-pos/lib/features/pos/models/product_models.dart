@@ -53,6 +53,7 @@ class Product {
   final String? imageUrl;
   final String? description;
   final double cost;
+  final bool costUnset;
   final double price;
 
   /// This product's own tax rate, as a fraction (0.08 = 8%). Every product
@@ -113,6 +114,7 @@ class Product {
     this.imageUrl,
     this.description,
     required this.cost,
+    this.costUnset = false,
     required this.price,
     required this.taxRate,
     this.taxEnabled = true,
@@ -155,6 +157,7 @@ class Product {
         imageUrl: json['imageUrl'] as String?,
         description: json['description'] as String?,
         cost: (json['cost'] as num?)?.toDouble() ?? 0,
+        costUnset: json['cost'] == null,
         price: (json['price'] as num?)?.toDouble() ?? 0,
         taxRate: (json['taxRate'] as num?)?.toDouble() ?? 0,
         // Older backends only sent a rate, where 0 meant "not taxed".
@@ -205,7 +208,7 @@ class Product {
         'nameKm': nameKm,
         if (imageUrl != null) 'imageUrl': imageUrl,
         if (description != null) 'description': description,
-        'cost': cost,
+        'cost': costUnset ? null : cost,
         'price': price,
         'taxRate': taxRate,
         'taxEnabled': taxEnabled,
@@ -284,6 +287,7 @@ class Product {
     String? imageUrl,
     String? description,
     double? cost,
+    bool? costUnset,
     double? price,
     double? taxRate,
     bool? taxEnabled,
@@ -324,6 +328,7 @@ class Product {
       imageUrl: imageUrl ?? this.imageUrl,
       description: description ?? this.description,
       cost: cost ?? this.cost,
+      costUnset: costUnset ?? (cost != null ? false : this.costUnset),
       price: price ?? this.price,
       taxRate: taxRate ?? this.taxRate,
       taxEnabled: taxEnabled ?? this.taxEnabled,

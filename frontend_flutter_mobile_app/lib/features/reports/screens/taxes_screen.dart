@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/currency_utils.dart';
 import '../../../core/config/pos_theme.dart';
 import '../../../core/utils/l10n_extensions.dart';
+import '../services/report_excel_export_service.dart';
 import '../services/report_service.dart';
 import '../models/report_models.dart';
 import '../widgets/report_filter_bar.dart';
@@ -80,6 +81,47 @@ class _TaxesScreenState extends ConsumerState<TaxesScreen> {
   void _changePage(int page) {
     setState(() => _page = page);
     _load();
+  }
+
+  Future<void> _exportExcel() async {
+    final data = _data;
+    if (data == null || data.rows.isEmpty) return;
+    final l10n = context.l10n;
+    final cur = readCurrency(ref);
+    final svc = ref.read(reportServiceProvider);
+    final allRows = await fetchAllPages<TaxReportRow>(
+      fetchPage: (page) async {
+        final pageData = await svc.taxRangeReport(
+          from: _filter.fromStr,
+          to: _filter.toStr,
+          fromHour: _filter.fromHour == 0 ? null : _filter.fromHour,
+          toHour: _filter.toHour == 23 ? null : _filter.toHour,
+          employeeId: _filter.employeeId,
+          page: page,
+          size: reportPrintPageSize,
+        );
+        return (pageData.rows, pageData.meta);
+      },
+    );
+    if (!mounted) return;
+    final full = TaxRangeReportResponse(
+      fromDate: data.fromDate,
+      toDate: data.toDate,
+      rows: allRows,
+      meta: data.meta,
+      totalTaxCollected: data.totalTaxCollected,
+    );
+    await saveExcelWorkbook(
+      context: context,
+      ref: ref,
+      filename: 'taxes_${_filter.fromStr}_${_filter.toStr}.xlsx',
+      workbook: MobileReportExcelBuilder.taxes(
+        l10n: l10n,
+        currency: cur,
+        periodLabel: '${_filter.fromStr} — ${_filter.toStr}',
+        report: full,
+      ),
+    );
   }
 
   /// A4 PDF of every day in the range (all pages, not just the one on screen).
@@ -164,6 +206,12 @@ class _TaxesScreenState extends ConsumerState<TaxesScreen> {
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
+          IconButton(
+            key: const ValueKey('report-export-excel'),
+            icon: const Icon(Icons.table_view_outlined),
+            onPressed: (_data?.rows.isEmpty ?? true) ? null : _exportExcel,
+            tooltip: context.l10n.commonExportExcel,
+          ),
           IconButton(
             icon: const Icon(Icons.picture_as_pdf_outlined),
             onPressed: (_data?.rows.isEmpty ?? true) ? null : _exportPdf,

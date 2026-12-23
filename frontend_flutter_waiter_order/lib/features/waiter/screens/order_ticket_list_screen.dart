@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pos_core_commons/pos_core_commons.dart';
 
 import '../../../core/config/waiter_theme.dart';
+import '../../../core/providers/auth_provider.dart';
 import '../../../core/providers/language_provider.dart';
 import '../../../core/utils/bilingual.dart';
 import '../../../core/widgets/pos_filter_chip.dart';
@@ -231,7 +233,7 @@ class _StatusFilterBar extends ConsumerWidget {
 
   final WaiterTicketStatus? selected;
 
-  static const _filters = [
+  static const _allFilters = [
     null,
     WaiterTicketStatus.submitted,
     WaiterTicketStatus.accepted,
@@ -244,6 +246,12 @@ class _StatusFilterBar extends ConsumerWidget {
   @override
   Widget build(final BuildContext context, final WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final kdsEnabled =
+        ref.watch(currentUserProvider)?.hasModule(ModuleKeys.kitchenDisplay) ??
+            true;
+    final filters = kdsEnabled
+        ? _allFilters
+        : const [null, WaiterTicketStatus.submitted, WaiterTicketStatus.accepted];
     return SizedBox(
       height: 56,
       child: ListView.separated(
@@ -252,11 +260,11 @@ class _StatusFilterBar extends ConsumerWidget {
           horizontal: WaiterTheme.spacingLg,
           vertical: WaiterTheme.spacingSm,
         ),
-        itemCount: _filters.length,
+        itemCount: filters.length,
         separatorBuilder: (final _, final _) =>
             const SizedBox(width: WaiterTheme.spacingSm),
         itemBuilder: (final context, final index) {
-          final status = _filters[index];
+          final status = filters[index];
           final label = status == null
               ? l10n.ticketFilterAll
               : _statusLabel(l10n, status);
@@ -393,7 +401,11 @@ class _TicketCard extends ConsumerWidget {
                 ),
               ),
             if (ticket.status == WaiterTicketStatus.finished &&
-                ticket.kitchenTicketId != null) ...[
+                ticket.kitchenTicketId != null &&
+                PermissionNames.holds(
+                  ref.watch(currentUserProvider)?.permissions,
+                  PermissionNames.diningKitchenDeliver,
+                )) ...[
               const SizedBox(height: WaiterTheme.spacingSm),
               _CustomerReceivedButton(
                 kitchenTicketId: ticket.kitchenTicketId!,

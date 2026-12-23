@@ -36,6 +36,9 @@ class CatalogAccess {
 
   /// Seeing an item's cost (the server's COST_VIEW, or the profit view).
   static bool canSeeCost(final AdminUser? u) => u?.canAny(const ['COST_VIEW', 'REPORTS_PROFIT_VIEW']) ?? false;
+
+  /// Adjusting an existing item's cost deliberately (`PUT /api/products/{id}/cost`).
+  static bool canAdjustCost(final AdminUser? u) => canSeeCost(u) && (u?.can('CATALOG_ITEMS_COST_ADJUST') ?? false);
 }
 
 double _d(final Object? v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
@@ -54,6 +57,7 @@ class Product {
     this.imageUrl,
     this.price = 0,
     this.cost = 0,
+    this.costUnset = false,
     this.taxRate = 0,
     this.taxEnabled = false,
     this.active = true,
@@ -85,6 +89,7 @@ class Product {
         imageUrl: j['imageUrl'] as String?,
         price: _d(j['price']),
         cost: _d(j['cost']),
+        costUnset: j['cost'] == null,
         taxRate: _d(j['taxRate']),
         taxEnabled: j['taxEnabled'] == true,
         active: j['active'] as bool? ?? true,
@@ -118,6 +123,7 @@ class Product {
   final String? imageUrl;
   final double price;
   final double cost;
+  final bool costUnset;
 
   /// A fraction (0.08), shown as a percentage.
   final double taxRate;
@@ -190,7 +196,7 @@ Map<String, dynamic> productBody({
   String? description,
   String? imageUrl,
   required double price,
-  required double cost,
+  double? cost,
   required double taxRatePercent,
   required bool taxEnabled,
   required bool active,
@@ -239,6 +245,14 @@ Future<Product> saveProduct(final AuthService auth, final int? id, final Map<Str
   final response = id == null
       ? await auth.client.post<Map<String, dynamic>>('/api/products', data: body)
       : await auth.client.put<Map<String, dynamic>>('/api/products/$id', data: {...body, 'id': id});
+  return Product.fromJson(response.data ?? const {});
+}
+
+Future<Product> adjustProductCost(final AuthService auth, final int id, final double newCost, final String reason) async {
+  final response = await auth.client.put<Map<String, dynamic>>(
+    '/api/products/$id/cost',
+    data: {'newCost': newCost, 'reason': reason.trim()},
+  );
   return Product.fromJson(response.data ?? const {});
 }
 

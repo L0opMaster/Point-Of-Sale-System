@@ -13,10 +13,11 @@ void main() {
         'type': 'KITCHEN_TICKET_CREATED',
         'saleId': 42,
         'kitchenTicketId': 99,
-        'kitchenStatus': 'WAITING',
+        'status': 'WAITING',
       });
       expect(created.type, KitchenStatusEventType.created);
       expect(created.saleId, 42);
+      expect(created.status, 'WAITING');
 
       final changed = KitchenStatusEvent.fromJson(const {
         'type': 'KITCHEN_STATUS_CHANGED',
@@ -26,6 +27,14 @@ void main() {
       });
       expect(changed.type, KitchenStatusEventType.statusChanged);
       expect(changed.status, 'CANCELLED');
+
+      final accepted = KitchenStatusEvent.fromJson(const {'type': 'ORDER_ACCEPTED', 'saleId': 8});
+      expect(accepted.type, KitchenStatusEventType.orderAccepted);
+      expect(accepted.dedupeKey.startsWith('orderAccepted|8|'), isTrue);
+
+      final heldUpdated = KitchenStatusEvent.fromJson(const {'type': 'HELD_TICKETS_UPDATED', 'saleId': 9});
+      expect(heldUpdated.type, KitchenStatusEventType.heldTicketsUpdated);
+      expect(heldUpdated.dedupeKey.startsWith('heldTicketsUpdated|9|'), isTrue);
 
       final rejected = KitchenStatusEvent.fromJson(const {'type': 'ORDER_REJECTED', 'saleId': 7});
       expect(rejected.type, KitchenStatusEventType.orderRejected);

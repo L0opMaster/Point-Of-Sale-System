@@ -291,6 +291,7 @@ public class DeliveryNoteService {
             BigDecimal remainingStockQty = saleLine.getQuantity().subtract(safeQuantity(saleLine.getStockDeductedQuantity()));
             BigDecimal stockQtyToDeduct = deliveredQty.min(remainingStockQty);
             if (stockQtyToDeduct.compareTo(BigDecimal.ZERO) > 0) {
+                SaleService.applyLineCostSnapshot(saleLine, stockQtyToDeduct);
                 applyStockForDelivery(sale, saleLine.getProduct(), stockQtyToDeduct, note.getNoteNumber(), store);
                 saleLine.setStockDeductedQuantity(safeQuantity(saleLine.getStockDeductedQuantity()).add(stockQtyToDeduct));
             }

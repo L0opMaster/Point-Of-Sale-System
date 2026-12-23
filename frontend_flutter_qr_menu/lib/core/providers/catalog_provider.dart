@@ -268,6 +268,7 @@ final menuProductsProvider =
           tableSessionProvider.select((s) => s.token),
           (_, _) {
             ref.read(selectedCategoryIdProvider.notifier).state = null;
+            ref.read(menuSearchQueryProvider.notifier).state = '';
             unawaited(notifier.load());
           },
         );

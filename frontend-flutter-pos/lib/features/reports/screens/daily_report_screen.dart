@@ -61,7 +61,7 @@ class _DailyReportScreenState extends ConsumerState<DailyReportScreen> {
 
   /// Exports the report the screen is showing (never a second query). Exporting is output only: a failure leaves the
   /// report, its filters and every ledger exactly as they were, and a retry is safe.
-  Future<void> _export({required bool pdf}) async {
+  Future<void> _export({required bool pdf, bool excel = false}) async {
     final report = ref.read(dailyReportProvider).report;
     if (report == null || _exporting) return;
     setState(() => _exporting = true);
@@ -74,6 +74,9 @@ class _DailyReportScreenState extends ConsumerState<DailyReportScreen> {
       if (pdf) {
         final done = await exporter.exportPdf(report, labels, currency: currency, businessName: await _businessName());
         messenger.showSnackBar(SnackBar(content: Text(done ? l10n.dailyReportExportPdfDone : l10n.dailyReportExportNotCompleted)));
+      } else if (excel) {
+        final path = await exporter.exportExcel(report, l10n, currency: currency);
+        messenger.showSnackBar(SnackBar(content: Text(l10n.dailyReportExportSaved(path))));
       } else {
         final path = await exporter.exportCsv(report, labels, currency: currency);
         messenger.showSnackBar(SnackBar(content: Text(l10n.dailyReportExportSaved(path))));
@@ -285,6 +288,12 @@ class _DailyReportScreenState extends ConsumerState<DailyReportScreen> {
           onPressed: busy ? null : () => _export(pdf: false),
           icon: const Icon(Icons.table_chart_outlined),
           label: Text(l10n.dailyReportExportCsv),
+        ),
+        OutlinedButton.icon(
+          key: const ValueKey('daily-report-export-excel'),
+          onPressed: busy ? null : () => _export(pdf: false, excel: true),
+          icon: const Icon(Icons.table_view_outlined),
+          label: Text(l10n.commonExportExcel),
         ),
         OutlinedButton.icon(
           key: const ValueKey('daily-report-export-pdf'),

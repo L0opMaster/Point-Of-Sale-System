@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pos_core_commons/pos_core_commons.dart';
 
+import '../../../core/providers/auth_provider.dart';
 import '../models/kitchen_status_event.dart';
 import '../models/waiter_ticket.dart';
 import '../services/kitchen_status_events_client.dart';
@@ -92,6 +94,14 @@ class WaiterTicketsNotifier extends StateNotifier<WaiterTicketsState> {
         }
       },
     );
+    _ref.listen<bool>(isAuthenticatedProvider, (final prev, final isAuth) {
+      if (prev == true && !isAuth) {
+        _requestId++;
+        state = const WaiterTicketsState();
+      } else if (prev == false && isAuth) {
+        unawaited(load());
+      }
+    });
   }
 
   /// Kitchen tickets per page. Cards are tall (one per order, with its
@@ -151,7 +161,11 @@ class WaiterTicketsNotifier extends StateNotifier<WaiterTicketsState> {
   }) async {
     final service = _ref.read(waiterTicketServiceProvider);
     final status = _status;
-    final kitchenStatuses = _kitchenStatusesFor(status);
+    final kdsEnabled =
+        _ref.read(currentUserProvider)?.hasModule(ModuleKeys.kitchenDisplay) ??
+            true;
+    final kitchenStatuses =
+        kdsEnabled ? _kitchenStatusesFor(status) : const <String>[];
     final results = await Future.wait<List<WaiterTicket>>([
       _showsAwaiting(status)
           ? service.listAwaitingKitchen()
@@ -171,14 +185,16 @@ class WaiterTicketsNotifier extends StateNotifier<WaiterTicketsState> {
     return (
       tickets: [...awaiting, ...kitchen],
       // Only a full page can have a next one; a shorter page was the last.
-      hasMore: kitchen.length == size,
+      hasMore: kitchen.length == size && kitchenStatuses.isNotEmpty,
     );
   }
 
   void _handleEvent(final KitchenStatusEvent event) {
     if (event.type == KitchenStatusEventType.created ||
         event.type == KitchenStatusEventType.statusChanged ||
-        event.type == KitchenStatusEventType.orderRejected) {
+        event.type == KitchenStatusEventType.orderAccepted ||
+        event.type == KitchenStatusEventType.orderRejected ||
+        event.type == KitchenStatusEventType.heldTicketsUpdated) {
       unawaited(refresh());
     }
   }
@@ -218,6 +234,15 @@ class WaiterTicketsNotifier extends StateNotifier<WaiterTicketsState> {
   /// scroll-to-bottom.
   Future<void> loadMore() async {
     if (state.isLoading || state.isLoadingMore || !state.hasMore) return;
+    final kdsEnabled =
+        _ref.read(currentUserProvider)?.hasModule(ModuleKeys.kitchenDisplay) ??
+            true;
+    final kitchenStatuses =
+        kdsEnabled ? _kitchenStatusesFor(_status) : const <String>[];
+    if (kitchenStatuses.isEmpty) {
+      state = state.copyWith(hasMore: false);
+      return;
+    }
 
     final requestId = _requestId;
     state = state.copyWith(isLoadingMore: true);
@@ -225,7 +250,7 @@ class WaiterTicketsNotifier extends StateNotifier<WaiterTicketsState> {
 
     try {
       final list = await _ref.read(waiterTicketServiceProvider).listKitchenTickets(
-            statuses: _kitchenStatusesFor(_status),
+            statuses: kitchenStatuses,
             page: nextPage,
             size: pageSize,
           );

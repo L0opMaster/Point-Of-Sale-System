@@ -163,4 +163,20 @@ class ProductionServiceCompleteOrderTest {
         verify(stockItemRepository, never()).findByProductIdAndStoreIdForUpdate(any(), any());
         verify(stockMovementRepository, never()).save(any(StockMovement.class));
     }
+
+    @Test
+    void ingredientCostsFoldIntoOutputProductCost() {
+        Product sugar = new Product();
+        ReflectionTestUtils.setField(sugar, "id", 10L);
+        sugar.setCost(new BigDecimal("2.50"));
+        com.kaknnea.pos.domain.ProductionOrderLine line = new com.kaknnea.pos.domain.ProductionOrderLine();
+        line.setComponentProduct(sugar);
+        line.setConsumedQuantity(new BigDecimal("4")); // 4 * 2.50 = 10.00
+        when(orderRepository.findLinesForUpdate(7L)).thenReturn(List.of(line));
+        when(stockItemRepository.totalOnHandLocked(281L)).thenReturn(BigDecimal.ZERO);
+
+        service.completeOrder(7L, request("2", "0")); // 10.00 / 2 = 5.00 per output unit
+
+        assertEquals(0, new BigDecimal("5.00").compareTo(order.getRecipe().getOutputProduct().getCost()));
+    }
 }

@@ -81,12 +81,12 @@ class PaymentPendingView extends StatelessWidget {
                     (split) => Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Text(
-                        '${split.method}: ${_money(splits.currencySymbol, split.amount)}',
+                        '${strings.paymentMethodLabel(split.method)}: ${_money(splits.currencySymbol, split.amount)}',
                         style: const TextStyle(color: Colors.white70, fontSize: 18),
                       ),
                     ),
                   ),
-                  if (splits.remaining > 0)
+                  if (isPositiveDisplayAmount(splits.currencySymbol, splits.remaining))
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(

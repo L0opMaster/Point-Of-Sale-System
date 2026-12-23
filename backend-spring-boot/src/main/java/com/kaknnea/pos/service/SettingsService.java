@@ -1035,6 +1035,7 @@ public class SettingsService {
         r.setDiscountLimitPercent(s.getDiscountLimitPercent());
         r.setCashOutLimit(s.getCashOutLimit());
         r.setRefundApprovalLimit(s.getRefundApprovalLimit());
+        r.setProfitCalculationMode(normalizeProfitCalculationMode(s.getProfitCalculationMode()));
         r.setCurrency(s.getCurrency());
         return r;
     }
@@ -1109,8 +1110,21 @@ public class SettingsService {
             }
             s.setRefundApprovalLimit(request.getRefundApprovalLimit());
         }
+        if (request.getProfitCalculationMode() != null) {
+            String mode = request.getProfitCalculationMode().trim().toUpperCase(java.util.Locale.ROOT);
+            if (!"COGS".equals(mode) && !"PURCHASES".equals(mode)) {
+                throw new com.kaknnea.pos.exception.ApiException("Profit calculation mode must be COGS or PURCHASES");
+            }
+            s.setProfitCalculationMode(mode);
+        }
         repository.save(s);
         return getPosSettings();
+    }
+
+    private static String normalizeProfitCalculationMode(String raw) {
+        if (raw == null) return "COGS";
+        String upper = raw.trim().toUpperCase(java.util.Locale.ROOT);
+        return "PURCHASES".equals(upper) ? "PURCHASES" : "COGS";
     }
 
     private static String normalizeCashDrawerOpenMode(String raw) {

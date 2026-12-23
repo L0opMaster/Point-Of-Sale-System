@@ -66,7 +66,7 @@ String watchCurrency(WidgetRef ref) {
   return currency.when(
     data: (code) => code,
     loading: () => 'KHR',
-    error: (_, __) => 'KHR',
+    error: (_, _) => 'KHR',
   );
 }
 
@@ -76,6 +76,6 @@ String readCurrency(WidgetRef ref) {
   return currency.when(
     data: (code) => code,
     loading: () => 'KHR',
-    error: (_, __) => 'KHR',
+    error: (_, _) => 'KHR',
   );
 }

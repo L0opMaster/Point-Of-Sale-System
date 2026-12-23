@@ -90,9 +90,8 @@ class CustomerDisplayRelayClient {
             _messagesController.add(CustomerDisplayMessage(
               type: 'session_rejected',
               data: <String, dynamic>{
-                'reason': (reason != null && reason.trim().isNotEmpty)
-                    ? reason.trim()
-                    : 'Pairing session expired or rejected',
+                if (reason != null && reason.trim().isNotEmpty)
+                  'reason': reason.trim(),
               },
             ));
           }

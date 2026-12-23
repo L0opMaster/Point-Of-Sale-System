@@ -36,6 +36,7 @@ public class ScannerRelayWebSocketHandler extends TextWebSocketHandler {
 
     private static final String SESSION_CODE_ATTRIBUTE = "scannerSessionCode";
     private static final String ROLE_ATTRIBUTE = "scannerRole";
+    private static final String SAFE_SESSION_ATTRIBUTE = "scannerSafeSession";
 
     private final ObjectMapper objectMapper;
     private final ConcurrentMap<String, ScannerRoom> rooms =
@@ -95,6 +96,7 @@ public class ScannerRelayWebSocketHandler extends TextWebSocketHandler {
                         5_000,
                         16 * 1024
                 );
+        session.getAttributes().put(SAFE_SESSION_ATTRIBUTE, safeSession);
 
         synchronized (room) {
             if ("pos".equals(request.role())) {
@@ -163,8 +165,9 @@ public class ScannerRelayWebSocketHandler extends TextWebSocketHandler {
         String sessionCode =
                 (String) session.getAttributes().get(SESSION_CODE_ATTRIBUTE);
 
+        WebSocketSession caller = safeOrRaw(session);
         if (!"scanner".equals(role) || sessionCode == null) {
-            sendJson(session, Map.of(
+            sendJson(caller, Map.of(
                     "type", "error",
                     "message", "Only the phone scanner can send barcodes"
             ));
@@ -172,7 +175,7 @@ public class ScannerRelayWebSocketHandler extends TextWebSocketHandler {
         }
 
         if (message.getPayloadLength() > 512) {
-            sendJson(session, Map.of(
+            sendJson(caller, Map.of(
                     "type", "error",
                     "message", "Scanner message is too large"
             ));
@@ -183,7 +186,7 @@ public class ScannerRelayWebSocketHandler extends TextWebSocketHandler {
         try {
             body = objectMapper.readTree(message.getPayload());
         } catch (Exception exception) {
-            sendJson(session, Map.of(
+            sendJson(caller, Map.of(
                     "type", "error",
                     "message", "Invalid scanner message"
             ));
@@ -191,7 +194,7 @@ public class ScannerRelayWebSocketHandler extends TextWebSocketHandler {
         }
 
         if (!"barcode".equals(body.path("type").asText())) {
-            sendJson(session, Map.of(
+            sendJson(caller, Map.of(
                     "type", "error",
                     "message", "Unsupported scanner message type"
             ));
@@ -200,7 +203,7 @@ public class ScannerRelayWebSocketHandler extends TextWebSocketHandler {
 
         String value = body.path("value").asText("").trim();
         if (!isValidBarcode(value)) {
-            sendJson(session, Map.of(
+            sendJson(caller, Map.of(
                     "type", "error",
                     "message", "Barcode must contain 1 to 128 characters"
             ));
@@ -208,20 +211,28 @@ public class ScannerRelayWebSocketHandler extends TextWebSocketHandler {
         }
 
         ScannerRoom room = rooms.get(sessionCode);
-        if (room == null || !isOpen(room.pos)) {
-            sendJson(session, Map.of(
+        final WebSocketSession target;
+        if (room == null) {
+            target = null;
+        } else {
+            synchronized (room) {
+                target = room.pos;
+            }
+        }
+        if (!isOpen(target)) {
+            sendJson(caller, Map.of(
                     "type", "error",
                     "message", "POS is disconnected"
             ));
             return;
         }
 
-        sendJson(room.pos, Map.of(
+        sendJson(target, Map.of(
                 "type", "barcode",
                 "value", value,
                 "receivedAt", Instant.now().toString()
         ));
-        sendJson(session, Map.of(
+        sendJson(caller, Map.of(
                 "type", "barcode_ack",
                 "value", value
         ));
@@ -327,6 +338,11 @@ public class ScannerRelayWebSocketHandler extends TextWebSocketHandler {
     ) {
         return stored != null
                 && stored.getId().equals(closed.getId());
+    }
+
+    private WebSocketSession safeOrRaw(WebSocketSession session) {
+        Object wrapped = session.getAttributes().get(SAFE_SESSION_ATTRIBUTE);
+        return wrapped instanceof WebSocketSession ws ? ws : session;
     }
 
     private void sendJson(

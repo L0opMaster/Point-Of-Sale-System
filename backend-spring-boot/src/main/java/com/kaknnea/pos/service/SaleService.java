@@ -3149,6 +3149,19 @@ public class SaleService {
      * step has no recorded cost the snapshot stays NULL rather than guessing.
      */
     private void snapshotLineCost(SaleLine line, BigDecimal saleQtyBeingDeducted) {
+        applyLineCostSnapshot(line, saleQtyBeingDeducted);
+    }
+
+    /**
+     * Package-private static entrypoint shared by {@link SaleService} and {@link DeliveryNoteService}.
+     * Leaves {@code costPriceAtSale} as {@code null} whenever the product (or any assembled bundle
+     * component) has no recorded {@code Product.cost}, so {@link SaleFinancials} flags uncosted revenue
+     * instead of silently assuming 0 cost (100% margin).
+     */
+    static void applyLineCostSnapshot(SaleLine line, BigDecimal saleQtyBeingDeducted) {
+        if (saleQtyBeingDeducted == null || saleQtyBeingDeducted.signum() <= 0) {
+            return;
+        }
         BigDecimal previouslyDeducted = safeLineQuantity(line.getStockDeductedQuantity());
         Product product = line.getProduct();
         BigDecimal totalCost;
@@ -3157,18 +3170,30 @@ public class SaleService {
             for (ProductBundleComponent component : product.getBundleComponents()) {
                 Product componentProduct = component.getComponentProduct();
                 BigDecimal componentSaleQty = saleQtyBeingDeducted.multiply(component.getComponentQuantity());
-                totalCost = totalCost.add(componentCost(componentProduct, componentSaleQty));
+                BigDecimal compCost = componentCost(componentProduct, componentSaleQty);
+                if (compCost == null) {
+                    totalCost = null;
+                    break;
+                }
+                totalCost = totalCost.add(compCost);
             }
         } else {
             totalCost = componentCost(product, saleQtyBeingDeducted);
+        }
+        if (totalCost == null) {
+            line.setCostPriceAtSale(null);
+            return;
         }
         line.setCostPriceAtSale(SaleCostMath.mergeUnitCost(
                 line.getCostPriceAtSale(), previouslyDeducted, totalCost, saleQtyBeingDeducted));
     }
 
-    /** Cost of {@code saleQty} sale-units of {@code product}: stock-unit cost x stock-unit quantity when tracked. */
-    private BigDecimal componentCost(Product product, BigDecimal saleQty) {
-        BigDecimal unitCost = product.getCost() == null ? BigDecimal.ZERO : product.getCost();
+    /** Cost of {@code saleQty} sale-units of {@code product}, or {@code null} when the item has no cost set. */
+    private static BigDecimal componentCost(Product product, BigDecimal saleQty) {
+        BigDecimal unitCost = product.getCost();
+        if (unitCost == null) {
+            return null;
+        }
         BigDecimal qty = product.isTrackInventory() ? toStockUnitQuantity(product, saleQty) : saleQty;
         return unitCost.multiply(qty);
     }
@@ -3543,7 +3568,7 @@ public class SaleService {
         sale.setStockApplied(false);
     }
 
-    private boolean isAssembledBundle(Product product) {
+    private static boolean isAssembledBundle(Product product) {
         return "BUNDLE".equals(product.getProductType()) && "ASSEMBLED_ON_SALE".equals(product.getBundleMode());
     }
 
@@ -3709,7 +3734,7 @@ public class SaleService {
         });
     }
 
-    private BigDecimal safeLineQuantity(BigDecimal value) {
+    private static BigDecimal safeLineQuantity(BigDecimal value) {
         return value == null ? BigDecimal.ZERO : value;
     }
 
@@ -3721,7 +3746,7 @@ public class SaleService {
      * still rounds here will not put back exactly what an exact deduction took when the stock quantity has more than
      * 3 decimals.
      */
-    private BigDecimal toStockUnitQuantity(Product product, BigDecimal saleQuantity) {
+    private static BigDecimal toStockUnitQuantity(Product product, BigDecimal saleQuantity) {
         BigDecimal safeSaleQuantity = saleQuantity == null ? BigDecimal.ZERO : saleQuantity;
         QuantityMath.Factor factor = saleToStockFactor(product);
         if (factor == null) {
@@ -3738,7 +3763,7 @@ public class SaleService {
      * non-positive factor), in which case the sale quantity IS the stock quantity. This is exactly the set of cases in
      * which the legacy conversion returned its input untouched.
      */
-    private QuantityMath.Factor saleToStockFactor(Product product) {
+    private static QuantityMath.Factor saleToStockFactor(Product product) {
         return ProductUnitRules.saleToStockFactor(product);
     }
 

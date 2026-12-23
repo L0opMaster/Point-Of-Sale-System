@@ -120,5 +120,19 @@
   "enrollSubmit": "ចុះឈ្មោះ និងចូល",
   "enrollCodeInvalid": "លេខកូដនោះមិនត្រឹមត្រូវទេ (មិនស្គាល់ ប្រើរួចហើយ ឬផុតកំណត់)។",
   "deviceGateCopyId": "ចម្លងលេខសម្គាល់ឧបករណ៍",
-  "deviceGateIdCopied": "បានចម្លងលេខសម្គាល់ឧបករណ៍"
+  "deviceGateIdCopied": "បានចម្លងលេខសម្គាល់ឧបករណ៍",
+  "loginEmailOrUsernameLabel": "ឈ្មោះអ្នកប្រើប្រាស់ ឬអ៊ីមែល",
+  "waiterModuleDisabledTitle": "មុខងារបម្រើអតិថិជនត្រូវបានបិទ",
+  "waiterModuleDisabledBody": "សូមទាក់ទងអ្នកផ្គត់ផ្គង់ប្រព័ន្ធដើម្បីបើកមុខងារតុ និងបុគ្គលិកបម្រើ។",
+  "waiterRefreshStatus": "ផ្ទុកស្ថានភាពឡើងវិញ",
+  "productOutOfStockBadge": "អស់ស្តុក",
+  "productStockLimitReached": "មាននៅសល់ក្នុងស្តុកត្រឹមតែ {qty} ប៉ុណ្ណោះ",
+  "accountUsernameLabel": "ឈ្មោះអ្នកប្រើប្រាស់",
+  "accountChangeUsernameTitle": "ប្ដូរឈ្មោះអ្នកប្រើប្រាស់",
+  "accountNewUsernameLabel": "ឈ្មោះអ្នកប្រើប្រាស់ថ្មី",
+  "accountUsernameHelper": "៣-៥០ តួអក្សរ៖ អក្សរតូច លេខ . _ -",
+  "accountUpdateUsernameButton": "ធ្វើបច្ចុប្បន្នភាពឈ្មោះអ្នកប្រើប្រាស់",
+  "accountUsernameRequired": "សូមបញ្ចូលឈ្មោះអ្នកប្រើប្រាស់ថ្មី និងពាក្យសម្ងាត់បច្ចុប្បន្ន។",
+  "accountUsernameUpdated": "បានធ្វើបច្ចុប្បន្នភាពឈ្មោះអ្នកប្រើប្រាស់ទៅ @{username}",
+  "accountReloginPrompt": "សូមចូលគណនីម្ដងទៀត។"
 }

@@ -72,6 +72,23 @@ class AppLocalizationsKm extends AppLocalizations {
   String get commonSavePdf => 'រក្សាទុក PDF';
 
   @override
+  String get commonExportExcel => 'ទាញយក Excel';
+
+  @override
+  String dailyReportExportSaved(String path) {
+    return 'បានរក្សាទុកនៅ $path';
+  }
+
+  @override
+  String dailyReportExportFailed(String error) {
+    return 'ការទាញយកបរាជ័យ៖ $error';
+  }
+
+  @override
+  String get dailyReportExportUnsupported =>
+      'ឧបករណ៍នេះមិនគាំទ្រការរក្សាទុកឯកសារទេ។';
+
+  @override
   String get commonGeneratingPdf => 'កំពុងបង្កើត PDF...';
 
   @override
@@ -7163,4 +7180,55 @@ class AppLocalizationsKm extends AppLocalizations {
   @override
   String get cashDrawerTestSuccess =>
       'បានបញ្ជូនពាក្យបញ្ជាបើកប្រអប់សាច់ប្រាក់ហើយ។';
+
+  @override
+  String get profitModeLabel => 'របៀបគណនាប្រាក់ចំណេញ';
+
+  @override
+  String get profitModeCogs => 'ថ្លៃដើមទំនិញលក់ (COGS)';
+
+  @override
+  String get profitModePurchases => 'ការទិញទំនិញ (ចំណាយទិញ)';
+
+  @override
+  String get profitModePurchasesHint =>
+      'របៀប PURCHASES៖ COGS គឺ 0 ហើយការទិញពីអ្នកផ្គត់ផ្គង់ដែលបានទទួល (ដកការបង្វិល) ត្រូវដកក្នុងចំណាយប្រតិបត្តិការជំនួសវិញ។';
+
+  @override
+  String get profitSupplierPurchases => 'ការទិញពីអ្នកផ្គត់ផ្គង់';
+
+  @override
+  String get profitInventoryContextTitle => 'សកម្មភាពស្តុក និងអ្នកផ្គត់ផ្គង់';
+
+  @override
+  String get profitInventoryOrdered => 'បានបញ្ជាទិញ';
+
+  @override
+  String get profitInventoryReceived => 'បានទទួល';
+
+  @override
+  String get profitInventoryBilled => 'ចេញវិក្កយបត្រ';
+
+  @override
+  String get profitInventoryPaid => 'បានបង់ប្រាក់';
+
+  @override
+  String get profitInventoryOutstanding => 'ជំពាក់នៅសល់';
+
+  @override
+  String get profitInventoryStockValuation => 'តម្លៃស្តុកបច្ចុប្បន្ន';
+
+  @override
+  String get posSettingsProfitModeTitle => 'របៀបគណនាប្រាក់ចំណេញ និងខាត';
+
+  @override
+  String get posSettingsProfitModeSubtitle =>
+      'របៀបលំនាំដើមសម្រាប់របាយការណ៍ចំណេញ និងខាត (COGS តាមថ្លៃដើមទំនិញ ឬ ការទិញទំនិញ)';
+
+  @override
+  String get itemManagementCostOptionalHint =>
+      'មិនបាច់បំពេញក៏បាន — ទុកទទេប្រសិនបើមិនទាន់ដឹងថ្លៃដើម';
+
+  @override
+  String get itemManagementCostNotSet => 'មិនទាន់កំណត់';
 }

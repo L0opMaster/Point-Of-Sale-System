@@ -117,7 +117,21 @@ class CustomerDisplayNotifier extends StateNotifier<CustomerDisplayStatus> {
         role: CustomerDisplayRole.pos,
         ticket: ticket,
       );
-    } catch (_) {
+    } catch (e) {
+      final lower = e.toString().toLowerCase();
+      if (lower.contains('403') ||
+          lower.contains('429') ||
+          lower.contains('policy')) {
+        _intentionalDisconnect = true;
+        _reconnectTimer?.cancel();
+        _reconnectTimer = null;
+        if (mounted) {
+          state = const CustomerDisplayStatus(
+            error: 'Could not start the display session',
+          );
+        }
+        return;
+      }
       if (mounted && !_intentionalDisconnect && _reconnectTimer == null) {
         _scheduleReconnect();
       }
@@ -136,27 +150,38 @@ class CustomerDisplayNotifier extends StateNotifier<CustomerDisplayStatus> {
     try {
       sessionCode = await requestPairingCode('CUSTOMER_DISPLAY');
     } catch (_) {
+      if (!mounted) return;
       state = const CustomerDisplayStatus(
         error: 'Could not start the display session',
       );
       return;
     }
+    if (!mounted) return;
     state = CustomerDisplayStatus(sessionCode: sessionCode);
     // A fresh pairing session (new QR code) shouldn't hand a newly-joined
     // display a payload left over from whatever the previous session last
     // showed — that display hasn't even connected yet, nothing to catch up
     // on.
     _lastPayload = null;
+    _lastPendingPayload = null;
 
     try {
+      final ticket = await requestWsTicket();
+      if (!mounted) return;
       await _relay.connect(
         serverBaseUrl: AppConfig.apiBaseUrl,
         sessionCode: sessionCode,
         role: CustomerDisplayRole.pos,
-        ticket: await requestWsTicket(),
+        ticket: ticket,
       );
     } catch (_) {
-      state = state.copyWith(error: 'Could not start the display session');
+      if (!mounted) return;
+      _intentionalDisconnect = true;
+      await _relay.disconnect();
+      if (!mounted) return;
+      state = const CustomerDisplayStatus(
+        error: 'Could not start the display session',
+      );
     }
   }
 
@@ -166,6 +191,8 @@ class CustomerDisplayNotifier extends StateNotifier<CustomerDisplayStatus> {
     _reconnectTimer = null;
     _reconnectAttempt = 0;
     await _relay.disconnect();
+    if (!mounted) return;
+    _lastPendingPayload = null;
     state = const CustomerDisplayStatus();
   }
 
@@ -180,15 +207,20 @@ class CustomerDisplayNotifier extends StateNotifier<CustomerDisplayStatus> {
       if (storeType != null) 'storeType': storeType,
       if (cart.tableId != null) 'tableId': cart.tableId,
       'items': cart.items
-          .map((CartItem item) => <String, dynamic>{
-                'nameEn': item.product.nameEn,
-                'nameKm': item.product.nameKm,
-                'qty': item.qty,
-                'unitPrice': item.unitPrice,
-                'lineTotal': item.lineTotal,
-                if (item.modifierSummaryText.isNotEmpty)
-                  'modifiers': item.modifierSummaryText,
-              })
+          .map((CartItem item) {
+            final double netLineTotal =
+                (item.lineTotal - (item.discountAmount ?? 0) * item.qty)
+                    .clamp(0.0, double.infinity);
+            return <String, dynamic>{
+              'nameEn': item.product.nameEn,
+              'nameKm': item.product.nameKm,
+              'qty': item.qty,
+              'unitPrice': item.unitPrice,
+              'lineTotal': netLineTotal,
+              if (item.modifierSummaryText.isNotEmpty)
+                'modifiers': item.modifierSummaryText,
+            };
+          })
           .toList(),
       'subtotal': cart.total,
       'taxAmount': cart.taxAmount,
@@ -270,6 +302,7 @@ class CustomerDisplayNotifier extends StateNotifier<CustomerDisplayStatus> {
   /// entirely by the two Flutter apps") — so replaying state on reconnect
   /// is this app's job, same as the POS's own `/ws/qr-orders` catch-up.
   Map<String, dynamic>? _lastPayload;
+  Map<String, dynamic>? _lastPendingPayload;
 
   /// The most recent broadcast payload, win or lose — a display doesn't
   /// need to be paired for `_send` to record it (see that method). Tests
@@ -278,6 +311,12 @@ class CustomerDisplayNotifier extends StateNotifier<CustomerDisplayStatus> {
   Map<String, dynamic>? get debugLastPayload => _lastPayload;
 
   void _send(Map<String, dynamic> payload) {
+    final type = payload['type'];
+    if (type == 'payment_pending') {
+      _lastPendingPayload = payload;
+    } else if (type != 'payment_split_update') {
+      _lastPendingPayload = null;
+    }
     _lastPayload = payload;
     if (!state.isActive) {
       return;
@@ -302,6 +341,11 @@ class CustomerDisplayNotifier extends StateNotifier<CustomerDisplayStatus> {
           },
         ).catchError((_) {}));
         final lastPayload = _lastPayload;
+        final pendingPayload = _lastPendingPayload;
+        if (lastPayload?['type'] == 'payment_split_update' &&
+            pendingPayload != null) {
+          _relay.sendJson(pendingPayload);
+        }
         if (lastPayload != null) {
           _relay.sendJson(lastPayload);
         }

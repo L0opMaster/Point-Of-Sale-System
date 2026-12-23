@@ -229,6 +229,7 @@ Map<String, dynamic> _costJson(String basis) => {
 class _FakeReports implements ReportService {
   final List<String> requests = [];
   final List<bool> dailyPurchaseFlags = [];
+  final List<String?> profitModes = [];
   Map<String, dynamic>? profitOverride;
 
   @override
@@ -236,10 +237,15 @@ class _FakeReports implements ReportService {
     required String from,
     required String to,
     bool includeDailyPurchases = true,
+    String? profitMode,
   }) async {
     requests.add('profit $from..$to');
     dailyPurchaseFlags.add(includeDailyPurchases);
+    profitModes.add(profitMode);
     final json = Map<String, dynamic>.of(profitOverride ?? _billed);
+    if (profitMode != null) {
+      json['profitMode'] = profitMode;
+    }
     if (json['totals'] is Map) {
       json['totals'] = {
         ...(json['totals'] as Map<String, dynamic>),
@@ -268,7 +274,7 @@ class _FakeReports implements ReportService {
   Future<PurchaseCostReport> purchaseCost({
     required String from,
     required String to,
-    CostBasis costBasis = CostBasis.billed,
+    CostBasis costBasis = CostBasis.received,
   }) async {
     requests.add('cost $from..$to ${costBasis.api}');
     return PurchaseCostReport.fromJson(_costJson(costBasis.api));
@@ -289,7 +295,10 @@ Future<AppLocalizations> _pump(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [reportServiceProvider.overrideWithValue(fake)],
+      overrides: [
+        reportServiceProvider.overrideWithValue(fake),
+        currentUserProvider.overrideWithValue(kManagerUser),
+      ],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -591,6 +600,50 @@ void main() {
       expect(btn('export-print').onPressed, isNotNull);
       expect(btn('export-pdf').onPressed, isNotNull);
     });
+
+    testWidgets(
+      'switching Profit Mode to Purchases passes profitMode=PURCHASES and shows Inventory Context',
+      (tester) async {
+        final fake = _FakeReports()
+          ..profitOverride = {
+            ..._profitJson(cogs: 0, gross: 1000000, net: 850000),
+            'profitMode': 'COGS',
+            'totals': {
+              ...(_profitJson()['totals'] as Map<String, dynamic>),
+              'supplierPurchases': 250000,
+            },
+            'inventoryContext': {
+              'orderedValue': 400000,
+              'receivedValue': 250000,
+              'billedValue': 260000,
+              'paidValue': 100000,
+              'outstandingValue': 160000,
+              'stockValuation': 900000,
+            },
+          };
+        final l10n = await _pump(tester, const ProfitLossScreen(), fake);
+
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('profit-inventory-context')),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.byKey(const ValueKey('profit-inventory-context')),
+            findsOneWidget);
+        expect(find.textContaining('900,000'), findsWidgets);
+
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('profit-mode-purchases')),
+          -300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(find.byKey(const ValueKey('profit-mode-purchases')));
+        await tester.pumpAndSettle();
+
+        expect(fake.profitModes.last, 'PURCHASES');
+        expect(find.text(l10n.profitModePurchasesHint), findsOneWidget);
+      },
+    );
   });
 
   group('report states', () {
@@ -818,10 +871,10 @@ void main() {
           findsWidgets,
         ); // the card, and each day
         expect(
-          find.textContaining('588,500'),
+          find.textContaining('568,500'),
           findsWidgets,
-        ); // 520,000 + 68,500
-        expect(find.textContaining('520,000'), findsWidgets); // supplier cost
+        ); // 500,000 + 68,500 (RECEIVED default)
+        expect(find.textContaining('500,000'), findsWidgets); // supplier cost
         expect(find.textContaining('68,500'), findsWidgets); // daily purchases
         expect(find.textContaining('220,000'), findsWidgets); // still owed
       },
@@ -846,25 +899,25 @@ void main() {
         expect(find.text(l10n.purchaseCostCounted), findsWidgets);
         expect(find.textContaining('500,000'), findsWidgets); // Acme ordered
         expect(
-          find.textContaining('320,000'),
+          find.textContaining('300,000'),
           findsWidgets,
-        ); // Acme billed = counted
+        ); // Acme received = counted
       },
     );
 
-    testWidgets('Received counts what arrived instead, and asks again', (
+    testWidgets('Billed counts supplier invoices instead, and asks again', (
       tester,
     ) async {
       final fake = _FakeReports();
       await _pump(tester, const PurchaseCostScreen(), fake);
-      expect(fake.requests.single, endsWith('BILLED'));
+      expect(fake.requests.single, endsWith('RECEIVED'));
 
-      await tester.tap(find.byKey(const ValueKey('cost-basis-received')));
+      await tester.tap(find.byKey(const ValueKey('cost-basis-billed')));
       await tester.pumpAndSettle();
 
-      expect(fake.requests.last, endsWith('RECEIVED'));
-      expect(find.textContaining('568,500'), findsWidgets); // 500,000 + 68,500
-      expect(find.textContaining('588,500'), findsNothing);
+      expect(fake.requests.last, endsWith('BILLED'));
+      expect(find.textContaining('588,500'), findsWidgets); // 520,000 + 68,500
+      expect(find.textContaining('568,500'), findsNothing);
     });
 
     testWidgets('shows a message when nothing was bought', (tester) async {
@@ -1060,10 +1113,16 @@ class _FailingOnce extends _FakeReports {
     required String from,
     required String to,
     bool includeDailyPurchases = true,
+    String? profitMode,
   }) async {
     attempts++;
     if (attempts == 1) throw Exception('server down');
-    return super.profitLoss(from: from, to: to);
+    return super.profitLoss(
+      from: from,
+      to: to,
+      includeDailyPurchases: includeDailyPurchases,
+      profitMode: profitMode,
+    );
   }
 }
 
@@ -1073,6 +1132,6 @@ class _EmptyCost extends _FakeReports {
   Future<PurchaseCostReport> purchaseCost({
     required String from,
     required String to,
-    CostBasis costBasis = CostBasis.billed,
+    CostBasis costBasis = CostBasis.received,
   }) async => const PurchaseCostReport();
 }

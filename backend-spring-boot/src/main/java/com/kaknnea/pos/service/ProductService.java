@@ -1,6 +1,8 @@
 package com.kaknnea.pos.service;
 
 import com.kaknnea.pos.domain.Category;
+import com.kaknnea.pos.domain.ModifierGroup;
+import com.kaknnea.pos.domain.ModifierOption;
 import com.kaknnea.pos.domain.Product;
 import com.kaknnea.pos.domain.ProductBundleComponent;
 import com.kaknnea.pos.domain.ProductImage;
@@ -496,11 +498,15 @@ public class ProductService {
                 Map<Long, BigDecimal> reservedQtyByProductId = reservedSaleQtyMap(storeId, products);
                 Map<Long, StockItem> stockByProductId = stockItemsForStore(storeId);
                 return products.stream()
-                                .map(product -> toProductResponse(
-                                                product,
-                                                storeId,
-                                                reservedQtyByProductId.getOrDefault(product.getId(), BigDecimal.ZERO),
-                                                stockByProductId))
+                                .map(product -> {
+                                        ProductDtos.ProductResponse response = toProductResponse(
+                                                        product,
+                                                        storeId,
+                                                        reservedQtyByProductId.getOrDefault(product.getId(), BigDecimal.ZERO),
+                                                        stockByProductId);
+                                        filterActiveSortedModifiers(product, response);
+                                        return response;
+                                })
                                 .toList();
         }
 
@@ -1030,6 +1036,29 @@ public class ProductService {
                         return componentResponse;
                 }).toList());
                 return response;
+        }
+
+        private void filterActiveSortedModifiers(Product product, ProductDtos.ProductResponse response) {
+                if (product.getModifierGroups() == null) {
+                        response.setModifierGroups(List.of());
+                        return;
+                }
+                response.setModifierGroups(product.getModifierGroups().stream()
+                                .filter(ModifierGroup::isActive)
+                                .sorted(java.util.Comparator.comparingInt(ModifierGroup::getDisplayOrder))
+                                .map(group -> {
+                                        ProductDtos.ModifierGroupSummary groupDto = productMapper.toModifierGroupSummary(group);
+                                        List<ProductDtos.ModifierOptionSummary> activeOptions = group.getOptions() == null
+                                                        ? List.of()
+                                                        : group.getOptions().stream()
+                                                                        .filter(ModifierOption::isActive)
+                                                                        .sorted(java.util.Comparator.comparingInt(ModifierOption::getDisplayOrder))
+                                                                        .map(productMapper::toModifierOptionSummary)
+                                                                        .toList();
+                                        groupDto.setOptions(activeOptions);
+                                        return groupDto;
+                                })
+                                .toList());
         }
 
         private String unitBaseGroup(Unit configuredUnit, Unit fallbackUnit) {

@@ -36,6 +36,23 @@ enum QrOrderEventType {
   /// `catalog_refresh_provider.dart`.
   catalogUpdated,
 
+  /// A customer/waiter order was accepted on another terminal — backend wire
+  /// type `ORDER_ACCEPTED`, published by `SaleService#accept`. Feeds
+  /// `order_notifications_provider.dart` so other POS devices drop it from
+  /// their pending-review notifications immediately.
+  orderAccepted,
+
+  /// A customer/waiter order was rejected on another terminal — backend wire
+  /// type `ORDER_REJECTED`, published by `SaleService#reject`. Feeds
+  /// `order_notifications_provider.dart` so other POS devices drop it from
+  /// their pending-review notifications immediately.
+  orderRejected,
+
+  /// A held/open ticket was held, resumed, released, split, merged, moved,
+  /// assigned, or voided on any terminal — backend wire type
+  /// `HELD_TICKETS_UPDATED`. Triggers a clean refetch of `heldTicketProvider`.
+  heldTicketsUpdated,
+
   /// Unrecognized `type` — kept instead of throwing so a future server-side
   /// event type doesn't crash older POS builds; callers should just ignore
   /// events of this type.
@@ -56,6 +73,12 @@ QrOrderEventType _typeFromWire(String? raw) {
       return QrOrderEventType.kitchenStatusChanged;
     case 'CATALOG_UPDATED':
       return QrOrderEventType.catalogUpdated;
+    case 'ORDER_ACCEPTED':
+      return QrOrderEventType.orderAccepted;
+    case 'ORDER_REJECTED':
+      return QrOrderEventType.orderRejected;
+    case 'HELD_TICKETS_UPDATED':
+      return QrOrderEventType.heldTicketsUpdated;
     default:
       return QrOrderEventType.unknown;
   }
@@ -123,7 +146,10 @@ class QrOrderEvent {
   /// Instant.now() while REST pending-review stamps sale.createdAt, so
   /// keying new-order notifications by saleId prevents duplicate badges.
   String get dedupeKey {
-    if (type == QrOrderEventType.orderNotification || type == QrOrderEventType.newOrder) {
+    if (type == QrOrderEventType.orderNotification ||
+        type == QrOrderEventType.newOrder ||
+        type == QrOrderEventType.orderAccepted ||
+        type == QrOrderEventType.orderRejected) {
       return '$saleId|${type.name}';
     }
     if (type == QrOrderEventType.kitchenStatusChanged) {

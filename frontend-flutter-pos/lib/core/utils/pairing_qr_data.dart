@@ -78,7 +78,10 @@ class PairingQrData {
   /// receiver buttons and the `RegExp` in the scanning screens).
   bool validate() {
     if (!_sessionCodePattern.hasMatch(sessionCode.trim())) return false;
-    final Uri? uri = Uri.tryParse(server.trim());
+    final String raw = server.trim();
+    if (raw.isEmpty) return false;
+    final Uri? uri =
+        Uri.tryParse(raw.contains('://') ? raw : 'http://$raw');
     return uri != null && uri.host.isNotEmpty;
   }
 }

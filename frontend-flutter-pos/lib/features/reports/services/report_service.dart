@@ -99,6 +99,7 @@ abstract class ReportService {
     required String from,
     required String to,
     bool includeDailyPurchases = true,
+    String? profitMode,
   });
 
   /// Cost of goods sold per sale line, from the cost frozen at the sale.
@@ -111,7 +112,7 @@ abstract class ReportService {
   Future<PurchaseCostReport> purchaseCost({
     required String from,
     required String to,
-    CostBasis costBasis = CostBasis.billed,
+    CostBasis costBasis = CostBasis.received,
   });
 
   /// Inventory valuation
@@ -394,6 +395,7 @@ class ApiReportService extends ReportService {
     required String from,
     required String to,
     bool includeDailyPurchases = true,
+    String? profitMode,
   }) async {
     final resp = await _api.get<Map<String, dynamic>>(
       '/api/reports/profit-loss',
@@ -401,6 +403,7 @@ class ApiReportService extends ReportService {
         'from': from,
         'to': to,
         'includeDailyPurchases': includeDailyPurchases,
+        if (profitMode != null) 'profitMode': profitMode,
       },
     );
     return ProfitLossReport.fromJson(resp);
@@ -431,7 +434,7 @@ class ApiReportService extends ReportService {
   Future<PurchaseCostReport> purchaseCost({
     required String from,
     required String to,
-    CostBasis costBasis = CostBasis.billed,
+    CostBasis costBasis = CostBasis.received,
   }) async {
     final resp = await _api.get<Map<String, dynamic>>(
       '/api/reports/purchase-cost',

@@ -36,6 +36,7 @@ public class CustomerDisplayWebSocketHandler extends TextWebSocketHandler {
 
     private static final String SESSION_CODE_ATTRIBUTE = "displaySessionCode";
     private static final String ROLE_ATTRIBUTE = "displayRole";
+    private static final String SAFE_SESSION_ATTRIBUTE = "displaySafeSession";
 
     private final ObjectMapper objectMapper;
     private final ConcurrentMap<String, DisplayRoom> rooms =
@@ -95,6 +96,7 @@ public class CustomerDisplayWebSocketHandler extends TextWebSocketHandler {
                         5_000,
                         32 * 1024
                 );
+        session.getAttributes().put(SAFE_SESSION_ATTRIBUTE, safeSession);
 
         synchronized (room) {
             if ("pos".equals(request.role())) {
@@ -163,8 +165,9 @@ public class CustomerDisplayWebSocketHandler extends TextWebSocketHandler {
         String sessionCode =
                 (String) session.getAttributes().get(SESSION_CODE_ATTRIBUTE);
 
+        WebSocketSession caller = safeOrRaw(session);
         if (!"pos".equals(role) || sessionCode == null) {
-            sendJson(session, Map.of(
+            sendJson(caller, Map.of(
                     "type", "error",
                     "message", "Only the register can send display updates"
             ));
@@ -172,7 +175,7 @@ public class CustomerDisplayWebSocketHandler extends TextWebSocketHandler {
         }
 
         if (message.getPayloadLength() > MAX_MESSAGE_LENGTH) {
-            sendJson(session, Map.of(
+            sendJson(caller, Map.of(
                     "type", "error",
                     "message", "Display message is too large"
             ));
@@ -182,7 +185,7 @@ public class CustomerDisplayWebSocketHandler extends TextWebSocketHandler {
         try {
             objectMapper.readTree(message.getPayload());
         } catch (Exception exception) {
-            sendJson(session, Map.of(
+            sendJson(caller, Map.of(
                     "type", "error",
                     "message", "Invalid display message"
             ));
@@ -190,13 +193,21 @@ public class CustomerDisplayWebSocketHandler extends TextWebSocketHandler {
         }
 
         DisplayRoom room = rooms.get(sessionCode);
-        if (room == null || !isOpen(room.display)) {
+        final WebSocketSession target;
+        if (room == null) {
+            target = null;
+        } else {
+            synchronized (room) {
+                target = room.display;
+            }
+        }
+        if (!isOpen(target)) {
             // No display connected — silently drop, the POS keeps working
             // offline from the display's perspective.
             return;
         }
 
-        room.display.sendMessage(message);
+        target.sendMessage(message);
     }
 
     @Override
@@ -292,6 +303,11 @@ public class CustomerDisplayWebSocketHandler extends TextWebSocketHandler {
     ) {
         return stored != null
                 && stored.getId().equals(closed.getId());
+    }
+
+    private WebSocketSession safeOrRaw(WebSocketSession session) {
+        Object wrapped = session.getAttributes().get(SAFE_SESSION_ATTRIBUTE);
+        return wrapped instanceof WebSocketSession ws ? ws : session;
     }
 
     private void sendJson(

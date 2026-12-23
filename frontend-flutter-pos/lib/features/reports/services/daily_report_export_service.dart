@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:printing/printing.dart';
 
 import '../../../core/models/daily_report_model.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../pos/services/printing/daily_report_a4_renderer.dart';
 import '../../pos/services/printing/daily_report_print_document.dart';
 import 'daily_report_csv.dart';
+import 'report_excel_export_service.dart';
 import 'report_file_saver.dart';
 
 /// Saves or shares a PDF. The default is the app's existing mechanism for report PDFs (`Printing.sharePdf`, as the cost
@@ -35,6 +37,23 @@ class DailyReportExportService {
   }) {
     final csv = DailyReportCsv.build(report, labels, currency: currency, printedAt: generatedAt);
     return _saver.save(DailyReportCsv.fileName(report, 'csv'), DailyReportCsv.encode(csv));
+  }
+
+  /// Writes the Excel (.xlsx) workbook and returns the path it was saved to.
+  Future<String> exportExcel(
+    DailyReport report,
+    AppLocalizations l10n, {
+    required String currency,
+  }) {
+    final wb = PosReportExcelBuilder.dailyReport(
+      report: report,
+      currency: currency,
+      l10n: l10n,
+    );
+    return _saver.save(
+      PosReportExcelBuilder.dailyReportFileName(report),
+      wb.encode(),
+    );
   }
 
   /// Builds the PDF and hands it to save / share. Returns false if the user did not complete it.

@@ -5,6 +5,7 @@ import '../../../core/config/pos_theme.dart';
 import '../../../core/utils/l10n_extensions.dart';
 import '../models/report_models.dart';
 import '../services/cost_report_pdfs.dart';
+import '../services/report_excel_export_service.dart';
 import '../widgets/cost_report_screen.dart';
 import '../widgets/cost_report_widgets.dart';
 
@@ -33,6 +34,14 @@ class PurchaseCostScreen extends StatelessWidget {
             company: company,
             generatedAt: DateTime.now(),
             fontScaleOffset: scale,
+          ),
+      excelBuilder: (l10n, language, currency, data, period, basisLabel) =>
+          MobileReportExcelBuilder.purchaseCost(
+            l10n: l10n,
+            currency: currency,
+            periodLabel: period,
+            basisLabel: basisLabel,
+            report: data,
           ),
     );
   }

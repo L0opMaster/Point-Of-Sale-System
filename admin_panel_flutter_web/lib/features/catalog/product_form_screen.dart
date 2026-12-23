@@ -41,6 +41,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   late String _type;
   int? _saleUnit, _purchaseUnit, _stockUnit;
   late Set<int> _groups;
+  late double _currentCost;
+  late bool _costUnset;
   bool _saving = false;
   String? _error;
 
@@ -57,7 +59,9 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     _sku = TextEditingController(text: p?.sku ?? '');
     _barcode = TextEditingController(text: p?.barcode ?? '');
     _price = TextEditingController(text: p == null ? '' : p.price.toStringAsFixed(2));
-    _cost = TextEditingController(text: p == null ? '0' : p.cost.toStringAsFixed(2));
+    _cost = TextEditingController(text: p == null || p.costUnset ? '' : p.cost.toStringAsFixed(2));
+    _currentCost = p?.cost ?? 0;
+    _costUnset = p?.costUnset ?? false;
     _tax = TextEditingController(text: p == null ? '' : n(p.taxRate * 100));
     _stock = TextEditingController(text: p == null ? '0' : n(p.stock));
     _low = TextEditingController(text: n(p?.lowStockThreshold ?? 5));
@@ -133,7 +137,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           imageUrl: text(_image).isEmpty ? null : text(_image),
           price: double.tryParse(text(_price)) ?? 0,
           // editing never changes the cost (the server ignores it): send the one on record
-          cost: _isEdit ? _editing!.cost : (double.tryParse(text(_cost)) ?? 0),
+          cost: _isEdit ? (_costUnset ? null : _currentCost) : (text(_cost).isEmpty ? null : double.tryParse(text(_cost))),
           taxRatePercent: double.tryParse(text(_tax)) ?? 0,
           taxEnabled: _taxEnabled,
           active: _active,
@@ -175,6 +179,42 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
 
   String? _required(final String? v) => (v == null || v.trim().isEmpty) ? 'Required' : null;
   String? _number(final String? v) => double.tryParse((v ?? '').trim()) == null ? 'A number' : null;
+  String? _optionalNonNegativeNumber(final String? v) {
+    final t = (v ?? '').trim();
+    if (t.isEmpty) return null;
+    final parsed = double.tryParse(t);
+    if (parsed == null || parsed < 0) return 'Enter a number >= 0';
+    return null;
+  }
+
+  Future<void> _adjustCost() async {
+    if (_editing == null) return;
+    final ({double cost, String reason})? result = await showDialog<({double cost, String reason})>(
+      context: context,
+      builder: (ctx) => _AdjustCostDialog(currentCost: _currentCost, costUnset: _costUnset),
+    );
+    if (result == null || !mounted) return;
+    try {
+      final updated = await adjustProductCost(
+        ref.read(authServiceProvider),
+        _editing!.id,
+        result.cost,
+        result.reason,
+      );
+      ref.invalidate(productsProvider);
+      if (!mounted) return;
+      setState(() {
+        _currentCost = updated.cost;
+        _costUnset = updated.costUnset;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Updated cost for ${updated.nameEn} to ${updated.cost.toStringAsFixed(2)}.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = 'Could not adjust cost: ${apiErrorText(e)}');
+    }
+  }
 
   @override
   Widget build(final BuildContext context) {
@@ -270,18 +310,33 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 FieldGrid(children: [
                   _field('product-price', _price, 'Price *', validator: _number, numeric: true),
                   if (_isEdit)
-                    InputDecorator(
-                      key: const ValueKey('product-cost-readonly'),
-                      decoration: const InputDecoration(
-                        labelText: 'Cost',
-                        border: OutlineInputBorder(),
-                        helperText: 'Set by goods receipts',
-                        prefixIcon: Icon(Icons.lock_outline, size: 18),
-                      ),
-                      child: Text(_editing!.cost.toStringAsFixed(2)),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        InputDecorator(
+                          key: const ValueKey('product-cost-readonly'),
+                          decoration: const InputDecoration(
+                            labelText: 'Cost',
+                            border: OutlineInputBorder(),
+                            helperText: 'Set by goods receipts',
+                            prefixIcon: Icon(Icons.lock_outline, size: 18),
+                          ),
+                          child: Text(_costUnset ? 'Not set' : _currentCost.toStringAsFixed(2)),
+                        ),
+                        if (CatalogAccess.canAdjustCost(me))
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              key: const ValueKey('product-adjust-cost'),
+                              onPressed: _adjustCost,
+                              icon: const Icon(Icons.tune, size: 18),
+                              label: const Text('Adjust cost'),
+                            ),
+                          ),
+                      ],
                     )
                   else
-                    _field('product-cost', _cost, 'Cost', validator: _number, numeric: true),
+                    _field('product-cost', _cost, 'Cost (optional)', validator: _optionalNonNegativeNumber, numeric: true),
                 ]),
                 const SizedBox(height: 8),
                 SwitchListTile(
@@ -389,5 +444,89 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           for (final u in units) DropdownMenuItem<int?>(value: u.id, child: Text(u.code.isEmpty ? u.name : '${u.code} · ${u.name}', overflow: TextOverflow.ellipsis)),
         ],
         onChanged: (v) => setState(() => set(v)),
+      );
+}
+
+class _AdjustCostDialog extends StatefulWidget {
+  const _AdjustCostDialog({required this.currentCost, required this.costUnset});
+
+  final double currentCost;
+  final bool costUnset;
+
+  @override
+  State<_AdjustCostDialog> createState() => _AdjustCostDialogState();
+}
+
+class _AdjustCostDialogState extends State<_AdjustCostDialog> {
+  final _form = GlobalKey<FormState>();
+  late final TextEditingController _costCtl;
+  late final TextEditingController _reasonCtl;
+
+  @override
+  void initState() {
+    super.initState();
+    _costCtl = TextEditingController(
+      text: widget.costUnset ? '' : widget.currentCost.toStringAsFixed(2),
+    );
+    _reasonCtl = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _costCtl.dispose();
+    _reasonCtl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(final BuildContext context) => AlertDialog(
+        title: const Text('Adjust cost'),
+        content: Form(
+          key: _form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Current cost: ${widget.costUnset ? 'Not set' : widget.currentCost.toStringAsFixed(2)}'),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const ValueKey('adjust-cost-input'),
+                controller: _costCtl,
+                autofocus: true,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(labelText: 'New cost *', border: OutlineInputBorder()),
+                validator: (v) {
+                  final t = (v ?? '').trim();
+                  if (t.isEmpty) return 'Required';
+                  if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(t)) return 'Enter a non-negative amount';
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const ValueKey('adjust-cost-reason'),
+                controller: _reasonCtl,
+                maxLength: 500,
+                decoration: const InputDecoration(
+                  labelText: 'Reason *',
+                  hintText: 'e.g. Initial supplier cost',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+          FilledButton(
+            key: const ValueKey('adjust-cost-confirm'),
+            onPressed: () {
+              if (!_form.currentState!.validate()) return;
+              Navigator.of(context).pop((cost: double.parse(_costCtl.text.trim()), reason: _reasonCtl.text.trim()));
+            },
+            child: const Text('Save'),
+          ),
+        ],
       );
 }

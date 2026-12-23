@@ -6,6 +6,7 @@ import '../../core/widgets/data_view.dart';
 import '../../core/widgets/period_picker.dart';
 import '../employees/employee_form_screen.dart' show apiErrorText;
 import 'report_api.dart';
+import 'report_excel_export.dart';
 import 'report_widgets.dart';
 
 String _q(final double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
@@ -27,11 +28,26 @@ class _SalesSummaryScreenState extends ConsumerState<SalesSummaryScreen> {
     final AsyncValue<SalesSummary> summary = ref.watch(salesSummaryProvider(_span));
     final String currency = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
     String money(final double v) => formatAmount(v, currency);
+    final String scope = reportScopeLabel(ref);
     final filters = <Widget>[
       PeriodPicker(span: _span, onChanged: (s) => setState(() => _span = s)),
-      Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(reportScopeLabel(ref))),
+      Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(scope)),
     ];
     final actions = [
+      ExcelExportButton(
+        enabled: summary.valueOrNull != null,
+        onExport: () => saveAdminWorkbook(
+          context,
+          ref,
+          'sales_summary_${AdminReportExcelBuilder.spanFileToken(_span)}.xlsx',
+          AdminReportExcelBuilder.salesSummary(
+            summary: summary.valueOrNull!,
+            span: _span,
+            scopeLabel: scope,
+            currency: currency,
+          ),
+        ),
+      ),
       IconButton(key: const ValueKey('report-refresh'), tooltip: 'Refresh', onPressed: () => ref.invalidate(salesSummaryProvider(_span)), icon: const Icon(Icons.refresh)),
     ];
     return summary.when(

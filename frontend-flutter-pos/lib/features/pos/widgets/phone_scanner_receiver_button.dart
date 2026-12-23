@@ -46,6 +46,7 @@ class _PhoneScannerReceiverButtonState
   ];
   Timer? _reconnectTimer;
   int _reconnectAttempt = 0;
+  bool _reconnecting = false;
 
   /// LAN-reachable server address for the QR payload/manual-entry hint —
   /// `null` while looking it up or when none could be found (see
@@ -99,8 +100,9 @@ class _PhoneScannerReceiverButtonState
   /// also pending) can't pile up duplicate sockets.
   Future<void> _reconnectIfNeeded() async {
     final String? sessionCode = _sessionCode;
-    if (sessionCode == null || !mounted) return;
+    if (sessionCode == null || !mounted || _reconnecting) return;
     if (_relay.state != ScannerRelayConnectionState.disconnected) return;
+    _reconnecting = true;
     try {
       final ticket = await requestWsTicket(background: true);
       if (!mounted || _sessionCode != sessionCode) return;
@@ -110,19 +112,38 @@ class _PhoneScannerReceiverButtonState
         role: ScannerRelayRole.pos,
         ticket: ticket,
       );
-    } catch (_) {
-      // The relay's own connectionStates stream already reports
-      // `disconnected` on failure, which re-triggers _scheduleReconnect
-      // via the listener above — nothing extra to do here.
+    } catch (e) {
+      final lower = e.toString().toLowerCase();
+      if (lower.contains('403') ||
+          lower.contains('429') ||
+          lower.contains('policy')) {
+        _sessionCode = null;
+        _reconnectTimer?.cancel();
+        _reconnectTimer = null;
+        if (mounted) {
+          _status.value = _PhoneScannerStatus(
+            error: context.l10n.phoneScannerStartFailed,
+          );
+          setState(() {});
+        }
+        return;
+      }
+      if (mounted && _sessionCode == sessionCode && _reconnectTimer == null) {
+        _scheduleReconnect();
+      }
+    } finally {
+      _reconnecting = false;
     }
   }
 
   void _scheduleReconnect() {
+    if (_reconnectTimer?.isActive ?? false) return;
     _reconnectTimer?.cancel();
     final Duration delay = _reconnectBackoff[
         _reconnectAttempt.clamp(0, _reconnectBackoff.length - 1)];
     _reconnectAttempt++;
     _reconnectTimer = Timer(delay, () {
+      _reconnectTimer = null;
       if (!mounted) return;
       unawaited(_reconnectIfNeeded());
     });
@@ -130,7 +151,10 @@ class _PhoneScannerReceiverButtonState
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState lifecycleState) {
-    if (lifecycleState == AppLifecycleState.resumed) {
+    if (lifecycleState == AppLifecycleState.resumed && _sessionCode != null) {
+      _reconnectTimer?.cancel();
+      _reconnectTimer = null;
+      _reconnectAttempt = 0;
       unawaited(_reconnectIfNeeded());
     }
   }
@@ -159,10 +183,12 @@ class _PhoneScannerReceiverButtonState
     try {
       sessionCode = await requestPairingCode('SCANNER');
     } catch (_) {
+      if (!mounted) return;
       _status.value = _PhoneScannerStatus(error: l10n.phoneScannerStartFailed);
-      if (mounted) setState(() {});
+      setState(() {});
       return;
     }
+    if (!mounted) return;
     _sessionCode = sessionCode;
     _status.value = _PhoneScannerStatus(
       message: l10n.phoneScannerConnecting,
@@ -365,10 +391,11 @@ class _PhoneScannerReceiverButtonState
             'summary': 'Phone barcode scanner disconnected from POS',
           },
         ).catchError((_) {}));
-        unawaited(
-          _stopSession(
-            message: context.l10n.phoneScannerPhoneDisconnected,
-          ),
+        // Keep the POS socket & sessionCode open so transient drops on the phone can reconnect cleanly.
+        _status.value = _PhoneScannerStatus(
+          relayConnected: _relay.state == ScannerRelayConnectionState.connected,
+          phoneConnected: false,
+          message: context.l10n.phoneScannerPhoneDisconnected,
         );
         return;
       case 'barcode':

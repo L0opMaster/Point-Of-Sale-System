@@ -6,6 +6,7 @@ import '../../../core/utils/l10n_extensions.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../models/report_models.dart';
 import '../services/cost_report_pdfs.dart';
+import '../services/report_excel_export_service.dart';
 import '../widgets/cost_report_screen.dart';
 import '../widgets/cost_report_widgets.dart';
 
@@ -45,6 +46,13 @@ class IncomeReportScreen extends StatelessWidget {
             company: company,
             generatedAt: DateTime.now(),
             fontScaleOffset: scale,
+          ),
+      excelBuilder: (l10n, language, currency, data, period, basisLabel) =>
+          MobileReportExcelBuilder.incomeReport(
+            l10n: l10n,
+            currency: currency,
+            periodLabel: period,
+            report: data,
           ),
     );
   }

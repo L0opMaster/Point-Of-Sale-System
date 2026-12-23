@@ -69,6 +69,7 @@ Future<void> _showColorPicker(
               color: color,
               selected: selected,
               activeRingColor: current,
+              semanticsLabel: strings.colorOptionSemantics,
               onTap: () {
                 ref.read(mainColorProvider.notifier).setMainColor(color);
                 Navigator.of(dialogContext).pop();
@@ -94,6 +95,7 @@ class _ColorSwatch extends StatefulWidget {
     required this.color,
     required this.selected,
     required this.activeRingColor,
+    required this.semanticsLabel,
     required this.onTap,
   });
 
@@ -107,6 +109,7 @@ class _ColorSwatch extends StatefulWidget {
   /// option's own color.
   final Color activeRingColor;
 
+  final String semanticsLabel;
   final VoidCallback onTap;
 
   @override
@@ -131,7 +134,7 @@ class _ColorSwatchState extends State<_ColorSwatch> {
     return Semantics(
       button: true,
       selected: widget.selected,
-      label: 'Theme color option',
+      label: widget.semanticsLabel,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         onEnter: (_) => _setHovered(true),

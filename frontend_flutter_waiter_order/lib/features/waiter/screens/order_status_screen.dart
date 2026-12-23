@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pos_core_commons/pos_core_commons.dart';
 
 import '../../../core/config/waiter_theme.dart';
+import '../../../core/providers/auth_provider.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../providers/order_kitchen_status_provider.dart';
 import '../services/waiter_order_service.dart';
@@ -106,6 +108,8 @@ class _OrderStatusScreenState extends ConsumerState<OrderStatusScreen> {
 
   Color _statusColor(final String status) {
     switch (status) {
+      case 'ACCEPTED':
+        return WaiterTheme.statusAccepted;
       case 'WAITING':
         return WaiterTheme.statusWaiting;
       case 'COOKING':
@@ -115,7 +119,6 @@ class _OrderStatusScreenState extends ConsumerState<OrderStatusScreen> {
       case 'CUSTOMER_RECEIVED':
         return WaiterTheme.statusCustomerReceived;
       case 'CANCELLED':
-        return WaiterTheme.statusCancelled;
       case 'REJECTED':
         return WaiterTheme.statusCancelled;
       default:
@@ -125,6 +128,8 @@ class _OrderStatusScreenState extends ConsumerState<OrderStatusScreen> {
 
   String _statusLabel(final AppLocalizations l10n, final String status) {
     switch (status) {
+      case 'ACCEPTED':
+        return l10n.statusAccepted;
       case 'WAITING':
         return l10n.statusWaiting;
       case 'COOKING':
@@ -225,7 +230,11 @@ class _OrderStatusScreenState extends ConsumerState<OrderStatusScreen> {
                             style: Theme.of(context).textTheme.bodyMedium,
                           ),
                         ],
-                        if (kitchenStatus == 'FINISHED') ...[
+                        if (kitchenStatus == 'FINISHED' &&
+                            PermissionNames.holds(
+                              ref.watch(currentUserProvider)?.permissions,
+                              PermissionNames.diningKitchenDeliver,
+                            )) ...[
                           const SizedBox(height: WaiterTheme.spacingXl),
                           FilledButton.icon(
                             onPressed: _marking ? null : _markCustomerReceived,

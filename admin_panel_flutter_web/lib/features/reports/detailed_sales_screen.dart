@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/auth/session_provider.dart';
 import '../../core/format/currency.dart';
 import '../../core/stores/store_scope.dart';
 import '../../core/widgets/data_view.dart';
 import '../../core/widgets/period_picker.dart';
 import '../employees/employee_form_screen.dart' show apiErrorText;
 import 'report_api.dart';
+import 'report_excel_export.dart';
 import 'report_widgets.dart';
 
 /// Detailed Sales - the POS's "Receipts" report (`SalesReportScreen`, REPORTS_SALES_VIEW): every sale of the period in a wide table - bill,
@@ -33,14 +35,40 @@ class _DetailedSalesScreenState extends ConsumerState<DetailedSalesScreen> {
     final AsyncValue<SalesPage> sales = ref.watch(salesPageProvider((_span, _page)));
     final String currency = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
     String money(final double v) => formatAmount(v, currency);
+    final String scope = reportScopeLabel(ref);
     final filters = <Widget>[
       PeriodPicker(span: _span, onChanged: (s) => setState(() {
             _span = s;
             _page = 0;
           })),
-      Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(reportScopeLabel(ref))),
+      Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(scope)),
     ];
     final actions = [
+      ExcelExportButton(
+        enabled: sales.valueOrNull != null,
+        onExport: () async {
+          final allRows = await fetchAllAdminPages<SaleRow>(
+            auth: ref.read(authServiceProvider),
+            path: '/api/reports/sales',
+            query: {..._span.query, ...ref.read(storeQueryProvider)},
+            parse: SaleRow.fromJson,
+            extractPage: (body) => (body['sales'] as Map<String, dynamic>?) ?? const {},
+          );
+          if (!context.mounted) return;
+          await saveAdminWorkbook(
+            context,
+            ref,
+            'detailed_sales_${AdminReportExcelBuilder.spanFileToken(_span)}.xlsx',
+            AdminReportExcelBuilder.detailedSales(
+              rows: allRows,
+              summary: sales.valueOrNull!,
+              span: _span,
+              scopeLabel: scope,
+              currency: currency,
+            ),
+          );
+        },
+      ),
       IconButton(key: const ValueKey('report-refresh'), tooltip: 'Refresh', onPressed: () => ref.invalidate(salesPageProvider((_span, _page))), icon: const Icon(Icons.refresh)),
     ];
     return sales.when(

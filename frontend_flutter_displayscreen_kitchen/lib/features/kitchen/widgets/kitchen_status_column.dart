@@ -172,9 +172,11 @@ class _KitchenTicketCardState extends State<_KitchenTicketCard> {
       await action.onPressed(widget.ticket);
     } catch (error) {
       if (mounted) {
+        final l10n = AppLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to ${action.label.toLowerCase()}: '
-              '$error')),
+          SnackBar(
+            content: Text(l10n.kitchenActionFailed(action.label, '$error')),
+          ),
         );
       }
     } finally {
@@ -259,7 +261,7 @@ class _KitchenTicketCardState extends State<_KitchenTicketCard> {
                         ? l10n.ticketTable(ticket.tableNumber!)
                         : (ticket.waitingNumber != null &&
                                 ticket.waitingNumber!.isNotEmpty
-                            ? 'Queue #${ticket.waitingNumber}'
+                            ? l10n.kitchenQueueNumber(ticket.waitingNumber!)
                             : l10n.ticketTakeaway),
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,

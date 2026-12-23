@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pos_core_commons/pos_core_commons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config/app_config.dart';
+import 'terminal_id_service.dart';
 
 /// Thin wrapper around Dio that every service in this app calls to talk to
 /// the backend over HTTP. Ported from
@@ -33,6 +34,15 @@ class ApiService {
         },
       );
 
+  static const StoreScopeRules _storeScopeRules = StoreScopeRules(
+    lists: <String>{
+      '/api/tables/active',
+      '/api/pos/kitchen-tickets',
+      '/api/products/pos-catalog',
+    },
+    reports: <String>{},
+  );
+
   void _setupInterceptors() {
     _dio.interceptors.addAll(<Interceptor>[
       InterceptorsWrapper(
@@ -44,6 +54,20 @@ class ApiService {
           if (token != null) {
             options.headers['Authorization'] = 'Bearer $token';
           }
+          if (!options.headers.containsKey('X-Terminal-Id')) {
+            try {
+              options.headers['X-Terminal-Id'] =
+                  await TerminalIdService.getOrCreate();
+            } catch (_) {
+              // Ignore in headless unit tests without plugin channels.
+            }
+          }
+          final int? storeId = resolveStoreId?.call();
+          if (storeId != null &&
+              _storeScopeRules.appliesTo(options.method, options.path) &&
+              !options.queryParameters.containsKey('storeId')) {
+            options.queryParameters['storeId'] = storeId;
+          }
           handler.next(options);
         },
         onError: (
@@ -52,15 +76,22 @@ class ApiService {
         ) async {
           final bool isLoginRequest =
               error.requestOptions.path.contains('/api/auth/login');
+          final code = _extractCode(error.response?.data);
           if (error.response?.statusCode == 401 && !isLoginRequest) {
             // Session is no longer valid: clear the stored token and notify
             // the app so it can route back to login.
             await _clearAuthToken();
             // A terminated device is told so apart from an ordinary expired session: the login screen then says "Device Revoked".
-            if (_extractCode(error.response?.data) == deviceTerminatedCode) {
+            if (code == deviceTerminatedCode) {
               onDeviceTerminated?.call();
             }
             onUnauthorized?.call();
+          } else if (error.response?.statusCode == 403 && !isLoginRequest) {
+            if (code == deviceUnassignedCode) {
+              onDeviceUnassigned?.call();
+            } else if (code == moduleDisabledCode) {
+              onModuleDisabled?.call();
+            }
           }
           handler.next(error);
         },
@@ -100,9 +131,20 @@ class ApiService {
 
   /// The backend's `code` for a 401 from a device a manager terminated (see `DeviceContextFilter`), also sent at sign-in.
   static const String deviceTerminatedCode = 'DEVICE_TERMINATED';
+  static const String deviceUnassignedCode = 'DEVICE_UNASSIGNED';
+  static const String moduleDisabledCode = 'MODULE_DISABLED';
 
   /// Invoked, before [onUnauthorized], when the 401 says this device was terminated.
   static void Function()? onDeviceTerminated;
+
+  /// Invoked when a 403 `DEVICE_UNASSIGNED` indicates this device is not yet assigned to a store.
+  static void Function()? onDeviceUnassigned;
+
+  /// Invoked when a 403 `MODULE_DISABLED` indicates feature modules changed mid-session.
+  static void Function()? onModuleDisabled;
+
+  /// Resolves the assigned store ID for store-scoped GET requests.
+  static int? Function()? resolveStoreId;
 
   Future<void> _clearAuthToken() async {
     final prefs = await SharedPreferences.getInstance();

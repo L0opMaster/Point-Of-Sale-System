@@ -366,4 +366,53 @@ class AppLocalizationsKm extends AppLocalizations {
 
   @override
   String get deviceGateIdCopied => 'បានចម្លងលេខសម្គាល់ឧបករណ៍';
+
+  @override
+  String get loginEmailOrUsernameLabel => 'ឈ្មោះអ្នកប្រើប្រាស់ ឬអ៊ីមែល';
+
+  @override
+  String get waiterModuleDisabledTitle => 'មុខងារបម្រើអតិថិជនត្រូវបានបិទ';
+
+  @override
+  String get waiterModuleDisabledBody =>
+      'សូមទាក់ទងអ្នកផ្គត់ផ្គង់ប្រព័ន្ធដើម្បីបើកមុខងារតុ និងបុគ្គលិកបម្រើ។';
+
+  @override
+  String get waiterRefreshStatus => 'ផ្ទុកស្ថានភាពឡើងវិញ';
+
+  @override
+  String get productOutOfStockBadge => 'អស់ស្តុក';
+
+  @override
+  String productStockLimitReached(String qty) {
+    return 'មាននៅសល់ក្នុងស្តុកត្រឹមតែ $qty ប៉ុណ្ណោះ';
+  }
+
+  @override
+  String get accountUsernameLabel => 'ឈ្មោះអ្នកប្រើប្រាស់';
+
+  @override
+  String get accountChangeUsernameTitle => 'ប្ដូរឈ្មោះអ្នកប្រើប្រាស់';
+
+  @override
+  String get accountNewUsernameLabel => 'ឈ្មោះអ្នកប្រើប្រាស់ថ្មី';
+
+  @override
+  String get accountUsernameHelper => '៣-៥០ តួអក្សរ៖ អក្សរតូច លេខ . _ -';
+
+  @override
+  String get accountUpdateUsernameButton =>
+      'ធ្វើបច្ចុប្បន្នភាពឈ្មោះអ្នកប្រើប្រាស់';
+
+  @override
+  String get accountUsernameRequired =>
+      'សូមបញ្ចូលឈ្មោះអ្នកប្រើប្រាស់ថ្មី និងពាក្យសម្ងាត់បច្ចុប្បន្ន។';
+
+  @override
+  String accountUsernameUpdated(String username) {
+    return 'បានធ្វើបច្ចុប្បន្នភាពឈ្មោះអ្នកប្រើប្រាស់ទៅ @$username';
+  }
+
+  @override
+  String get accountReloginPrompt => 'សូមចូលគណនីម្ដងទៀត។';
 }

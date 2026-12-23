@@ -440,4 +440,37 @@ class FinancialReportServiceTest {
         assertMoney("5", totals.getImmediatePayments());
         assertMoney("5", totals.getByMethod().get(0).getAmount());
     }
+
+    @Test
+    void purchasesModeZerosCogsAndSubtractsSupplierReceiptsWithoutDoubleCounting() {
+        com.kaknnea.pos.repository.GoodsReceiptRepository grns =
+                mock(com.kaknnea.pos.repository.GoodsReceiptRepository.class);
+        com.kaknnea.pos.repository.PurchaseReturnRepository returnsRepo =
+                mock(com.kaknnea.pos.repository.PurchaseReturnRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "goodsReceiptRepository", grns);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "purchaseReturnRepository", returnsRepo);
+
+        com.kaknnea.pos.domain.GoodsReceipt grn = new com.kaknnea.pos.domain.GoodsReceipt();
+        grn.setTotalAmount(new BigDecimal("20"));
+        grn.setStatus("POSTED");
+        grn.setReceivedAt(BusinessTime.startOfDay(DAY).plusSeconds(3600));
+        when(grns.findReportReceipts(any(), any())).thenReturn(List.of(grn));
+        when(returnsRepo.findAllByReturnDateBetween(any(), any())).thenReturn(List.of());
+
+        saleList.clear();
+        saleList.add(sale("PAID", "POS", DAY, line(product(1, "Coca", "1"), "1", "11", "10", 0)));
+        when(otherIncomes.findAllByActiveTrueAndIncomeDateBetween(any(), any(), any())).thenReturn(List.of());
+        when(expenses.findAllByActiveTrueAndExpenseDateBetween(any(), any(), any())).thenReturn(List.of());
+        when(payrollRuns.findAllByActiveTrue(any())).thenReturn(List.of());
+        when(employeeExpenses.findAllByActiveTrue(any())).thenReturn(List.of());
+
+        var res = service.profitLoss(DAY, DAY, false, "PURCHASES");
+
+        assertEquals("PURCHASES", res.getProfitMode());
+        assertMoney("11", res.getTotals().getSalesRevenue());
+        assertMoney("0", res.getTotals().getCogs());
+        assertMoney("20", res.getTotals().getSupplierPurchases());
+        assertMoney("-9", res.getTotals().getNetProfit());
+        assertMoney("20", res.getInventoryContext().getReceivedValue());
+    }
 }

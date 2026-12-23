@@ -45,6 +45,10 @@ class AppStrings {
   String get readyToScan => _t('Ready to scan', 'ត្រៀមខ្លួនស្រាប់ដើម្បីស្កេន');
   String get lastBarcodePrefix => _t('Last barcode: ', 'កូដចុងក្រោយ៖ ');
   String get disconnectedStatus => _t('Disconnected', 'បានផ្តាច់ការតភ្ជាប់');
+  String get reconnectingStatus =>
+      _t('Connection lost — reconnecting…', 'ដាច់ការតភ្ជាប់ — កំពុងភ្ជាប់ឡើងវិញ…');
+  String get sessionCodeHint => _t('Example: 7KMX4P2R', 'ឧទាហរណ៍៖ 7KMX4P2R');
+  String get colorOptionSemantics => _t('Theme color option', 'ជម្រើសពណ៌រូបរាង');
   String get posEndedSession =>
       _t('The POS ended this scanner session', 'ម៉ាស៊ីនគិតលុយបានបញ្ចប់សម័យស្កេននេះ');
   String get scannerRelayError => _t('Scanner relay error', 'កំហុសក្នុងការភ្ជាប់ម៉ាស៊ីនស្កេន');

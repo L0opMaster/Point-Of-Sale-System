@@ -80,11 +80,29 @@ class HeldTicketNotifier extends StateNotifier<HeldTicketState> {
   /// are instead captured separately in [HeldTicketState.inProgressTickets]
   /// (same fetch, no extra request) so a manager/admin view can offer to
   /// [releaseInProgressTicket] one that's been abandoned mid-resume.
+  int _loadId = 0;
+
   Future<void> loadHeldTickets() async {
+    final loadId = ++_loadId;
+    if (state.tickets.isEmpty) {
+      try {
+        final cached = await service.readCachedHeldTickets();
+        if (loadId == _loadId && cached.isNotEmpty) {
+          final cachedTickets = cached
+              .map(HeldOrder.fromJson)
+              .where((t) => t.status.toLowerCase() != _inProgressStatus)
+              .toList();
+          if (cachedTickets.isNotEmpty) {
+            state = state.copyWith(tickets: cachedTickets, error: null);
+          }
+        }
+      } catch (_) {}
+    }
     state = state.copyWith(loading: true, error: null);
     try {
       final raw = await service.fetchHeldTickets();
-      final all = raw.map((e) => HeldOrder.fromJson(e as Map<String, dynamic>));
+      if (loadId != _loadId) return;
+      final all = raw.map(HeldOrder.fromJson);
       final tickets = all
           .where((t) => t.status.toLowerCase() != _inProgressStatus)
           .toList();
@@ -97,6 +115,7 @@ class HeldTicketNotifier extends StateNotifier<HeldTicketState> {
         inProgressTickets: inProgress,
       );
     } catch (e) {
+      if (loadId != _loadId) return;
       state = state.copyWith(loading: false, error: e.toString());
     }
   }

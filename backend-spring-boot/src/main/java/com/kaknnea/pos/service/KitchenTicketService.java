@@ -138,7 +138,14 @@ public class KitchenTicketService {
 
     @Transactional(readOnly = true)
     public KitchenTicketDtos.KitchenTicketResponse getBySaleId(Long saleId) {
-        return kitchenTicketRepository.findBySaleId(saleId).map(this::toResponse).orElse(null);
+        KitchenTicket ticket = kitchenTicketRepository.findBySaleId(saleId).orElse(null);
+        if (ticket == null) {
+            return null;
+        }
+        if (storeScope != null) {
+            storeScope.authorizeTicket(SaleStores.idOf(ticket.getSale()), "kitchen ticket for sale " + saleId);
+        }
+        return toResponse(ticket);
     }
 
     /** Auto-cancels an active kitchen ticket when its underlying Sale is voided or deleted (H-07). */

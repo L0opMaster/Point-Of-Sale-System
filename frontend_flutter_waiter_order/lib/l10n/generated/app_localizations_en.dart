@@ -365,4 +365,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deviceGateIdCopied => 'Device ID copied';
+
+  @override
+  String get loginEmailOrUsernameLabel => 'Username or Email';
+
+  @override
+  String get waiterModuleDisabledTitle => 'Dining & Waiter Module Disabled';
+
+  @override
+  String get waiterModuleDisabledBody =>
+      'Contact your system vendor to enable the Dining & Waiter module.';
+
+  @override
+  String get waiterRefreshStatus => 'Refresh Status';
+
+  @override
+  String get productOutOfStockBadge => '86 / Out';
+
+  @override
+  String productStockLimitReached(String qty) {
+    return 'Only $qty available in stock';
+  }
+
+  @override
+  String get accountUsernameLabel => 'Username';
+
+  @override
+  String get accountChangeUsernameTitle => 'Change Username';
+
+  @override
+  String get accountNewUsernameLabel => 'New Username';
+
+  @override
+  String get accountUsernameHelper =>
+      '3-50 chars: lowercase letters, numbers, . _ -';
+
+  @override
+  String get accountUpdateUsernameButton => 'Update Username';
+
+  @override
+  String get accountUsernameRequired =>
+      'Enter your new username and current password.';
+
+  @override
+  String accountUsernameUpdated(String username) {
+    return 'Username updated to @$username';
+  }
+
+  @override
+  String get accountReloginPrompt => 'Please sign in again.';
 }

@@ -6,6 +6,7 @@ import '../../core/widgets/data_view.dart';
 import '../../core/widgets/period_picker.dart';
 import '../employees/employee_form_screen.dart' show apiErrorText;
 import 'report_api.dart';
+import 'report_excel_export.dart';
 import 'report_widgets.dart';
 
 /// Profit & Loss (REPORTS_PROFIT_VIEW), ported from the POS's `ProfitLossScreen` for the desktop: the statement - income, cost of goods,
@@ -21,31 +22,60 @@ class ProfitLossScreen extends ConsumerStatefulWidget {
 class _ProfitLossScreenState extends ConsumerState<ProfitLossScreen> {
   DateSpan _span = PeriodPicker.presets()['month']!;
   bool _daily = true;
+  String? _profitMode;
 
   @override
   Widget build(final BuildContext context) {
-    final AsyncValue<ProfitLoss> pl = ref.watch(profitLossProvider((_span, _daily)));
+    final AsyncValue<ProfitLoss> pl = ref.watch(profitLossProvider((_span, _daily, _profitMode)));
+    final String activeMode = (_profitMode ?? pl.valueOrNull?.profitMode ?? 'COGS').toUpperCase();
     final String currency = ref.watch(currencyCodeProvider).valueOrNull ?? 'KHR';
     final ColorScheme scheme = Theme.of(context).colorScheme;
     String money(final Object? v) => formatAmount(v is num ? v.toDouble() : double.tryParse('${v ?? 0}') ?? 0, currency);
+    final String scope = reportScopeLabel(ref);
     final filters = <Widget>[
       PeriodPicker(span: _span, onChanged: (s) => setState(() => _span = s)),
-      Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(reportScopeLabel(ref))),
+      Chip(key: const ValueKey('report-scope'), avatar: const Icon(Icons.store_outlined, size: 18), label: Text(scope)),
       FilterChip(
         key: const ValueKey('pl-daily-purchases'),
         label: const Text('Count day-to-day purchases'),
         selected: _daily,
         onSelected: (v) => setState(() => _daily = v),
       ),
+      FilterChip(
+        key: const ValueKey('pl-mode-cogs'),
+        label: const Text('COGS (Item cost)'),
+        selected: activeMode != 'PURCHASES',
+        onSelected: (_) => setState(() => _profitMode = 'COGS'),
+      ),
+      FilterChip(
+        key: const ValueKey('pl-mode-purchases'),
+        label: const Text('Purchases (Spend)'),
+        selected: activeMode == 'PURCHASES',
+        onSelected: (_) => setState(() => _profitMode = 'PURCHASES'),
+      ),
     ];
     final actions = [
-      IconButton(key: const ValueKey('report-refresh'), tooltip: 'Refresh', onPressed: () => ref.invalidate(profitLossProvider((_span, _daily))), icon: const Icon(Icons.refresh)),
+      ExcelExportButton(
+        enabled: pl.valueOrNull != null,
+        onExport: () => saveAdminWorkbook(
+          context,
+          ref,
+          'profit_loss_${AdminReportExcelBuilder.spanFileToken(_span)}.xlsx',
+          AdminReportExcelBuilder.profitLoss(
+            pl: pl.valueOrNull!,
+            span: _span,
+            scopeLabel: scope,
+            currency: currency,
+          ),
+        ),
+      ),
+      IconButton(key: const ValueKey('report-refresh'), tooltip: 'Refresh', onPressed: () => ref.invalidate(profitLossProvider((_span, _daily, _profitMode))), icon: const Icon(Icons.refresh)),
     ];
     return pl.when(
       skipLoadingOnReload: true,
       loading: () => DataView(filters: filters, actions: actions, child: const Center(child: Padding(padding: EdgeInsets.all(48), child: CircularProgressIndicator()))),
       error: (e, _) => DataView(filters: filters, actions: actions,
-          child: DataViewMessage(icon: Icons.cloud_off_outlined, title: 'Could not load the profit & loss', body: apiErrorText(e), onRetry: () => ref.invalidate(profitLossProvider((_span, _daily))))),
+          child: DataViewMessage(icon: Icons.cloud_off_outlined, title: 'Could not load the profit & loss', body: apiErrorText(e), onRetry: () => ref.invalidate(profitLossProvider((_span, _daily, _profitMode))))),
       data: (p) {
         final double net = p.of('netProfit');
         final Color netColor = net < 0 ? scheme.error : Colors.green.shade700;
@@ -61,6 +91,7 @@ class _ProfitLossScreenState extends ConsumerState<ProfitLossScreen> {
           ('Payroll', 'payroll', false, '−'),
           ('Employee expenses', 'employeeExpenses', false, '−'),
           if (p.totals['dailyPurchasesIncluded'] == true) ('Day-to-day purchases', 'dailyPurchases', false, '−'),
+          if (p.isPurchasesMode || p.of('supplierPurchases') != 0) ('Supplier purchases', 'supplierPurchases', false, '−'),
           ('Operating expenses', 'operatingExpenses', true, '−'),
         ];
         final Widget statement = ReportCard(
@@ -82,6 +113,14 @@ class _ProfitLossScreenState extends ConsumerState<ProfitLossScreen> {
                 Expanded(child: Text('Net profit', style: Theme.of(context).textTheme.titleMedium)),
                 Text(money(net), key: const ValueKey('pl-netProfit'), style: Theme.of(context).textTheme.titleMedium?.copyWith(color: netColor)),
               ]),
+              if (p.isPurchasesMode) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Purchases mode: COGS is 0 and supplier goods received (net of returns) subtract in Operating expenses.',
+                  key: const ValueKey('pl-mode-purchases-hint'),
+                  style: TextStyle(color: scheme.primary),
+                ),
+              ],
               if (p.totals['costComplete'] == false) ...[
                 const SizedBox(height: 8),
                 Text('${p.totals['uncostedLines'] ?? 0} sold lines have no cost yet: the cost of goods (and so the profit) is incomplete.',
@@ -123,6 +162,26 @@ class _ProfitLossScreenState extends ConsumerState<ProfitLossScreen> {
                     ]),
             ),
             const SizedBox(height: 16),
+            if (p.inventoryContext != null) ...[
+              ReportCard(
+                title: 'Inventory & supplier activity (informational)',
+                scrollable: false,
+                child: Padding(
+                  key: const ValueKey('pl-inventory-context'),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  child: Wrap(spacing: 24, runSpacing: 8, children: [
+                    Text('Ordered: ${money(p.inventoryContext!['orderedValue'])}'),
+                    Text('Received: ${money(p.inventoryContext!['receivedValue'])}'),
+                    Text('Billed: ${money(p.inventoryContext!['billedValue'])}'),
+                    Text('Paid: ${money(p.inventoryContext!['paidValue'])}'),
+                    Text('Outstanding: ${money(p.inventoryContext!['outstandingValue'])}'),
+                    Text('Stock valuation: ${money(p.inventoryContext!['stockValuation'])}',
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
             if (p.byStore.isNotEmpty) ...[
               ReportCard(
                 title: 'By store',
