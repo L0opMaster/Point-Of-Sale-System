@@ -110,11 +110,11 @@ After startup, we verified:
 
 - **Rebuild & redeploy everything:**
   ```bash
-  /home/luffy/KAKNNEA/home_pril/kaknneapos/MenaLeabTest/deploy-test/deploy-menaleab-test.sh
+  /home/luffy/KAKNNEA/home_pril/kaknneapos/deploy-test/deploy-menaleab-test.sh
   ```
 - **Skip build (if images are already built locally):**
   ```bash
-  SKIP_BUILD=1 /home/luffy/KAKNNEA/home_pril/kaknneapos/MenaLeabTest/deploy-test/deploy-menaleab-test.sh
+  SKIP_BUILD=1 /home/luffy/KAKNNEA/home_pril/kaknneapos/deploy-test/deploy-menaleab-test.sh
   ```
 - **Tear down ONLY the test stack (keeps production/UAT untouched):**
   ```bash
